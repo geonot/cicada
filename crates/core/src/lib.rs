@@ -14,7 +14,9 @@
 pub mod address;
 pub mod derivation;
 pub mod error;
+pub mod rlp;
 pub mod seed;
+pub mod signing;
 pub mod swap;
 pub mod vault;
 
