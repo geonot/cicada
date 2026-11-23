@@ -1,0 +1,29 @@
+[package]
+name = "cicada-ffi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Cicada wallet FFI surface (UniFFI -> Swift, Kotlin, Python)"
+
+[lib]
+crate-type = ["cdylib", "staticlib", "lib"]
+
+[dependencies]
+cicada-core = { path = "../core" }
+uniffi = { version = "0.32" }
+thiserror = "1"
+hex = "0.4"
+zeroize = "1"
+
+# The bindgen CLI must NOT be a dependency of the library: enabling
+# `uniffi/cli` here pulls the whole code-generation toolchain (syn, askama,
+# clap, ...) into every library build, which roughly tripled release link time
+# for an artifact that never needs it. Gate it behind an opt-in feature.
+[features]
+cli = ["uniffi/cli"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["cli"]

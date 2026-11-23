@@ -86,12 +86,60 @@ impl Chain {
         }
     }
 
-    /// The default account-level derivation path for this chain.
+    /// Parse a stable string id into a chain. Accepts the canonical short code
+    /// (`"btc"`) or the family name (`"bitcoin"`), case-insensitively.
     ///
-    /// BIP-84 (`m/84'/0'/0'`) for Bitcoin and Litecoin because native segwit is
-    /// the sane default; BIP-44 elsewhere. Solana uses the hardened
-    /// `m/44'/501'/{account}'/0'` profile that Phantom/Solflare use, so seeds
-    /// restore to the same addresses in the wallets users already have.
+    /// Bindings use string ids because enums crossing an FFI boundary are a
+    /// versioning trap: adding a variant breaks older consumers. An unknown id
+    /// returns `None` so callers must handle it explicitly rather than
+    /// defaulting to Ethereum.
+    pub fn from_id(id: &str) -> Option<Chain> {
+        let s = id.trim().to_ascii_lowercase();
+        Some(match s.as_str() {
+            "btc" | "bitcoin" => Chain::Bitcoin,
+            "bch" | "bitcoin-cash" | "bitcoincash" => Chain::BitcoinCash,
+            "ltc" | "litecoin" => Chain::Litecoin,
+            "doge" | "dogecoin" => Chain::Dogecoin,
+            "eth" | "ethereum" | "evm" => Chain::Ethereum,
+            "trx" | "tron" => Chain::Tron,
+            "xrp" | "ripple" | "xrpl" => Chain::Xrp,
+            "sol" | "solana" => Chain::Solana,
+            "xlm" | "stellar" => Chain::Stellar,
+            "sui" => Chain::Sui,
+            "apt" | "aptos" => Chain::Aptos,
+            "near" => Chain::Near,
+            "ton" => Chain::Ton,
+            _ => return None,
+        })
+    }
+
+    /// Stable string id, matching what `from_id` accepts.
+    pub fn id(self) -> &'static str {
+        match self {
+            Chain::Bitcoin => "btc",
+            Chain::BitcoinCash => "bch",
+            Chain::Litecoin => "ltc",
+            Chain::Dogecoin => "doge",
+            Chain::Ethereum => "eth",
+            Chain::Tron => "trx",
+            Chain::Xrp => "xrp",
+            Chain::Solana => "sol",
+            Chain::Stellar => "xlm",
+            Chain::Sui => "sui",
+            Chain::Aptos => "apt",
+            Chain::Near => "near",
+            Chain::Ton => "ton",
+        }
+    }
+
+    /// The default account-level derivation path for this chain (no address index).
+    ///
+    /// BIP-84 (`m/84'/0'/acc'`) for Bitcoin and Litecoin because native segwit
+    /// is the sane default; BIP-44 elsewhere. Solana uses the hardened
+    /// `m/44'/501'/{account}'/0'` profile that Phantom/Solflare use, so a seed
+    /// restores to the same addresses in the wallets users already have.
+    ///
+    /// Use [`Chain::address_path`] to get a path that actually yields a key.
     pub fn account_path(self, account: u32) -> String {
         let coin = self.slip44();
         match self {
@@ -102,7 +150,26 @@ impl Chain {
             Chain::Aptos => format!("m/44'/637'/{account}'/0'/0'"),
             Chain::Stellar => format!("m/44'/{coin}'/{account}'"),
             Chain::Ton => format!("m/44'/607'/{account}'"),
-            _ => format!("m/44'/{coin}'/{account}'/0/0"),
+            _ => format!("m/44'/{coin}'/{account}'"),
+        }
+    }
+
+    /// The **full path to a signing key** for (account, index).
+    ///
+    /// Chains whose address book model has no separate receive index (Solana,
+    /// Sui, Aptos, Stellar) vary the *account* level instead, so `index` is
+    /// ignored there. This is documented rather than silently droped because
+    /// an ignored argument that a caller believes matters is a fund-loss bug.
+    pub fn address_path(self, account: u32, index: u32) -> String {
+        match self {
+            Chain::Bitcoin => format!("m/84'/0'/{account}'/0/{index}"),
+            Chain::Litecoin => format!("m/84'/2'/{account}'/0/{index}"),
+            Chain::Solana
+            | Chain::Sui
+            | Chain::Aptos
+            | Chain::Stellar
+            | Chain::Ton => self.account_path(account),
+            _ => format!("m/44'/{}'/{account}'/0/{index}", self.slip44()),
         }
     }
 }
@@ -111,4 +178,94 @@ impl Chain {
 pub enum Curve {
     Secp256k1,
     Ed25519,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every chain must survive a round-trip through its string id, because the
+    /// FFI layer stores chains as strings and a mismatch there would silently
+    /// derive an address on the wrong chain.
+    #[test]
+    fn chain_ids_roundtrip() {
+        let all = [
+            Chain::Bitcoin,
+            Chain::BitcoinCash,
+            Chain::Litecoin,
+            Chain::Dogecoin,
+            Chain::Ethereum,
+            Chain::Tron,
+            Chain::Xrp,
+            Chain::Solana,
+            Chain::Stellar,
+            Chain::Sui,
+            Chain::Aptos,
+            Chain::Near,
+            Chain::Ton,
+        ];
+        for c in all {
+            assert_eq!(Chain::from_id(c.id()), Some(c), "roundtrip failed for {c:?}");
+        }
+    }
+
+    #[test]
+    fn unknown_chain_id_is_none_not_a_default() {
+        // Must not silently fall back to Ethereum: a wrong-chain send is
+        // unrecoverable, so an unknown id has to be an explicit error path.
+        assert_eq!(Chain::from_id("not-a-chain"), None);
+        assert_eq!(Chain::from_id(""), None);
+    }
+
+    #[test]
+    fn chain_aliases_are_accepted() {
+        assert_eq!(Chain::from_id("ETH"), Some(Chain::Ethereum));
+        assert_eq!(Chain::from_id("ethereum"), Some(Chain::Ethereum));
+        assert_eq!(Chain::from_id(" bitcoincash "), Some(Chain::BitcoinCash));
+    }
+
+    /// `address_path` must end in a non-hardened receive index for UTXO/EVM
+    /// chains, because that is what BIP-44/84 specifies for addresses.
+    #[test]
+    fn address_paths_are_full_key_paths() {
+        assert_eq!(Chain::Ethereum.address_path(0, 0), "m/44'/60'/0'/0/0");
+        assert_eq!(Chain::Ethereum.address_path(0, 7), "m/44'/60'/0'/0/7");
+        assert_eq!(Chain::Bitcoin.address_path(0, 0), "m/84'/0'/0'/0/0");
+        assert_eq!(Chain::Litecoin.address_path(1, 2), "m/84'/2'/1'/0/2");
+        assert_eq!(Chain::Tron.address_path(0, 0), "m/44'/195'/0'/0/0");
+        assert_eq!(Chain::Xrp.address_path(0, 3), "m/44'/144'/0'/0/3");
+    }
+
+    /// ed25519 chains have no separate receive index; the path must still be
+    /// hardened all the way down or SLIP-0010 derivation refuses it.
+    #[test]
+    fn ed25519_paths_are_fully_hardened() {
+        for c in [Chain::Solana, Chain::Sui, Chain::Aptos, Chain::Stellar, Chain::Ton] {
+            let p = c.address_path(0, 5);
+            for seg in p.split('/').skip(1) {
+                assert!(
+                    seg.ends_with('\''),
+                    "{c:?} path {p} has non-hardened segment {seg}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn slip44_matches_registry() {
+        assert_eq!(Chain::Bitcoin.slip44(), 0);
+        assert_eq!(Chain::Ethereum.slip44(), 60);
+        assert_eq!(Chain::BitcoinCash.slip44(), 145);
+        assert_eq!(Chain::Xrp.slip44(), 144);
+        assert_eq!(Chain::Solana.slip44(), 501);
+    }
+
+    #[test]
+    fn curves_are_assigned_correctly() {
+        assert_eq!(Chain::Ethereum.curve(), Curve::Secp256k1);
+        assert_eq!(Chain::Bitcoin.curve(), Curve::Secp256k1);
+        assert_eq!(Chain::Xrp.curve(), Curve::Secp256k1);
+        assert_eq!(Chain::Solana.curve(), Curve::Ed25519);
+        assert_eq!(Chain::Ton.curve(), Curve::Ed25519);
+    }
 }

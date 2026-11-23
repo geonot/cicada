@@ -5,3 +5,12 @@ data/raw/
 target/
 Cargo.lock.bak
 .ryu/
+
+# Generated shared libraries are build artifacts, not source. The bindings
+# (py/kt/swift/rb/js/ts) are checked in so hosts can read the API surface, but
+# the native libs they load must be produced by a build.
+bindings/**/*.so
+bindings/**/*.dylib
+bindings/**/*.dll
+bindings/**/*.a
+bindings/**/__pycache__/
