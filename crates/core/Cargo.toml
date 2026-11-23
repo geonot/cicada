@@ -1,0 +1,45 @@
+[package]
+name = "cicada-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Cicada wallet crypto core: keys, derivation, addresses, vault"
+
+[dependencies]
+# Mnemonic (BIP-39)
+bip39 = { version = "2", features = ["rand"] }
+# secp256k1: pure Rust, cross-compiles to iOS/Android/WASM without a C toolchain
+k256 = { version = "0.13", default-features = false, features = ["ecdsa", "arithmetic", "std"] }
+# BIP-32 for secp256k1 chains
+bip32 = { version = "0.5", default-features = false, features = ["secp256k1", "alloc", "std"] }
+# ed25519 family
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+# hashes
+sha2 = "0.10"
+sha3 = "0.10"
+ripemd = "0.1"
+hmac = "0.12"
+blake2 = "0.10"
+# encodings
+bs58 = "0.5"
+bech32 = "0.11"
+hex = "0.4"
+# vault KDF
+argon2 = "0.5"
+# vault encryption (XChaCha20-Poly1305 AEAD)
+chacha20poly1305 = "0.10"
+# memory hygiene
+zeroize = { version = "1", features = ["derive"] }
+# randomness
+rand = "0.8"
+# constant-time comparison
+subtle = "2"
+# error derive
+thiserror = "1"
+
+[dev-dependencies]
+serde_json = "1"
+
+[features]
+default = []

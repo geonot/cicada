@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+data/raw/
+target/
+Cargo.lock.bak
+.ryu/

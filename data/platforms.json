@@ -1,0 +1,1369 @@
+{
+ "ethereum": {
+  "coin_count": 734,
+  "examples": [
+   "USDT (Tether)",
+   "BNB (BNB)",
+   "USDC (USDC)",
+   "LEO (LEO Token)",
+   "WBT (WhiteBIT Coin)"
+  ]
+ },
+ "binance-smart-chain": {
+  "coin_count": 510,
+  "examples": [
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "UNI (Uniswap)",
+   "GRAM (Gram (prev. Toncoin))",
+   "USD1 (USD1)"
+  ]
+ },
+ "solana": {
+  "coin_count": 357,
+  "examples": [
+   "USDT (Tether)",
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "USDS (USDS)",
+   "USDE (Ethena USDe)"
+  ]
+ },
+ "base": {
+  "coin_count": 285,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "USDS (USDS)",
+   "USDE (Ethena USDe)",
+   "UNI (Uniswap)"
+  ]
+ },
+ "arbitrum-one": {
+  "coin_count": 179,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "USDS (USDS)",
+   "USDE (Ethena USDe)",
+   "UNI (Uniswap)"
+  ]
+ },
+ "polygon-pos": {
+  "coin_count": 130,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "UNI (Uniswap)",
+   "PYUSD (PayPal USD)",
+   "EURSAFO (Spiko Amundi Overnight Swap Fund (EUR))"
+  ]
+ },
+ "avalanche": {
+  "coin_count": 89,
+  "examples": [
+   "USDT (Tether)",
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "UNI (Uniswap)"
+  ]
+ },
+ "optimistic-ethereum": {
+  "coin_count": 58,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "UNI (Uniswap)",
+   "BUIDL (BlackRock USD Institutional Digital Liquidity Fund)"
+  ]
+ },
+ "robinhood": {
+  "coin_count": 58,
+  "examples": [
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "UNI (Uniswap)",
+   "USDG (Global Dollar)",
+   "U (United Stables)"
+  ]
+ },
+ "hyperevm": {
+  "coin_count": 49,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "STABLE (\u200b\u200bStable)",
+   "DRV (Derive)"
+  ]
+ },
+ "energi": {
+  "coin_count": 47,
+  "examples": [
+   "LINK (Chainlink)",
+   "QNT (Quant)",
+   "AAVE (Aave)",
+   "NEXO (NEXO)",
+   "BTT (BitTorrent)"
+  ]
+ },
+ "bittensor": {
+  "coin_count": 36,
+  "examples": [
+   "LINK (Chainlink)",
+   "SN51 (lium)",
+   "SN64 (Chutes)",
+   "SN4 (Targon)",
+   "VANTA (Vanta Network)"
+  ]
+ },
+ "zksync": {
+  "coin_count": 30,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "ENA (Ethena)",
+   "CAKE (PancakeSwap)"
+  ]
+ },
+ "hyperliquid": {
+  "coin_count": 28,
+  "examples": [
+   "USDC (USDC)",
+   "HYPE (Hyperliquid)",
+   "USDE (Ethena USDe)",
+   "STABLE (\u200b\u200bStable)",
+   "DRV (Derive)"
+  ]
+ },
+ "osmosis": {
+  "coin_count": 28,
+  "examples": [
+   "LINK (Chainlink)",
+   "USDY (Ondo US Dollar Yield)",
+   "ATOM (Cosmos Hub)",
+   "INJ (Injective)",
+   "TIA (Celestia)"
+  ]
+ },
+ "the-open-network": {
+  "coin_count": 27,
+  "examples": [
+   "USDT (Tether)",
+   "USDE (Ethena USDe)",
+   "GRAM (Gram (prev. Toncoin))",
+   "ENA (Ethena)",
+   "FDUSD (First Digital USD)"
+  ]
+ },
+ "mantle": {
+  "coin_count": 26,
+  "examples": [
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "USD1 (USD1)",
+   "USDG (Global Dollar)",
+   "USDY (Ondo US Dollar Yield)"
+  ]
+ },
+ "fantom": {
+  "coin_count": 26,
+  "examples": [
+   "LINK (Chainlink)",
+   "AAVE (Aave)",
+   "NEXO (NEXO)",
+   "CRV (Curve DAO)",
+   "FRAX (Legacy Frax Dollar)"
+  ]
+ },
+ "near-protocol": {
+  "coin_count": 25,
+  "examples": [
+   "USDT (Tether)",
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "UNI (Uniswap)",
+   "AAVE (Aave)"
+  ]
+ },
+ "xdai": {
+  "coin_count": 25,
+  "examples": [
+   "LINK (Chainlink)",
+   "UNI (Uniswap)",
+   "GHO (GHO)",
+   "GNO (Gnosis)",
+   "CRVUSD (crvUSD)"
+  ]
+ },
+ "monad": {
+  "coin_count": 24,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "USD1 (USD1)",
+   "GHO (GHO)"
+  ]
+ },
+ "harmony-shard-0": {
+  "coin_count": 24,
+  "examples": [
+   "LINK (Chainlink)",
+   "AAVE (Aave)",
+   "FRAX (Legacy Frax Dollar)",
+   "GRT (The Graph)",
+   "COMP (Compound)"
+  ]
+ },
+ "sui": {
+  "coin_count": 23,
+  "examples": [
+   "USDC (USDC)",
+   "SUI (Sui)",
+   "USDY (Ondo US Dollar Yield)",
+   "FDUSD (First Digital USD)",
+   "AUSD (AUSD)"
+  ]
+ },
+ "tron": {
+  "coin_count": 20,
+  "examples": [
+   "USDT (Tether)",
+   "WBT (WhiteBIT Coin)",
+   "USD1 (USD1)",
+   "U (United Stables)",
+   "USDD (USDD)"
+  ]
+ },
+ "stellar": {
+  "coin_count": 20,
+  "examples": [
+   "USDC (USDC)",
+   "XLM (Stellar)",
+   "USDY (Ondo US Dollar Yield)",
+   "PYUSD (PayPal USD)",
+   "EURSAFO (Spiko Amundi Overnight Swap Fund (EUR))"
+  ]
+ },
+ "starknet": {
+  "coin_count": 18,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "EURSAFO (Spiko Amundi Overnight Swap Fund (EUR))",
+   "EUTBL (Spiko EU T-Bills Money Market Fund)",
+   "SAFO (Spiko Amundi Overnight Swap Fund)"
+  ]
+ },
+ "sora": {
+  "coin_count": 16,
+  "examples": [
+   "LEO (LEO Token)",
+   "LINK (Chainlink)",
+   "OKB (OKB)",
+   "AAVE (Aave)",
+   "NEXO (NEXO)"
+  ]
+ },
+ "plume-network": {
+  "coin_count": 15,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "USD1 (USD1)",
+   "USDY (Ondo US Dollar Yield)",
+   "USTB (Invesco Short Duration US Government Securities Fund)"
+  ]
+ },
+ "celo": {
+  "coin_count": 14,
+  "examples": [
+   "USDT (Tether)",
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "UNI (Uniswap)",
+   "USAT (USAT)"
+  ]
+ },
+ "aptos": {
+  "coin_count": 14,
+  "examples": [
+   "USDT (Tether)",
+   "USDC (USDC)",
+   "USDE (Ethena USDe)",
+   "USD1 (USD1)",
+   "USDY (Ondo US Dollar Yield)"
+  ]
+ },
+ "morph-l2": {
+  "coin_count": 14,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "USD1 (USD1)",
+   "ENA (Ethena)"
+  ]
+ },
+ "linea": {
+  "coin_count": 13,
+  "examples": [
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "CAKE (PancakeSwap)",
+   "FRXUSD (Frax USD)",
+   "1INCH (1INCH)"
+  ]
+ },
+ "etherlink": {
+  "coin_count": 13,
+  "examples": [
+   "LINK (Chainlink)",
+   "EURSAFO (Spiko Amundi Overnight Swap Fund (EUR))",
+   "EUTBL (Spiko EU T-Bills Money Market Fund)",
+   "CRV (Curve DAO)",
+   "USTBL (Spiko US T-Bills Money Market Fund)"
+  ]
+ },
+ "sonic": {
+  "coin_count": 12,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "PENDLE (Pendle)",
+   "FRXUSD (Frax USD)",
+   "FT (Flying Tulip)"
+  ]
+ },
+ "x-layer": {
+  "coin_count": 12,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "UNI (Uniswap)",
+   "USDG (Global Dollar)"
+  ]
+ },
+ "berachain": {
+  "coin_count": 12,
+  "examples": [
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "PENDLE (Pendle)",
+   "OHM (Olympus)",
+   "BR (Bedrock)"
+  ]
+ },
+ "plasma": {
+  "coin_count": 11,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "GHO (GHO)",
+   "EURC (EURC)"
+  ]
+ },
+ "cronos": {
+  "coin_count": 10,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "EURC (EURC)",
+   "VVS (VVS Finance)",
+   "LION (Loaded Lions)"
+  ]
+ },
+ "ink": {
+  "coin_count": 10,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "USDG (Global Dollar)",
+   "PYUSD (PayPal USD)",
+   "GHO (GHO)"
+  ]
+ },
+ "unichain": {
+  "coin_count": 10,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "UNI (Uniswap)",
+   "JUP (Jupiter)",
+   "BONK (Bonk)"
+  ]
+ },
+ "cardano": {
+  "coin_count": 10,
+  "examples": [
+   "NIGHT (Midnight)",
+   "FET (Artificial Superintelligence Alliance)",
+   "SNEK (Snek)",
+   "AGIX (SingularityNET)",
+   "WMTX (World Mobile Token)"
+  ]
+ },
+ "klay-token": {
+  "coin_count": 9,
+  "examples": [
+   "USDT (Tether)",
+   "LINK (Chainlink)",
+   "JPYC (JPY Coin)",
+   "BORA (BORA)",
+   "PYBOBO (Capybobo)"
+  ]
+ },
+ "katana": {
+  "coin_count": 9,
+  "examples": [
+   "LINK (Chainlink)",
+   "MORPHO (Morpho)",
+   "AUSD (AUSD)",
+   "FRXUSD (Frax USD)",
+   "SUSHI (Sushi)"
+  ]
+ },
+ "polygon-zkevm": {
+  "coin_count": 8,
+  "examples": [
+   "LINK (Chainlink)",
+   "CAKE (PancakeSwap)",
+   "FRAX (Legacy Frax Dollar)",
+   "FRXUSD (Frax USD)",
+   "ANKR (Ankr Network)"
+  ]
+ },
+ "scroll": {
+  "coin_count": 8,
+  "examples": [
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "ENA (Ethena)",
+   "ETHFI (Ether.fi)",
+   "FRXUSD (Frax USD)"
+  ]
+ },
+ "tempo": {
+  "coin_count": 8,
+  "examples": [
+   "LINK (Chainlink)",
+   "USDY (Ondo US Dollar Yield)",
+   "BUIDL (BlackRock USD Institutional Digital Liquidity Fund)",
+   "OUSD (Open USD)",
+   "BRSRV (BlackRock Daily Reinvestment Stablecoin Reserve Vehicle)"
+  ]
+ },
+ "chiliz": {
+  "coin_count": 8,
+  "examples": [
+   "BRZ (Brazilian Digital)",
+   "OG (OG Fan Token)",
+   "GAL (Galatasaray Fan Token)",
+   "ATM (Atletico Madrid Fan Token)",
+   "ASR (AS Roma Fan Token)"
+  ]
+ },
+ "xrp": {
+  "coin_count": 7,
+  "examples": [
+   "USDC (USDC)",
+   "RLUSD (Ripple USD)",
+   "EURCV (EUR CoinVertible)",
+   "FUZZY (Fuzzybear)",
+   "XSGD (XSGD)"
+  ]
+ },
+ "sei-v2": {
+  "coin_count": 7,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "USDY (Ondo US Dollar Yield)",
+   "FRXUSD (Frax USD)",
+   "FOLKS (FOLKS)"
+  ]
+ },
+ "huobi-token": {
+  "coin_count": 7,
+  "examples": [
+   "LINK (Chainlink)",
+   "AAVE (Aave)",
+   "SNX (Synthetix)",
+   "YFI (yearn.finance)",
+   "BAL (Balancer)"
+  ]
+ },
+ "blast": {
+  "coin_count": 7,
+  "examples": [
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "ENA (Ethena)",
+   "FRXUSD (Frax USD)",
+   "ANKR (Ankr Network)"
+  ]
+ },
+ "mode": {
+  "coin_count": 7,
+  "examples": [
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "ENA (Ethena)",
+   "FRXUSD (Frax USD)",
+   "ANKR (Ankr Network)"
+  ]
+ },
+ "fraxtal": {
+  "coin_count": 7,
+  "examples": [
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "ENA (Ethena)",
+   "AUSD (AUSD)",
+   "CRVUSD (crvUSD)"
+  ]
+ },
+ "hydration": {
+  "coin_count": 7,
+  "examples": [
+   "LINK (Chainlink)",
+   "AAVE (Aave)",
+   "SKY (Sky)",
+   "KSM (Kusama)",
+   "EWT (Energy Web Token)"
+  ]
+ },
+ "arc": {
+  "coin_count": 6,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "EURC (EURC)",
+   "VIRTUAL (Virtuals Protocol)",
+   "XAUM (Matrixdock Gold)"
+  ]
+ },
+ "xdc-network": {
+  "coin_count": 6,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "USDF (Falcon USD)",
+   "SRX (StorX)",
+   "GAMA (Gama Token)"
+  ]
+ },
+ "moonbeam": {
+  "coin_count": 6,
+  "examples": [
+   "LINK (Chainlink)",
+   "FRAX (Legacy Frax Dollar)",
+   "BRLA (BRLA Digital BRLA)",
+   "AXL (Axelar)",
+   "MIMATIC (MAI)"
+  ]
+ },
+ "metis-andromeda": {
+  "coin_count": 6,
+  "examples": [
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "ENA (Ethena)",
+   "METIS (Metis)",
+   "MIMATIC (MAI)"
+  ]
+ },
+ "abstract": {
+  "coin_count": 6,
+  "examples": [
+   "LINK (Chainlink)",
+   "PENGU (Pudgy Penguins)",
+   "FRXUSD (Frax USD)",
+   "REKT (Rekt)",
+   "YGG (Yield Guild Games)"
+  ]
+ },
+ "megaeth": {
+  "coin_count": 6,
+  "examples": [
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "CUSD (Cap USD)",
+   "MEGA (MegaETH)",
+   "USDM (MegaUSD)"
+  ]
+ },
+ "ronin": {
+  "coin_count": 6,
+  "examples": [
+   "LINK (Chainlink)",
+   "AXS (Axie Infinity)",
+   "YGG (Yield Guild Games)",
+   "SLP (Smooth Love Potion)",
+   "POWER (Power Protocol)"
+  ]
+ },
+ "manta-pacific": {
+  "coin_count": 6,
+  "examples": [
+   "USDE (Ethena USDe)",
+   "ENA (Ethena)",
+   "PYTH (Pyth Network)",
+   "TRB (Tellor Tributes)",
+   "MANTA (Manta Network)"
+  ]
+ },
+ "cosmos": {
+  "coin_count": 6,
+  "examples": [
+   "ATOM (Cosmos Hub)",
+   "INJ (Injective)",
+   "TIA (Celestia)",
+   "DYDX (dYdX)",
+   "OSMO (Osmosis)"
+  ]
+ },
+ "ordinals": {
+  "coin_count": 6,
+  "examples": [
+   "DOG (Dog (Bitcoin))",
+   "ORDI (ORDI)",
+   "USTBL (USTBL)",
+   "LOBO (LOBO\u2022THE\u2022WOLF\u2022PUP)",
+   "SATS (SATS (Ordinals))"
+  ]
+ },
+ "peaq": {
+  "coin_count": 6,
+  "examples": [
+   "PEAQ (peaq)",
+   "ACU (Acurast)",
+   "AUKI (Auki)",
+   "ANYONE (ANyONe Protocol)",
+   "SLC (Silencio)"
+  ]
+ },
+ "kava": {
+  "coin_count": 5,
+  "examples": [
+   "USDT (Tether)",
+   "USDE (Ethena USDe)",
+   "ENA (Ethena)",
+   "ATOM (Cosmos Hub)",
+   "STG (Stargate Finance)"
+  ]
+ },
+ "algorand": {
+  "coin_count": 5,
+  "examples": [
+   "USDC (USDC)",
+   "BRZ (Brazilian Digital)",
+   "FOLKS (FOLKS)",
+   "EXOD (EXOD)",
+   "RIO (Realio Network Token)"
+  ]
+ },
+ "hedera-hashgraph": {
+  "coin_count": 5,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "XSGD (XSGD)",
+   "DOVU (DOVU)",
+   "SAUCE (SaucerSwap)"
+  ]
+ },
+ "world-chain": {
+  "coin_count": 5,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)",
+   "UNI (Uniswap)",
+   "WLD (Worldcoin)",
+   "EURC (EURC)"
+  ]
+ },
+ "stable": {
+  "coin_count": 5,
+  "examples": [
+   "LINK (Chainlink)",
+   "PYUSD (PayPal USD)",
+   "STABLE (\u200b\u200bStable)",
+   "THBILL (Theo Short Duration US Treasury Fund)",
+   "FRXUSD (Frax USD)"
+  ]
+ },
+ "moonriver": {
+  "coin_count": 5,
+  "examples": [
+   "LINK (Chainlink)",
+   "FRAX (Legacy Frax Dollar)",
+   "FRAX (Frax (prev. FXS))",
+   "MIMATIC (MAI)",
+   "MOVR (Moonriver)"
+  ]
+ },
+ "aurora": {
+  "coin_count": 5,
+  "examples": [
+   "FRAX (Legacy Frax Dollar)",
+   "FRXUSD (Frax USD)",
+   "DODO (DODO)",
+   "AURORA (Aurora)",
+   "MIMATIC (MAI)"
+  ]
+ },
+ "boba": {
+  "coin_count": 5,
+  "examples": [
+   "FRAX (Legacy Frax Dollar)",
+   "ACX (Across Protocol)",
+   "MIMATIC (MAI)",
+   "BOBA (Boba Network)",
+   "OMG (OMG Network)"
+  ]
+ },
+ "injective": {
+  "coin_count": 4,
+  "examples": [
+   "USDC (USDC)",
+   "INJ (Injective)",
+   "AUSD (AUSD)",
+   "ZIG (ZIG Finance)"
+  ]
+ },
+ "rootstock": {
+  "coin_count": 4,
+  "examples": [
+   "LINK (Chainlink)",
+   "MTBILL (Midas mTBILL)",
+   "RIF (Rootstock Infrastructure Framework)",
+   "BRZ (Brazilian Digital)"
+  ]
+ },
+ "evmos": {
+  "coin_count": 4,
+  "examples": [
+   "ATOM (Cosmos Hub)",
+   "FRAX (Legacy Frax Dollar)",
+   "FRAX (Frax (prev. FXS))",
+   "OSMO (Osmosis)"
+  ]
+ },
+ "binancecoin": {
+  "coin_count": 4,
+  "examples": [
+   "TUSD (TrueUSD)",
+   "TWT (Trust Wallet)",
+   "NOW (ChangeNOW)",
+   "WRX (WazirX)"
+  ]
+ },
+ "core": {
+  "coin_count": 3,
+  "examples": [
+   "LINK (Chainlink)",
+   "AUSD (AUSD)",
+   "CORE (Core)"
+  ]
+ },
+ "bob-network": {
+  "coin_count": 3,
+  "examples": [
+   "LINK (Chainlink)",
+   "EUL (Euler)",
+   "BOB (BOB (Build on Bitcoin))"
+  ]
+ },
+ "tac": {
+  "coin_count": 3,
+  "examples": [
+   "LINK (Chainlink)",
+   "EUL (Euler)",
+   "MRE7YIELD (Midas mRe7YIELD)"
+  ]
+ },
+ "taiko": {
+  "coin_count": 3,
+  "examples": [
+   "LINK (Chainlink)",
+   "CRVUSD (crvUSD)",
+   "TAIKO (Taiko)"
+  ]
+ },
+ "soneium": {
+  "coin_count": 3,
+  "examples": [
+   "LINK (Chainlink)",
+   "UNI (Uniswap)",
+   "SUPER (SuperVerse)"
+  ]
+ },
+ "merlin-chain": {
+  "coin_count": 3,
+  "examples": [
+   "LINK (Chainlink)",
+   "MERL (Merlin Chain)",
+   "AVL (Avalon)"
+  ]
+ },
+ "opbnb": {
+  "coin_count": 3,
+  "examples": [
+   "LINK (Chainlink)",
+   "CAKE (PancakeSwap)",
+   "XVS (Venus)"
+  ]
+ },
+ "apechain": {
+  "coin_count": 3,
+  "examples": [
+   "LINK (Chainlink)",
+   "PGOLD (Pleasing Gold)",
+   "GAINS (Gains)"
+  ]
+ },
+ "zircuit": {
+  "coin_count": 3,
+  "examples": [
+   "LINK (Chainlink)",
+   "USDE (Ethena USDe)",
+   "ENA (Ethena)"
+  ]
+ },
+ "bitlayer": {
+  "coin_count": 3,
+  "examples": [
+   "LINK (Chainlink)",
+   "BTR (Bitlayer)",
+   "AVL (Avalon)"
+  ]
+ },
+ "hemi": {
+  "coin_count": 3,
+  "examples": [
+   "LINK (Chainlink)",
+   "HEMI (Hemi)",
+   "VCRED (VCRED)"
+  ]
+ },
+ "swellchain": {
+  "coin_count": 3,
+  "examples": [
+   "USDE (Ethena USDe)",
+   "ENA (Ethena)",
+   "EUL (Euler)"
+  ]
+ },
+ "terra-2": {
+  "coin_count": 3,
+  "examples": [
+   "ATOM (Cosmos Hub)",
+   "EURE (Monerium EUR emoney)",
+   "LUNA (Terra)"
+  ]
+ },
+ "neon-evm": {
+  "coin_count": 3,
+  "examples": [
+   "PYTH (Pyth Network)",
+   "BONK (Bonk)",
+   "MNGO (Mango)"
+  ]
+ },
+ "canton-network": {
+  "coin_count": 3,
+  "examples": [
+   "EURCV (EUR CoinVertible)",
+   "USDCV (USD CoinVertible)",
+   "USDA (USDA)"
+  ]
+ },
+ "pharos": {
+  "coin_count": 2,
+  "examples": [
+   "USDC (USDC)",
+   "LINK (Chainlink)"
+  ]
+ },
+ "elysium-kinetiq": {
+  "coin_count": 2,
+  "examples": [
+   "USDC (USDC)",
+   "KNTQ (Kinetiq)"
+  ]
+ },
+ "polkadot": {
+  "coin_count": 2,
+  "examples": [
+   "USDC (USDC)",
+   "MPC (My Paqman Coin)"
+  ]
+ },
+ "provenance": {
+  "coin_count": 2,
+  "examples": [
+   "FIGR_HELOC (Figure Heloc)",
+   "YLDS (YLDS)"
+  ]
+ },
+ "lisk": {
+  "coin_count": 2,
+  "examples": [
+   "LINK (Chainlink)",
+   "TRB (Tellor Tributes)"
+  ]
+ },
+ "astar": {
+  "coin_count": 2,
+  "examples": [
+   "LINK (Chainlink)",
+   "JPYC (JPY Coin)"
+  ]
+ },
+ "milkomeda-cardano": {
+  "coin_count": 2,
+  "examples": [
+   "LINK (Chainlink)",
+   "MIMATIC (MAI)"
+  ]
+ },
+ "metal-l2": {
+  "coin_count": 2,
+  "examples": [
+   "LINK (Chainlink)",
+   "MTL (Metal DAO)"
+  ]
+ },
+ "neo": {
+  "coin_count": 2,
+  "examples": [
+   "LINK (Chainlink)",
+   "GAS (Gas)"
+  ]
+ },
+ "hashkey-chain": {
+  "coin_count": 2,
+  "examples": [
+   "LINK (Chainlink)",
+   "XAUM (Matrixdock Gold)"
+  ]
+ },
+ "zora-network": {
+  "coin_count": 2,
+  "examples": [
+   "LINK (Chainlink)",
+   "UNI (Uniswap)"
+  ]
+ },
+ "mantra": {
+  "coin_count": 2,
+  "examples": [
+   "USDY (Ondo US Dollar Yield)",
+   "ATOM (Cosmos Hub)"
+  ]
+ },
+ "internet-computer": {
+  "coin_count": 2,
+  "examples": [
+   "ICP (Internet Computer)",
+   "OGY (ORIGYN)"
+  ]
+ },
+ "archway": {
+  "coin_count": 2,
+  "examples": [
+   "ATOM (Cosmos Hub)",
+   "AKT (Akash Network)"
+  ]
+ },
+ "secret": {
+  "coin_count": 2,
+  "examples": [
+   "INJ (Injective)",
+   "AXL (Axelar)"
+  ]
+ },
+ "bittorrent": {
+  "coin_count": 2,
+  "examples": [
+   "BTT (BitTorrent)",
+   "PROS (Prospective)"
+  ]
+ },
+ "immutable": {
+  "coin_count": 2,
+  "examples": [
+   "AUSD (AUSD)",
+   "GODS (Gods Unchained)"
+  ]
+ },
+ "movement": {
+  "coin_count": 2,
+  "examples": [
+   "FRXUSD (Frax USD)",
+   "MOVE (Movement)"
+  ]
+ },
+ "zano": {
+  "coin_count": 2,
+  "examples": [
+   "ZANO (Zano)",
+   "FUSD (Freedom Dollar)"
+  ]
+ },
+ "pulsechain": {
+  "coin_count": 2,
+  "examples": [
+   "DAI (DAI on PulseChain)",
+   "PCOCK (PulseChain Peacock)"
+  ]
+ },
+ "skale": {
+  "coin_count": 2,
+  "examples": [
+   "UNP (Unipoly)",
+   "SKL (SKALE)"
+  ]
+ },
+ "shiden network": {
+  "coin_count": 2,
+  "examples": [
+   "JPYC (JPY Coin)",
+   "JPYC (JPY Coin v1)"
+  ]
+ },
+ "wax": {
+  "coin_count": 2,
+  "examples": [
+   "WAXP (WAX)",
+   "TLM (Alien Worlds)"
+  ]
+ },
+ "flare-network": {
+  "coin_count": 2,
+  "examples": [
+   "USDX (Hex Trust USD)",
+   "UP (Superform)"
+  ]
+ },
+ "iotex": {
+  "coin_count": 2,
+  "examples": [
+   "MIMATIC (MAI)",
+   "DIMO (DIMO)"
+  ]
+ },
+ "tezos": {
+  "coin_count": 1,
+  "examples": [
+   "USDT (Tether)"
+  ]
+ },
+ "bsquared-network": {
+  "coin_count": 1,
+  "examples": [
+   "LINK (Chainlink)"
+  ]
+ },
+ "mint": {
+  "coin_count": 1,
+  "examples": [
+   "LINK (Chainlink)"
+  ]
+ },
+ "bittensor-evm": {
+  "coin_count": 1,
+  "examples": [
+   "LINK (Chainlink)"
+  ]
+ },
+ "wemix-network": {
+  "coin_count": 1,
+  "examples": [
+   "LINK (Chainlink)"
+  ]
+ },
+ "adi-chain": {
+  "coin_count": 1,
+  "examples": [
+   "LINK (Chainlink)"
+  ]
+ },
+ "kroma": {
+  "coin_count": 1,
+  "examples": [
+   "LINK (Chainlink)"
+  ]
+ },
+ "shibarium": {
+  "coin_count": 1,
+  "examples": [
+   "LINK (Chainlink)"
+  ]
+ },
+ "cronos-zkevm": {
+  "coin_count": 1,
+  "examples": [
+   "LINK (Chainlink)"
+  ]
+ },
+ "botanix": {
+  "coin_count": 1,
+  "examples": [
+   "LINK (Chainlink)"
+  ]
+ },
+ "corn": {
+  "coin_count": 1,
+  "examples": [
+   "LINK (Chainlink)"
+  ]
+ },
+ "lens": {
+  "coin_count": 1,
+  "examples": [
+   "LINK (Chainlink)"
+  ]
+ },
+ "henesys": {
+  "coin_count": 1,
+  "examples": [
+   "LINK (Chainlink)"
+  ]
+ },
+ "superseed": {
+  "coin_count": 1,
+  "examples": [
+   "LINK (Chainlink)"
+  ]
+ },
+ "noble": {
+  "coin_count": 1,
+  "examples": [
+   "USDY (Ondo US Dollar Yield)"
+  ]
+ },
+ "okex-chain": {
+  "coin_count": 1,
+  "examples": [
+   "OKB (OKB)"
+  ]
+ },
+ "arbitrum-nova": {
+  "coin_count": 1,
+  "examples": [
+   "ARB (Arbitrum)"
+  ]
+ },
+ "dungeon-chain": {
+  "coin_count": 1,
+  "examples": [
+   "ATOM (Cosmos Hub)"
+  ]
+ },
+ "canto": {
+  "coin_count": 1,
+  "examples": [
+   "ATOM (Cosmos Hub)"
+  ]
+ },
+ "zama-gateway-mainnet": {
+  "coin_count": 1,
+  "examples": [
+   "ZAMA (Zama)"
+  ]
+ },
+ "akash": {
+  "coin_count": 1,
+  "examples": [
+   "AKT (Akash Network)"
+  ]
+ },
+ "iota": {
+  "coin_count": 1,
+  "examples": [
+   "IOTA (IOTA)"
+  ]
+ },
+ "oasis-sapphire": {
+  "coin_count": 1,
+  "examples": [
+   "MTBILL (Midas mTBILL)"
+  ]
+ },
+ "horizen": {
+  "coin_count": 1,
+  "examples": [
+   "ZEN (Horizen)"
+  ]
+ },
+ "galachain": {
+  "coin_count": 1,
+  "examples": [
+   "GALA (GALA)"
+  ]
+ },
+ "aleo": {
+  "coin_count": 1,
+  "examples": [
+   "ALEO (ALEO)"
+  ]
+ },
+ "zigchain": {
+  "coin_count": 1,
+  "examples": [
+   "ZIG (ZIG Finance)"
+  ]
+ },
+ "aelf": {
+  "coin_count": 1,
+  "examples": [
+   "ELF (aelf)"
+  ]
+ },
+ "tdvv-sidechain": {
+  "coin_count": 1,
+  "examples": [
+   "ELF (aelf)"
+  ]
+ },
+ "citrea": {
+  "coin_count": 1,
+  "examples": [
+   "CTR (Citrea)"
+  ]
+ },
+ "terra": {
+  "coin_count": 1,
+  "examples": [
+   "USTC (TerraClassicUSD)"
+  ]
+ },
+ "gensyn": {
+  "coin_count": 1,
+  "examples": [
+   "AI (Gensyn)"
+  ]
+ },
+ "pundi-aifx-omnilayer": {
+  "coin_count": 1,
+  "examples": [
+   "PUNDIX (Pundi X)"
+  ]
+ },
+ "mezo": {
+  "coin_count": 1,
+  "examples": [
+   "MUSD (Mezo USD)"
+  ]
+ },
+ "initia": {
+  "coin_count": 1,
+  "examples": [
+   "INIT (Initia)"
+  ]
+ },
+ "stacks": {
+  "coin_count": 1,
+  "examples": [
+   "ZEST (Zest Protocol)"
+  ]
+ },
+ "fuse": {
+  "coin_count": 1,
+  "examples": [
+   "ELON (Dogelon Mars)"
+  ]
+ },
+ "songbird": {
+  "coin_count": 1,
+  "examples": [
+   "USDX (Hex Trust USD)"
+  ]
+ },
+ "zilliqa": {
+  "coin_count": 1,
+  "examples": [
+   "XSGD (XSGD)"
+  ]
+ },
+ "cyber": {
+  "coin_count": 1,
+  "examples": [
+   "CYBER (CYBER)"
+  ]
+ },
+ "elastos": {
+  "coin_count": 1,
+  "examples": [
+   "HT (Huobi)"
+  ]
+ },
+ "syscoin": {
+  "coin_count": 1,
+  "examples": [
+   "MIMATIC (MAI)"
+  ]
+ },
+ "ontology": {
+  "coin_count": 1,
+  "examples": [
+   "MBL (MovieBloc)"
+  ]
+ },
+ "meter": {
+  "coin_count": 1,
+  "examples": [
+   "MOVR (Moonriver)"
+  ]
+ },
+ "fluent": {
+  "coin_count": 1,
+  "examples": [
+   "BLEND (Fluent)"
+  ]
+ },
+ "tomochain": {
+  "coin_count": 1,
+  "examples": [
+   "C98 (Coin98)"
+  ]
+ },
+ "thorchain": {
+  "coin_count": 1,
+  "examples": [
+   "RUJI (Rujira)"
+  ]
+ },
+ "fuel-ignition": {
+  "coin_count": 1,
+  "examples": [
+   "FUEL (Fuel Network)"
+  ]
+ },
+ "sonic-svm": {
+  "coin_count": 1,
+  "examples": [
+   "SONIC (Sonic SVM)"
+  ]
+ },
+ "supra": {
+  "coin_count": 1,
+  "examples": [
+   "SUPRA (Supra)"
+  ]
+ },
+ "saga": {
+  "coin_count": 1,
+  "examples": [
+   "SAGA (Saga)"
+  ]
+ }
+}
