@@ -83,27 +83,26 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_wasmwallet_free: (a: number, b: number) => void;
-    readonly supported_chain_ids: (a: number) => void;
-    readonly version: (a: number) => void;
-    readonly wasmwallet_address: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
-    readonly wasmwallet_create: (a: number, b: number) => void;
-    readonly wasmwallet_mnemonic: (a: number, b: number) => void;
-    readonly wasmwallet_open: (a: number, b: number, c: number, d: number, e: number) => void;
-    readonly wasmwallet_personal_sign: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
-    readonly wasmwallet_restore: (a: number, b: number, c: number, d: number, e: number) => void;
-    readonly wasmwallet_seal: (a: number, b: number, c: number, d: number) => void;
-    readonly wasmwallet_sign_digest: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
-    readonly wasmwallet_sign_eip1559: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number, s: number, t: number) => void;
-    readonly wasmwallet_sign_legacy: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number) => void;
-    readonly __wbindgen_export: (a: number) => void;
-    readonly __wbindgen_export2: () => number;
+    readonly supported_chain_ids: () => [number, number];
+    readonly version: () => [number, number];
+    readonly wasmwallet_address: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly wasmwallet_create: (a: number) => [number, number, number];
+    readonly wasmwallet_mnemonic: (a: number) => [number, number];
+    readonly wasmwallet_open: (a: number, b: number, c: number, d: number) => [number, number, number];
+    readonly wasmwallet_personal_sign: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly wasmwallet_restore: (a: number, b: number, c: number, d: number) => [number, number, number];
+    readonly wasmwallet_seal: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly wasmwallet_sign_digest: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly wasmwallet_sign_eip1559: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number, s: number) => [number, number, number, number];
+    readonly wasmwallet_sign_legacy: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number) => [number, number, number, number];
+    readonly __wbindgen_exn_store: (a: number) => void;
+    readonly __externref_table_alloc: () => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;
-    readonly __wbindgen_add_to_stack_pointer: (a: number) => number;
-    readonly __wbindgen_export3: (a: number, b: number) => void;
-    readonly __wbindgen_export4: (a: number, b: number, c: number) => void;
-    readonly __wbindgen_export5: (a: number, b: number) => number;
-    readonly __wbindgen_export6: (a: number, b: number, c: number, d: number) => number;
-    readonly __wbindgen_export7: (a: number) => void;
+    readonly __externref_drop_slice: (a: number, b: number) => void;
+    readonly __wbindgen_free: (a: number, b: number, c: number) => void;
+    readonly __wbindgen_malloc: (a: number, b: number) => number;
+    readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+    readonly __externref_table_dealloc: (a: number) => void;
     readonly __wbindgen_start: () => void;
 }
 

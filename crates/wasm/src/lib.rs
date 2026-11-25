@@ -101,6 +101,7 @@ impl WasmWallet {
                     Chain::Sui => address::sui(&key),
                     Chain::Aptos => address::aptos(&key),
                     Chain::Near => address::near(&key),
+                    Chain::Ton => address::ton(&key),
                     other => return Err(err(format!("no encoder for {other:?}"))),
                 };
                 Ok(addr)

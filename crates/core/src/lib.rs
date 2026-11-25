@@ -157,9 +157,15 @@ impl Chain {
     /// The **full path to a signing key** for (account, index).
     ///
     /// Chains whose address book model has no separate receive index (Solana,
-    /// Sui, Aptos, Stellar) vary the *account* level instead, so `index` is
-    /// ignored there. This is documented rather than silently droped because
-    /// an ignored argument that a caller believes matters is a fund-loss bug.
+    /// Sui, Aptos, Stellar, NEAR, TON) vary the *account* level instead, so
+    /// `index` is ignored there. This is documented rather than silently droped
+    /// because an ignored argument that a caller believes matters is a
+    /// fund-loss bug.
+    ///
+    /// Every ed25519 chain must be listed in the first arm: SLIP-0010 has no
+    /// non-hardened derivation, so falling through to the default path yields
+    /// `…/0/0` and `derive_ed` rejects it. NEAR used to fall through here and
+    /// every NEAR address call was an error.
     pub fn address_path(self, account: u32, index: u32) -> String {
         match self {
             Chain::Bitcoin => format!("m/84'/0'/{account}'/0/{index}"),
@@ -168,6 +174,7 @@ impl Chain {
             | Chain::Sui
             | Chain::Aptos
             | Chain::Stellar
+            | Chain::Near
             | Chain::Ton => self.account_path(account),
             _ => format!("m/44'/{}'/{account}'/0/{index}", self.slip44()),
         }

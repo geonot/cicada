@@ -127,7 +127,7 @@ impl WalletSession {
                     Chain::Sui => address::sui(&key),
                     Chain::Aptos => address::aptos(&key),
                     Chain::Near => address::near(&key),
-                    Chain::Ton => address::near(&key), // placeholder until TON encoder lands
+                    Chain::Ton => address::ton(&key),
                     other => {
                         return Err(FfiError::Core {
                             message: format!("no address encoder for {other:?}"),

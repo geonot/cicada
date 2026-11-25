@@ -311,6 +311,145 @@ pub fn near(key: &EdKey) -> String {
     hex::encode(sk.verifying_key().to_bytes())
 }
 
+// ------------------------------------------------------------------ TON ----
+
+/// Hash of the published wallet v4r2 code cell (`feb5ff68…dabd5c0`), and its
+/// merkle depth. The code cell is 80 data bits plus one reference, so its hash
+/// is a constant of the contract rather than something to recompute without a
+/// full BOC parser.
+const TON_V4R2_CODE_HASH: [u8; 32] = [
+    0xfe, 0xb5, 0xff, 0x68, 0x20, 0xe2, 0xff, 0x0d, 0x94, 0x83, 0xe7, 0xe0, 0xd6, 0x2c, 0x81, 0x7d,
+    0x84, 0x67, 0x89, 0xfb, 0x4a, 0xe5, 0x80, 0xc8, 0x78, 0x86, 0x6d, 0x95, 0x9d, 0xab, 0xd5, 0xc0,
+];
+
+const TON_V4R2_CODE_DEPTH: u8 = 7;
+
+/// v4r2's `wallet_id` is this base plus the workchain, so mainnet basechain
+/// wallets sign with 698983191. The seed alone does not determine an address —
+/// the contract version and wallet id do.
+const TON_V4R2_WALLET_ID_BASE: u32 = 698_983_191;
+
+/// Workchain 0 (basechain), the only one that holds user accounts.
+const TON_WORKCHAIN: i8 = 0;
+
+/// Serialise a cell for hashing: descriptors, padded data bits, then per
+/// reference its 2-byte big-endian depth and 32-byte hash.
+fn ton_cell_repr(bit_len: usize, bits: &[u8], refs: &[(u8, [u8; 32])]) -> Vec<u8> {
+    let mut repr = Vec::with_capacity(2 + bits.len() + 34 * refs.len());
+    repr.push(refs.len() as u8); // refs descriptor: count, level 0, ordinary
+    repr.push((bit_len.div_ceil(8) + bit_len / 8) as u8); // bits descriptor
+    repr.extend_from_slice(bits);
+    for (depth, _) in refs {
+        repr.push(0);
+        repr.push(*depth);
+    }
+    for (_, hash) in refs {
+        repr.extend_from_slice(hash);
+    }
+    repr
+}
+
+/// Account id (the 32-byte hash in a TON address) of the v4r2 wallet contract
+/// that holds `pubkey` on the basechain.
+fn ton_v4r2_account_id(pubkey: &[u8; 32]) -> [u8; 32] {
+    // data cell: seqno 0, wallet id, public key, empty plugins dict.
+    // 4 + 4 + 32 bytes of fields, then one '0' dict bit whose terminator '1'
+    // lands in bit 321, making the padded final byte 0x40.
+    let mut data = [0u8; 41];
+    data[4..8].copy_from_slice(&(TON_V4R2_WALLET_ID_BASE + TON_WORKCHAIN as u32).to_be_bytes());
+    data[8..40].copy_from_slice(pubkey);
+    data[40] = 0x40;
+
+    let data_hash = sha256(&ton_cell_repr(321, &data, &[]));
+
+    // state init: no split depth, no special, code, data, empty libraries.
+    // The five presence bits plus terminator are 0x34.
+    sha256(&ton_cell_repr(
+        5,
+        &[0x34],
+        &[
+            (TON_V4R2_CODE_DEPTH, TON_V4R2_CODE_HASH),
+            (0, data_hash),
+        ],
+    ))
+}
+
+/// Base64url (RFC 4648 §5) without padding, as TON addresses are written.
+fn base64url_nopad(data: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] =
+        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
+    for chunk in data.chunks(3) {
+        let b = [
+            chunk[0],
+            chunk.get(1).copied().unwrap_or(0),
+            chunk.get(2).copied().unwrap_or(0),
+        ];
+        let n = ((b[0] as u32) << 16) | ((b[1] as u32) << 8) | b[2] as u32;
+        let chars = [
+            ALPHABET[((n >> 18) & 0x3f) as usize],
+            ALPHABET[((n >> 12) & 0x3f) as usize],
+            ALPHABET[((n >> 6) & 0x3f) as usize],
+            ALPHABET[(n & 0x3f) as usize],
+        ];
+        let keep = match chunk.len() {
+            1 => 2,
+            2 => 3,
+            _ => 4,
+        };
+        for c in &chars[..keep] {
+            out.push(*c as char);
+        }
+    }
+    out
+}
+
+/// 36-byte user-friendly address: flags, workchain, account id, CRC16-XModem.
+fn ton_friendly(account_id: &[u8; 32], bounceable: bool, testnet: bool) -> String {
+    let mut raw = Vec::with_capacity(36);
+    let mut tag = if bounceable { 0x11u8 } else { 0x51u8 };
+    if testnet {
+        tag |= 0x80;
+    }
+    raw.push(tag);
+    raw.push(TON_WORKCHAIN as u8);
+    raw.extend_from_slice(account_id);
+    let crc = crc16_xmodem(&raw);
+    raw.extend_from_slice(&crc.to_be_bytes());
+    base64url_nopad(&raw)
+}
+
+/// TON v4r2 address, mainnet, **non-bounceable** (`UQ…`): the form wallets show
+/// for receiving, because a transfer to it can never bounce back and destroy the
+/// funds if the account is not deployed yet.
+///
+/// Seed compatibility caveat: TON-native wallets (Tonkeeper, TON Space) do not
+/// use SLIP-0010 — they derive from a 24-word TON mnemonic via PBKDF2 with the
+/// salt `TON default seed`. A BIP-39 seed therefore restores to the *same*
+/// addresses as Ledger's TON app (which does use `m/44'/607'/acc'`), not to a
+/// Tonkeeper seed phrase. Both are self-consistent; they are different seeds.
+pub fn ton(key: &EdKey) -> String {
+    let sk = ed25519_dalek::SigningKey::from_bytes(&key.secret);
+    ton_friendly(&ton_v4r2_account_id(&sk.verifying_key().to_bytes()), false, false)
+}
+
+/// Bounceable (`EQ…`) form. Contracts must be given this one: a bounceable
+/// transfer to an undeployed account returns the funds instead of stranding them.
+pub fn ton_bounceable(key: &EdKey) -> String {
+    let sk = ed25519_dalek::SigningKey::from_bytes(&key.secret);
+    ton_friendly(&ton_v4r2_account_id(&sk.verifying_key().to_bytes()), true, false)
+}
+
+/// Raw form (`0:<64 hex>`), which is what indexers and explorers key on.
+pub fn ton_raw(key: &EdKey) -> String {
+    let sk = ed25519_dalek::SigningKey::from_bytes(&key.secret);
+    format!(
+        "{}:{}",
+        TON_WORKCHAIN,
+        hex::encode(ton_v4r2_account_id(&sk.verifying_key().to_bytes()))
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

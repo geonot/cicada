@@ -1,4 +1,30 @@
 # Changelog
+- **[15]** (2026-11-25 22:30) task 12: TON v4r2 address encoder — replaces the NEAR alias, plus a real NEAR derivation bug found behind it. Vectors cross-checked against @ton/ton and an independent Python implementation; wasm artifact rebuilt and exercised.
+- **[15]** (2026-11-25) TON v4r2 address encoder (replaces NEAR alias); fix NEAR derivation
+
+- crates/core/src/address.rs: real TON encoder — v4r2 contract account id from
+  BOC cell hashing (data cell + state init, code hash `feb5ff68…`), then the
+  36-byte user-friendly form with CRC16-XModem. Exposes `ton` (non-bounceable
+  `UQ…`), `ton_bounceable` (`EQ…`) and `ton_raw` (`0:<hex>`)
+- crates/ffi, crates/wasm: TON now routes to `address::ton` instead of the NEAR
+  encoder. The wasm surface had no TON arm at all and returned "no encoder"
+- crates/core/src/lib.rs: NEAR was missing from the `address_path` arm for
+  chains without a receive index, so it fell through to `m/44'/397'/0'/0/0` and
+  every NEAR call failed with "SLIP-0010 requires hardened segments". The TON
+  placeholder masked this because nothing had ever called `address("near")`
+
+Vectors for the TON encoder are independent of this crate: a from-scratch
+Python SLIP-0010 + cell-hash implementation and the reference `@ton/ton`
+`WalletContractV4` agree on all three (phrase, account) pairs, plus the
+bounceable and testnet forms. Two pitfalls pinned by that work:
+- the v4r2 `wallet_id` is 698983191 + workchain, not a seed-derived value
+- the data cell's final byte is 0x40 (dict terminator at bit 321), not 0x80:
+  a 321-bit cell pads to 41 bytes, so `bitsToPaddedBuffer` writes `0x40`
+
+TON-native wallets use PBKDF2 with salt `TON default seed`, not BIP-39/SLIP-0010,
+so a BIP-39 seed matches Ledger's TON app rather than a Tonkeeper phrase.
+Documented on `address::ton`.
+
 - **[12]** (2026-11-23 18:59) Bindings: UniFFI (Swift/Kotlin/Python/Ruby) + wasm-bindgen for MV3 extension
 
 - crates/ffi: UniFFI surface, no raw private keys cross the boundary; chain ids

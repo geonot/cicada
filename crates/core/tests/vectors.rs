@@ -280,3 +280,66 @@ fn bitcoin_cash_cashaddr_from_mnemonic() {
     // cashaddr payload is base32; the whole string is deterministic
     assert_eq!(addr, address::bitcoin_cash(&k).unwrap());
 }
+
+// ------------------------------------------------------------------- TON ----
+
+/// TON v4r2 addresses at `m/44'/607'/acc'`.
+///
+/// These are not published constants: they were produced independently of this
+/// crate by (a) a from-scratch Python SLIP-0010 implementation and (b) the
+/// reference `@ton/ton` + `@ton/crypto` packages building `WalletContractV4`.
+/// Both agree, which is what pins the cell layout, the fixed wallet id
+/// (698983191 + workchain) and the CRC16-XModem checksum.
+#[test]
+fn ton_v4r2_addresses() {
+    let legal = "legal winner thank year wave sausage worth useful legal winner thank yellow";
+
+    let cases: &[(&str, u32, &str, &str, &str)] = &[
+        // phrase, account, non-bounceable, bounceable, raw
+        (
+            ABANDON,
+            0,
+            "UQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-RKY",
+            "EQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-U9d",
+            "0:335996ba9cce6625ebfdd7019ced50927c1a08b1846a289a55efc37c01d77df9",
+        ),
+        (
+            ABANDON,
+            1,
+            "UQDVJucJT96vGh_bYm3e5uzenasiTOwA9orUHQiyhNsKmBrP",
+            "EQDVJucJT96vGh_bYm3e5uzenasiTOwA9orUHQiyhNsKmEcK",
+            "0:d526e7094fdeaf1a1fdb626ddee6ecde9dab224cec00f68ad41d08b284db0a98",
+        ),
+        (
+            legal,
+            0,
+            "UQAT3OD7z1oIW9VfKvYxjBe5FHytgET5pnlf88Ed-bCnVflu",
+            "EQAT3OD7z1oIW9VfKvYxjBe5FHytgET5pnlf88Ed-bCnVaSr",
+            "0:13dce0fbcf5a085bd55f2af6318c17b9147cad8044f9a6795ff3c11df9b0a755",
+        ),
+    ];
+
+    for (phrase, account, non_bounceable, bounceable, raw) in cases {
+        let seed = seed_of(phrase, "");
+        let path = format!("m/44'/607'/{account}'");
+        let key = derive_ed(&seed, &path).unwrap();
+        assert_eq!(&address::ton(&key), non_bounceable, "ton at {path}");
+        assert_eq!(
+            &address::ton_bounceable(&key),
+            bounceable,
+            "ton_bounceable at {path}"
+        );
+        assert_eq!(&address::ton_raw(&key), raw, "ton_raw at {path}");
+    }
+}
+
+/// The v4r2 address must differ from the NEAR implicit account for the same
+/// key: an earlier build aliased TON to the NEAR encoder, which derived a
+/// perfectly valid-looking address on the wrong chain.
+#[test]
+fn ton_is_not_near() {
+    let seed = seed_of(ABANDON, "");
+    let key = derive_ed(&seed, "m/44'/607'/0'").unwrap();
+    assert_ne!(address::ton(&key), address::near(&key));
+    assert!(address::ton(&key).starts_with("UQ"), "got {}", address::ton(&key));
+}

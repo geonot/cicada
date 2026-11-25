@@ -48,6 +48,13 @@ fn ffi_derives_same_addresses_as_core() {
         s.address("sol".into(), 0, 0).unwrap(),
         "HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk"
     );
+
+    // TON: v4r2 contract address at m/44'/607'/0', cross-checked against the
+    // reference @ton/ton package. Distinct from the NEAR account for the same
+    // key — an earlier build returned the NEAR hex here.
+    let ton = s.address("ton".into(), 0, 0).unwrap();
+    assert_eq!(ton, "UQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-RKY");
+    assert_ne!(ton, s.address("near".into(), 0, 0).unwrap());
 }
 
 #[test]
