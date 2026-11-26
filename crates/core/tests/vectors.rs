@@ -814,6 +814,173 @@ fn eip3009_authorizations_match_ethers() {
 }
 
 #[test]
+fn dollar_balance_and_send_planning() {
+    use cicada_core::dollars::plan::{balance, holdings, plan_send, rails};
+    use cicada_core::dollars::Usd;
+    let usd = |s: &str| Usd::parse(s).unwrap();
+    let held = holdings(&serde_json::json!([
+        { "token": "base:usdc", "units": "3000000" },
+        { "token": "solana:usdc", "units": "10000000" },
+        { "token": "ethereum:usdt", "units": "50000000" },
+        { "token": "bsc:usdc", "units": "1999999999999999999" }
+    ]))
+    .unwrap();
+    let b = balance(&held).unwrap();
+    assert_eq!(b.total, usd("64.999999"));
+    assert_eq!(b.total.display(), "$64.99");
+    assert_eq!(b.rows[0].0.id(), "ethereum:usdt");
+
+    let to = rails(&serde_json::json!([
+        { "network": "base", "address": "0x3535353535353535353535353535353535353535" },
+        { "network": "solana", "address": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB" },
+        { "network": "ethereum", "address": "0x3535353535353535353535353535353535353535" }
+    ]))
+    .unwrap();
+    let gas = |n: &[&str]| n.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let ids = |legs: &[cicada_core::dollars::plan::Leg]| {
+        legs.iter().map(|l| (l.coin.id(), l.usd.exact(), l.gasless)).collect::<Vec<_>>()
+    };
+
+    let p = plan_send(&held, &to, usd("2.50"), &gas(&[])).unwrap();
+    assert_eq!(ids(&p), vec![("base:usdc".into(), "2.50".into(), true)]);
+    assert_eq!(p[0].units, 2_500_000);
+    let p = plan_send(&held, &to, usd("5"), &gas(&["solana"])).unwrap();
+    assert_eq!(ids(&p), vec![("solana:usdc".into(), "5.00".into(), false)], "one leg beats a split");
+    let p = plan_send(&held, &to, usd("12"), &gas(&["solana"])).unwrap();
+    assert_eq!(ids(&p), vec![("base:usdc".into(), "3.00".into(), true), ("solana:usdc".into(), "9.00".into(), false)]);
+    let total: u128 = p.iter().map(|l| l.usd.micros()).sum();
+    assert_eq!(total, usd("12").micros());
+    let p = plan_send(&held, &to, usd("12"), &gas(&["solana", "ethereum"])).unwrap();
+    assert_eq!(ids(&p), vec![("ethereum:usdt".into(), "12.00".into(), false)]);
+
+    let short = plan_send(&held, &to, usd("100"), &gas(&["solana", "ethereum"])).unwrap_err().to_string();
+    assert!(short.contains("insufficient funds: short by $35.00"), "{short}");
+    let only_base =
+        rails(&serde_json::json!([{ "network": "base", "address": "0x3535353535353535353535353535353535353535" }]))
+            .unwrap();
+    let unreachable = plan_send(&held, &only_base, usd("10"), &gas(&["solana"])).unwrap_err().to_string();
+    assert!(unreachable.contains("cannot reach this recipient"), "{unreachable}");
+    let no_gas = plan_send(&held, &to, usd("5"), &gas(&[])).unwrap_err().to_string();
+    assert!(no_gas.contains("cannot reach"), "{no_gas}");
+    assert!(plan_send(&held, &to, Usd::ZERO, &gas(&[])).is_err());
+    assert!(plan_send(&held, &[], usd("1"), &gas(&[])).is_err());
+
+    let usdt_only = rails(&serde_json::json!([
+        { "network": "ethereum", "address": "0x3535353535353535353535353535353535353535", "tokens": ["usdc"] }
+    ]))
+    .unwrap();
+    assert!(plan_send(&held, &usdt_only, usd("1"), &gas(&["ethereum"])).is_err(), "recipient refuses USDT");
+
+    for (bad, why) in [
+        (
+            serde_json::json!([{ "network": "base", "address": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB" }]),
+            "wrong chain",
+        ),
+        (serde_json::json!([{ "network": "base", "address": "0x0000000000000000000000000000000000000000" }]), "zero"),
+        (serde_json::json!([{ "network": "dogechain", "address": "x" }]), "network"),
+        (
+            serde_json::json!([{ "network": "base", "address": "0x3535353535353535353535353535353535353535", "tokens": ["dai"] }]),
+            "token",
+        ),
+        (
+            serde_json::json!([
+                { "network": "base", "address": "0x3535353535353535353535353535353535353535" },
+                { "network": "BASE", "address": "0x3535353535353535353535353535353535353535" }
+            ]),
+            "duplicate",
+        ),
+    ] {
+        assert!(rails(&bad).is_err(), "accepted rail: {why}");
+    }
+    assert!(holdings(
+        &serde_json::json!([{ "token": "base:usdc", "units": "1" }, { "token": "base:usdc", "units": "2" }])
+    )
+    .is_err());
+    assert!(holdings(&serde_json::json!([{ "token": "ethereum:dai", "units": "1" }])).is_err());
+}
+
+#[test]
+fn planned_legs_sign_on_their_chain() {
+    use cicada_core::dollars::plan::{holdings, plan_send, rails};
+    use cicada_core::dollars::{gasless::Request, Usd};
+    let w = Wallet::restore(ABANDON, "").unwrap();
+    let held = holdings(&serde_json::json!([
+        { "token": "base:usdc", "units": "1000000" },
+        { "token": "solana:pyusd", "units": "5000000" },
+        { "token": "polygon:usdt", "units": "5000000" },
+        { "token": "tron:usdt", "units": "5000000" }
+    ]))
+    .unwrap();
+    let to = rails(&serde_json::json!([
+        { "network": "base", "address": "0x3535353535353535353535353535353535353535" },
+        { "network": "polygon", "address": "0x3535353535353535353535353535353535353535" },
+        { "network": "solana", "address": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB" },
+        { "network": "tron", "address": "TDkLewmd4x2WsEvaYJNSP6YvnmRrf68hK8" }
+    ]))
+    .unwrap();
+    let gas: Vec<String> = ["polygon", "solana", "tron"].iter().map(|s| s.to_string()).collect();
+    let legs = plan_send(&held, &to, Usd::parse("16").unwrap(), &gas).unwrap();
+    let order: Vec<String> = legs.iter().map(|l| l.coin.id()).collect();
+    assert_eq!(order, ["base:usdc", "polygon:usdt", "solana:pyusd", "tron:usdt"]);
+    for leg in &legs {
+        let req = leg.request();
+        match req["method"].as_str().unwrap() {
+            "eip3009" => {
+                let r = Request {
+                    token: req["token"].as_str().unwrap(),
+                    to: req["to"].as_str().unwrap(),
+                    amount: Usd::parse(req["amount"].as_str().unwrap()).unwrap(),
+                    valid_after: 0,
+                    valid_before: 1_767_226_200,
+                    nonce: None,
+                    now: 1_767_225_600,
+                };
+                let a = w.sign_usd_authorization(&r, 0, 0).unwrap();
+                assert_eq!(a.typed_data["message"]["value"], "1000000");
+            }
+            _ => {
+                let chain = Chain::from_id(req["chain"].as_str().unwrap()).unwrap();
+                let mut tx = req["tx"].clone();
+                match chain {
+                    Chain::Ethereum => {
+                        for (k, v) in [
+                            ("nonce", "0"),
+                            ("gas", "65000"),
+                            ("maxFeePerGas", "100000000000"),
+                            ("maxPriorityFeePerGas", "30000000000"),
+                        ] {
+                            tx[k] = v.into();
+                        }
+                        let review = w.review_evm_transaction(&tx, 0, 0).unwrap();
+                        assert_eq!(
+                            (review.action, review.details["amount"].as_str()),
+                            ("erc20-transfer", Some("5000000"))
+                        );
+                    }
+                    Chain::Solana => {
+                        tx["recentBlockhash"] = "US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx".into();
+                        assert_eq!(tx["tokenProgram"], "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb");
+                    }
+                    Chain::Tron => {
+                        for (k, v) in [
+                            ("feeLimit", Value::from(30_000_000u64)),
+                            ("refBlockBytes", "a1b2".into()),
+                            ("refBlockHash", "0102030405060708".into()),
+                            ("timestamp", 1_767_225_600_000u64.into()),
+                            ("expiration", 1_767_225_660_000u64.into()),
+                        ] {
+                            tx[k] = v;
+                        }
+                    }
+                    _ => unreachable!(),
+                }
+                w.sign_transaction(chain, &tx, 0, 0).unwrap_or_else(|e| panic!("{chain:?} leg {tx}: {e}"));
+            }
+        }
+    }
+}
+
+#[test]
 fn bip86_taproot_addresses() {
     let w = Wallet::restore(ABANDON, "").unwrap();
     for (account, change, index, want) in [
