@@ -123,6 +123,10 @@ impl Chain {
         self.branch_path(account, false, index)
     }
 
+    pub fn taproot_path(self, account: u32, change: bool, index: u32) -> Option<String> {
+        (self == Chain::Bitcoin).then(|| format!("m/86'/0'/{account}'/{}/{index}", change as u8))
+    }
+
     pub fn branch_path(self, account: u32, change: bool, index: u32) -> String {
         let (coin, branch) = (self.slip44(), change as u8);
         match self {

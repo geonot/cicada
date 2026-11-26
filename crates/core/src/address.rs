@@ -70,6 +70,11 @@ pub fn segwit_v0(hrp: &str, pubkey: &[u8; 33]) -> Result<String> {
     bech32::segwit::encode_v0(hrp, &hash160(pubkey)).map_err(|e| Error::InvalidAddress(e.to_string()))
 }
 
+pub fn taproot(hrp: &str, output_x: &[u8; 32]) -> Result<String> {
+    let hrp = bech32::Hrp::parse(hrp).map_err(|e| Error::InvalidAddress(e.to_string()))?;
+    bech32::segwit::encode_v1(hrp, output_x).map_err(|e| Error::InvalidAddress(e.to_string()))
+}
+
 pub fn bitcoin_cash(pubkey: &[u8; 33]) -> String {
     cashaddr("bitcoincash", 0, &hash160(pubkey)).expect("20-byte hash is a valid cashaddr size")
 }

@@ -5,9 +5,9 @@ use serde_json::Value;
 use crate::address;
 use crate::derivation::SecpKey;
 use crate::error::{invalid, Result};
-use crate::hash::{dsha256, hash160};
+use crate::hash::{dsha256, hash160, sha256, tagged};
 use crate::num;
-use crate::signing::{sign_prehash, Fields, Signed};
+use crate::signing::{sign_prehash, taproot, Fields, Signed};
 use crate::Chain;
 
 const COIN: u64 = 100_000_000;
@@ -60,6 +60,7 @@ pub struct Input {
     pub value: u64,
     pub change: bool,
     pub index: u32,
+    pub taproot: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,7 +79,7 @@ pub struct Transaction {
     pub fee: u64,
 }
 
-pub type KeyFn<'a> = dyn Fn(bool, u32) -> Result<SecpKey> + 'a;
+pub type KeyFn<'a> = dyn Fn(bool, bool, u32) -> Result<SecpKey> + 'a;
 
 impl Transaction {
     pub fn from_json(chain: Chain, tx: &Value, key: &KeyFn) -> Result<Self> {
@@ -109,7 +110,7 @@ impl Transaction {
         let inputs = list("inputs")?
             .iter()
             .map(|i| {
-                let i = Fields::new(i, &["txid", "vout", "value", "change", "index", "prevTx"])?;
+                let i = Fields::new(i, &["txid", "vout", "value", "change", "index", "prevTx", "taproot"])?;
                 let mut txid: [u8; 32] = i
                     .get("txid")
                     .and_then(Value::as_str)
@@ -132,6 +133,7 @@ impl Transaction {
                         .transpose()?
                         .unwrap_or(false),
                     index: i.get("index").map(|v| u32_field(Some(v), "index")).transpose()?.unwrap_or(0),
+                    taproot: taproot_flag(chain, i.bool("taproot")?)?,
                 };
                 if input.index >= 0x8000_0000 {
                     return Err(invalid("input index must be non-hardened"));
@@ -147,7 +149,7 @@ impl Transaction {
                             .ok_or_else(|| invalid("prevTx must be hex"))?;
                         let prev = decode(&raw)?;
                         let out = prev.outputs.get(vout as usize).ok_or_else(|| invalid("vout not in prevTx"))?;
-                        let own = own_script(p.kind, &key(input.change, input.index)?.public_compressed());
+                        let own = spend_script(p.kind, input.taproot, &key(input.taproot, input.change, input.index)?)?;
                         match (prev.txid == txid, out.value == input.value, out.script == own) {
                             (false, _, _) => Err(invalid("prevTx does not hash to txid")),
                             (_, false, _) => Err(invalid("input value disagrees with prevTx")),
@@ -163,12 +165,12 @@ impl Transaction {
         let outputs = list("outputs")?
             .iter()
             .map(|o| {
-                let o = Fields::new(o, &["address", "change", "value"])?;
+                let o = Fields::new(o, &["address", "change", "value", "taproot"])?;
+                let tr = taproot_flag(chain, o.bool("taproot")?)?;
                 let script = match (o.get("address"), o.get("change")) {
+                    (Some(_), _) if tr => return Err(invalid("taproot applies to change outputs only")),
                     (Some(a), None) => destination(&p, a.as_str().ok_or_else(|| invalid("address must be a string"))?)?,
-                    (None, Some(c)) => {
-                        own_script(p.kind, &key(true, u32_field(Some(c), "change")?)?.public_compressed())
-                    }
+                    (None, Some(c)) => spend_script(p.kind, tr, &key(tr, true, u32_field(Some(c), "change")?)?)?,
                     _ => return Err(invalid("output needs exactly one of address or change")),
                 };
                 let value = amount(o.get("value"), "output value")?;
@@ -204,17 +206,23 @@ impl Transaction {
             Kind::ForkId => SIGHASH_ALL | SIGHASH_FORKID,
             _ => SIGHASH_ALL,
         };
+        let keys = self.inputs.iter().map(|i| key(i.taproot, i.change, i.index)).collect::<Result<Vec<_>>>()?;
+        let prev_scripts =
+            self.inputs.iter().zip(&keys).map(|(i, k)| spend_script(kind, i.taproot, k)).collect::<Result<Vec<_>>>()?;
         let mut script_sigs = vec![vec![]; self.inputs.len()];
         let mut witnesses = vec![];
-        for (n, input) in self.inputs.iter().enumerate() {
-            let k = key(input.change, input.index)?;
+        for (n, (input, k)) in self.inputs.iter().zip(&keys).enumerate() {
+            if input.taproot {
+                witnesses.push(vec![taproot::sign(k, &self.taproot_sighash(n, &prev_scripts))?.to_vec()]);
+                continue;
+            }
             let pubkey = k.public_compressed();
             let code = p2pkh_script(&hash160(&pubkey));
             let digest = match kind {
                 Kind::Legacy => self.legacy_sighash(n, &code),
                 _ => dsha256(&self.bip143_preimage(n, &code, sighash)?),
             };
-            let mut sig = sign_prehash(&k, &digest).der();
+            let mut sig = sign_prehash(k, &digest).der();
             sig.push(sighash as u8);
             match kind {
                 Kind::Segwit => witnesses.push(vec![sig, pubkey.to_vec()]),
@@ -256,6 +264,30 @@ impl Transaction {
             &sighash.to_le_bytes(),
         ]
         .concat())
+    }
+
+    pub fn taproot_sighash(&self, n: usize, prev_scripts: &[Vec<u8>]) -> [u8; 32] {
+        let sha = |b: Vec<u8>| sha256(&b);
+        let prevouts = sha(self.inputs.iter().flat_map(|i| [&i.txid[..], &i.vout.to_le_bytes()].concat()).collect());
+        let amounts = sha(self.inputs.iter().flat_map(|i| i.value.to_le_bytes()).collect());
+        let scripts = sha(prev_scripts.iter().flat_map(|s| script(s)).collect());
+        let sequences = sha(self.inputs.iter().flat_map(|i| i.sequence.to_le_bytes()).collect());
+        let outputs = sha(self.outputs.iter().flat_map(output).collect());
+        tagged(
+            "TapSighash",
+            &[
+                &[0, 0],
+                &self.version.to_le_bytes(),
+                &self.locktime.to_le_bytes(),
+                &prevouts,
+                &amounts,
+                &scripts,
+                &sequences,
+                &outputs,
+                &[0],
+                &(n as u32).to_le_bytes(),
+            ],
+        )
     }
 
     fn legacy_sighash(&self, n: usize, script_code: &[u8]) -> [u8; 32] {
@@ -392,6 +424,21 @@ fn dust(p: &Params, script: &[u8]) -> u64 {
     (8 + 1 + script.len() as u64 + if witness { 67 } else { 148 }) * 3
 }
 
+fn taproot_flag(chain: Chain, flag: Option<bool>) -> Result<bool> {
+    match (chain, flag.unwrap_or(false)) {
+        (Chain::Bitcoin, t) => Ok(t),
+        (_, false) => Ok(false),
+        _ => Err(invalid(format!("taproot is only supported on bitcoin, not {chain:?}"))),
+    }
+}
+
+fn spend_script(kind: Kind, taproot: bool, key: &SecpKey) -> Result<Vec<u8>> {
+    match taproot {
+        true => taproot::script(key),
+        false => Ok(own_script(kind, &key.public_compressed())),
+    }
+}
+
 fn own_script(kind: Kind, pubkey: &[u8; 33]) -> Vec<u8> {
     match kind {
         Kind::Segwit => [&[0x00, 0x14][..], &hash160(pubkey)].concat(),
@@ -450,6 +497,7 @@ mod tests {
             value,
             change: false,
             index: 0,
+            taproot: false,
         };
         let output = |value, s: &str| Output { value, script: h(s) };
         let mut tx = Transaction {

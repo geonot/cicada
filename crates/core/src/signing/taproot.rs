@@ -36,7 +36,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn bip341_key_path_tweak_vector() {
+    fn key_path_signature_verifies_under_output_key() {
         let key = SecpKey::from_bytes(&[0x46; 32]).unwrap();
         let out = output_key(&key).unwrap();
         let digest = [7u8; 32];

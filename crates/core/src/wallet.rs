@@ -4,7 +4,9 @@ use zeroize::Zeroizing;
 use crate::derivation::{derive, derive_secp, Key, SecpKey};
 use crate::error::{Error, Result};
 use crate::seed::{Mnemonic, Seed};
-use crate::signing::{aptos, eip712, evm, near, sign_prehash, solana, stellar, sui, ton, tron, utxo, xrp, Signed};
+use crate::signing::{
+    aptos, eip712, evm, near, sign_prehash, solana, stellar, sui, taproot, ton, tron, utxo, xrp, Signed,
+};
 use crate::vault::{self, KdfParams};
 use crate::{address, Chain};
 
@@ -51,12 +53,24 @@ impl Wallet {
         address::encode(chain, &derive(&self.seed, chain, account, index)?)
     }
 
+    pub fn taproot_address(&self, account: u32, change: bool, index: u32) -> Result<String> {
+        let path = Chain::Bitcoin.taproot_path(account, change, index).expect("bitcoin has a taproot path");
+        address::taproot("bc", &taproot::output_x(&derive_secp(&self.seed, &path)?)?)
+    }
+
     pub fn sign_transaction(&self, chain: Chain, tx: &Value, account: u32, index: u32) -> Result<Signed> {
         let key = derive(&self.seed, chain, account, index)?;
         match (chain, &key) {
             (Chain::Bitcoin | Chain::Litecoin | Chain::BitcoinCash | Chain::Dogecoin, _) => {
-                let key =
-                    |change: bool, index: u32| derive_secp(&self.seed, &chain.branch_path(account, change, index));
+                let key = |taproot: bool, change: bool, index: u32| {
+                    let path = match taproot {
+                        true => chain
+                            .taproot_path(account, change, index)
+                            .ok_or_else(|| Error::Invalid("taproot is bitcoin-only".into()))?,
+                        false => chain.branch_path(account, change, index),
+                    };
+                    derive_secp(&self.seed, &path)
+                };
                 utxo::Transaction::from_json(chain, tx, &key)?.sign(&key)
             }
             (Chain::Ethereum, Key::Secp(k)) => Ok(evm::Transaction::from_json(tx)?.sign(k)),

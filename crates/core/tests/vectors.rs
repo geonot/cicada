@@ -214,7 +214,7 @@ fn vault_preserves_bip39_passphrase() {
 fn utxo_transactions_match_bitcoinjs_and_bitcore() {
     let w = Wallet::restore(ABANDON, "").unwrap();
     let cases = fixture("utxo.json");
-    assert_eq!(cases.as_array().unwrap().len(), 7);
+    assert_eq!(cases.as_array().unwrap().len(), 9);
     for case in cases.as_array().unwrap() {
         let chain = Chain::from_id(case["chain"].as_str().unwrap()).unwrap();
         let signed = w.sign_transaction(chain, &case["tx"], 0, 0).unwrap_or_else(|e| panic!("{chain:?}: {e}"));
@@ -266,6 +266,41 @@ fn utxo_rejects_unsafe_requests() {
     ok["outputs"][1]["value"] = "39856".into();
     ok["fee"] = "144".into();
     assert_eq!(w.sign_transaction(Chain::Bitcoin, &ok, 0, 0).unwrap().vsize, Some(144));
+}
+
+#[test]
+fn bip86_taproot_addresses() {
+    let w = Wallet::restore(ABANDON, "").unwrap();
+    for (account, change, index, want) in [
+        (0, false, 0, "bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr"),
+        (0, false, 1, "bc1p4qhjn9zdvkux4e44uhx8tc55attvtyu358kutcqkudyccelu0was9fqzwh"),
+        (0, true, 0, "bc1p3qkhfews2uk44qtvauqyr2ttdsw7svhkl9nkm9s9c3x4ax5h60wqwruhk7"),
+        (1, false, 3, "bc1pnacmdf5ppsv9mqnuanthyyrxvvws09eke69gwsas8nzx9jreppfqjkaz79"),
+    ] {
+        assert_eq!(w.taproot_address(account, change, index).unwrap(), want);
+    }
+}
+
+#[test]
+fn taproot_rejects_unsafe_requests() {
+    let w = Wallet::restore(ABANDON, "").unwrap();
+    let cases = fixture("utxo.json");
+    let tr = cases[7]["tx"].clone();
+    let reject = |chain: Chain, edit: &dyn Fn(&mut Value)| {
+        let mut tx = tr.clone();
+        edit(&mut tx);
+        assert!(w.sign_transaction(chain, &tx, 0, 0).is_err(), "accepted {tx}");
+    };
+    reject(Chain::Bitcoin, &|t| t["inputs"][0]["taproot"] = "yes".into());
+    reject(Chain::Bitcoin, &|t| t["outputs"][0]["taproot"] = true.into());
+    reject(Chain::Litecoin, &|t| t["outputs"][0]["address"] = "ltc1qjmxnz78nmc8nq77wuxh25n2es7rzm5c2rkk4wh".into());
+    let mut ltc = cases[2]["tx"].clone();
+    ltc["inputs"][0]["taproot"] = true.into();
+    assert!(w.sign_transaction(Chain::Litecoin, &ltc, 0, 0).is_err());
+    let mut wrong_kind = tr.clone();
+    wrong_kind["inputs"][0]["taproot"] = false.into();
+    let signed = w.sign_transaction(Chain::Bitcoin, &wrong_kind, 0, 0).unwrap();
+    assert_ne!(hex::encode(signed.raw), cases[7]["raw"].as_str().unwrap());
 }
 
 #[test]

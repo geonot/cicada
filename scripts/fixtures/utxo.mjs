@@ -128,6 +128,60 @@ function fund(chain, input) {
 }
 for (const c of cases.filter((c) => c.chain === 'doge')) c.tx.inputs = c.tx.inputs.map((i) => fund('doge', i));
 
-const out = cases.map((c) => ({ ...c, ...(c.chain === 'bch' ? signBch(c.tx) : sign(c.chain, c.tx)) }));
+const trKey = (change, index) => root.derivePath(`m/86'/0'/0'/${change}/${index}`);
+const trTweaked = (node) => node.tweak(bitcoin.crypto.taggedHash('TapTweak', Buffer.from(node.publicKey.subarray(1))));
+const trScript = (node) => bitcoin.payments.p2tr({ internalPubkey: Buffer.from(node.publicKey.subarray(1)) }).output;
+function signTaproot(req) {
+  const net = nets.btc;
+  const tx = new bitcoin.Transaction();
+  tx.version = 2;
+  tx.locktime = req.locktime ?? 0;
+  const nodes = req.inputs.map((i) => (i.taproot ? trKey : (c, n) => key(net, c, n))(i.change ? 1 : 0, i.index ?? 0));
+  for (const i of req.inputs) tx.addInput(Buffer.from(i.txid, 'hex').reverse(), i.vout, 0xfffffffd);
+  for (const o of req.outputs) {
+    const script = o.address ? bitcoin.address.toOutputScript(o.address, net) : o.taproot ? trScript(trKey(1, o.change)) : bitcoin.payments.p2wpkh({ pubkey: Buffer.from(key(net, 1, o.change).publicKey) }).output;
+    tx.addOutput(script, Number(o.value));
+  }
+  const prevScripts = req.inputs.map((i, n) => (i.taproot ? trScript(nodes[n]) : bitcoin.payments.p2wpkh({ pubkey: Buffer.from(nodes[n].publicKey) }).output));
+  const values = req.inputs.map((i) => Number(i.value));
+  req.inputs.forEach((input, n) => {
+    const node = nodes[n];
+    if (input.taproot) {
+      const hash = tx.hashForWitnessV1(n, prevScripts, values, bitcoin.Transaction.SIGHASH_DEFAULT);
+      tx.setWitness(n, [Buffer.from(ecc.signSchnorr(hash, trTweaked(node).privateKey, Buffer.alloc(32)))]);
+    } else {
+      const pubkey = Buffer.from(node.publicKey);
+      const hash = tx.hashForWitnessV0(n, bitcoin.payments.p2pkh({ pubkey }).output, values[n], 1);
+      tx.setWitness(n, [bitcoin.script.signature.encode(Buffer.from(ECPair.fromPrivateKey(Buffer.from(node.privateKey)).sign(hash)), 1), pubkey]);
+    }
+  });
+  return { raw: tx.toHex(), txid: tx.getId(), vsize: tx.virtualSize() };
+}
+const btcKinds = Object.values(addresses(nets.btc));
+cases.push({
+  chain: 'btc',
+  taproot: true,
+  tx: {
+    inputs: [{ txid: txid(10), vout: 1, value: '80000', taproot: true }],
+    outputs: [{ address: btcKinds[4], value: '50000' }, { change: 0, taproot: true, value: '29800' }],
+    fee: '200',
+  },
+});
+cases.push({
+  chain: 'btc',
+  taproot: true,
+  tx: {
+    inputs: [
+      { txid: txid(11), vout: 0, value: '30000', index: 2 },
+      { txid: txid(12), vout: 5, value: '45000', taproot: true, change: true, index: 3 },
+      { txid: txid(13), vout: 2, value: '12000', taproot: true, index: 7 },
+    ],
+    outputs: [{ address: btcKinds[0], value: '40000' }, { address: btcKinds[2], value: '20000' }, { change: 4, value: '26500' }],
+    fee: '500',
+    locktime: 870000,
+  },
+});
+
+const out = cases.map(({ taproot, ...c }) => ({ ...c, ...(c.chain === 'bch' ? signBch(c.tx) : taproot ? signTaproot(c.tx) : sign(c.chain, c.tx)) }));
 writeFileSync(new URL('../../crates/core/testdata/utxo.json', import.meta.url), JSON.stringify(out, null, 1) + '\n');
 for (const c of out) console.log(c.chain, c.txid, c.raw.length / 2);
