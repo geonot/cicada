@@ -1,4 +1,5 @@
 # Changelog
+- **[44]** (2026-11-26 15:58) Second pass on network design: verified CCTP V2 deployments/domains, proof availability per chain, Tron/Solana unprovable, L2 header trust corrected, relayer fee made atomic, source-agnostic Shine design (docs/NETWORK.md, DOLLARS.md)
 - **[43]** (2026-11-26 15:53) Dollars: frozen (USDC-blacklisted) holdings excluded from balance and sends; single "evm" rail expands to every EVM network; prove_balance proves blacklist bit and proxy implementation
 - **[42]** (2026-11-26 12:30) Investigation: own chain vs public rails, proof-carrying Shine nodes; scripts/prove_balance.py verifies USDC balances from untrusted RPC via eth_getProof (docs/NETWORK.md)
 - **[23]** (2026-11-26 09:51) Solana SPL token transfers (TransferChecked + idempotent ATA create, Token/Token-2022) verified byte-identical against @solana/spl-token; fuzz harness for parsers and signing requests; wasm rebuilt

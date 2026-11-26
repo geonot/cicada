@@ -39,8 +39,13 @@ represent.
 
 ## Balance
 
-`dollar_balance(holdings)` takes `[{token, units}]` from the indexer and returns the total plus one
-row per token. Holdings that are not dollars never enter this function.
+`dollar_balance(holdings)` takes `[{token, units, frozen?}]` from the indexer. It returns the
+spendable total, the frozen total, and one row per token. Holdings that are not dollars never
+enter this function. `frozen` marks a balance the issuer has blacklisted (the USDC top storage
+bit, proven in `docs/NETWORK.md`). It is reported separately and never spent.
+
+Recipients can publish one rail `{"network":"evm","address":...}`, which expands to every EVM
+network, so senders rarely need to cross chains.
 
 ## Sending to a peer
 
@@ -84,10 +89,13 @@ The result is `{typedData, signature, v, r, s}`.
 
 The relayer receives the signed authorization. It calls
 `transferWithAuthorization(from, to, value, validAfter, validBefore, nonce, v, r, s)` on the token
-and pays the gas. Any fee it charges must be a separate, visible authorization. It can never be
-subtracted from what the peer receives. The relayer cannot change the amount or the recipient,
-because both are signed. The worst it can do is decline or delay, and the 10-minute default window
-limits how long a delay can last.
+and pays the gas. By default it charges no fee. The relayer cannot change the amount or the
+recipient, because both are signed. Anyone can submit the authorization, so several relayers can
+race, and the worst one can do is decline or delay; the 10-minute window bounds that delay.
+
+If a fee is ever charged, it must not be a separate authorization: the relayer could take the fee
+and drop the payment. The atomic `receiveWithAuthorization` splitter design is in
+`docs/NETWORK.md` §3.2.
 
 ## Requesting money
 

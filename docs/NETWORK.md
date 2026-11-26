@@ -1,210 +1,229 @@
-# Own chain, bridges, and Shine nodes
+# Network design: no chain, proof-checked data, Shine nodes
 
-The question: does Cicada need its own chain or ledger as a mesh or bridge between networks? And
-should clients proxy through "Shine nodes", which run a full node for every chain we support?
+This is the second pass on the first design. Every claim here was either re-checked against live
+chains on 2026-11-26 or is marked **unverified**. Section 4 lists what changed and why.
 
-**Short answer:** do not build a chain. Do build Shine nodes. But design them so the client never
-has to trust them for correctness: every answer carries a proof the client checks itself. Once
-that holds, a Shine node needs no token, no staking and no chain of its own. Anyone can run one,
-and a lying node is caught by the client rather than punished by an economic game.
+## Design goals
+
+1. The user sees dollars and never thinks about chains, gas, nodes or bridges.
+2. Self-custody. No server can move, freeze or misreport funds without the client noticing.
+3. Near-zero operating cost for the user: no node, no stake, no token, no gas on everyday sends.
+4. No single operator, including us, is required for correctness or for funds to keep working.
+5. Advanced users can reach the full crypto layer underneath: every chain, raw transactions,
+   PSBTs, typed data.
 
 ---
 
-## 1. Our own chain or ledger
+## 1. Do we need our own chain or ledger? No.
 
-### What one would buy us
+The first pass reached the same answer. The reasons survive review:
 
-- One place where every user's dollars live, so transfers between Cicada users are instant and free.
-- Control over fees, ordering and finality.
-- A hub that connects the other chains.
+- **Real dollars only exist where the issuer issues them.** A Cicada chain would carry wrapped
+  IOUs backed by a pot we guard.
+- **A hub chain is a lock-and-mint bridge.** That pot is the most attacked target in crypto.
+- **A ledger of other people's balances is money transmission or custody.** Signing with the
+  user's own keys is not.
 
-### What it would cost us
+What a chain would add (one balance, instant and free sends) the current design already provides.
 
-| Problem | Why it matters for this product |
+### Moving dollars between chains: CCTP V2, checked on-chain
+
+Circle's CCTP V2 burns USDC on one chain and mints native USDC on another. No wrapped token and
+no pool exist. Both V2 contracts are deployed at the same address on every EVM chain we support:
+
+- `TokenMessengerV2` `0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d`
+- `MessageTransmitterV2` `0x81D40F21F12A8F0E3252Bccb954D722d4c464B64`
+
+| Chain | CCTP domain (read from `localDomain()`) |
 |---|---|
-| **Dollars on our chain are IOUs** | USDC is only USDC on chains where Circle issues it. Anything we bridge in is a wrapped claim on a lock contract. The user's "$100" stops being redeemable USDC and becomes our liability. That breaks the self-custody promise behind the whole product. |
-| **Bridges are where the money gets stolen** | A hub chain is a bridge by definition. Lock-and-mint bridges are the most attacked contracts in crypto because every wrapped dollar on the other side is backed by one pot. We would be building the single biggest target in our own stack. |
-| **Security budget** | A new chain is only as safe as its validator set. An app chain secured by us is secured by us. |
-| **Regulation** | Running a ledger of other people's dollar balances is money transmission and possibly custody in most jurisdictions. Signing transfers on public chains with keys the user holds is a different and lighter position. |
-| **Liquidity and reach** | A recipient on Base, or a merchant on Solana, would still need us to bridge out to reach them. |
-| **Cost** | Sequencers, explorers, indexers, RPC, audits and a bridge, before the first user. |
+| Ethereum | 0 |
+| Avalanche | 1 |
+| Optimism | 2 |
+| Arbitrum | 3 |
+| Base | 6 |
+| Polygon | 7 |
 
-### What we use instead
+**Unverified:**
 
-Cash App's experience comes from three things: a single balance, instant peer transfers, and no
-visible fees. Public chains plus our client already deliver all three:
+- Solana's domain (5 in Circle's documentation) and its program addresses.
+- V2 "fast transfer" timing and fees. Read Circle's current terms before promising users a speed.
 
-- **Single balance:** already built (`docs/DOLLARS.md`). It is real USDC/PYUSD/USDT spread across
-  chains, shown as one number.
-- **Instant, free to the user:** EIP-3009 authorizations on L2s settle in seconds for fractions of
-  a cent, and our relayer pays the gas (already built in the core).
-- **Moving dollars between chains:** use issuer-native burn-and-mint, never lock-and-mint.
-  - USDC: Circle CCTP burns on the source chain and Circle mints native USDC on the destination,
-    so there is no wrapped token and no pool to drain.
-  - USDT0: moves through its own cross-chain standard (LayerZero OFT).
-  - Verify the supported routes and the fast-transfer terms against Circle's current
-    documentation before building on them.
+USDT0 moves through its own LayerZero OFT deployment. That is also burn-and-mint, but a different
+trust set from CCTP.
 
-### When to revisit
-
-Reconsider an app-specific rollup (OP Stack or Arbitrum Orbit, settling to Ethereum) only if all
-three become true:
-
-1. Circle (or another issuer) will issue native dollars on it.
-2. Cicada-to-Cicada volume is large enough that L2 fees matter.
-3. We need ordering guarantees public L2s cannot give, for example atomic batch settlement.
-
-Even then, it would be one more rail in `data/stablecoins.json`, not a hub.
+This replaces the "intent + solver" mesh the first pass proposed (see section 4).
 
 ---
 
-## 2. Shine nodes
+## 2. Getting chain data without trusting anyone
 
-### The idea
+The client asks for data plus a proof and checks the proof itself. Who served the data stops
+mattering for correctness. That is what makes the system decentralized at no cost to the user.
 
-A Shine node runs complete nodes for every chain Cicada supports, behind one client protocol. The
-client talks to a Shine node instead of a dozen third-party RPC providers.
+### 2.1 What a client can prove, by chain (checked live)
 
-Why it is attractive:
-
-- **One protocol for every chain.** Balances, history, fees, nonces, blockhashes, broadcasting,
-  mempool status.
-- **Capabilities public RPCs ration or refuse.** Proofs, traces, mempool access, archive state.
-  This is not hypothetical: in testing, the public Base endpoint refused every `eth_getProof` call
-  near the head ("distance to target block exceeds maximum proof window"), and `mainnet.base.org`
-  had no state for the requested block. Whether proofs are available is up to whoever runs the
-  node.
-- **Privacy (requirement P-1).** Today a user's full address set leaks to every RPC provider.
-  Behind a Shine node with oblivious transport, it leaks to no one.
-- **A home for the services the dollar layer needs.** Relayer, indexer, rail directory, solver.
-
-### The danger, and the novel part
-
-A plain proxy is a single point of trust. A lying node can show a user a fake balance, a fake
-confirmation, or a fake fee. The usual fix is a token, staking and slashing, which is a chain
-again by the back door.
-
-The better fix is to make every answer **proof-carrying**. The client keeps a light client per
-chain to track block headers it trusts. The Shine node returns each answer together with a Merkle
-proof against one of those headers. The client verifies the proof before showing anything. The
-Shine node is then trusted only for **availability and privacy, never correctness**.
-
-### What I verified
-
-`scripts/prove_balance.py` asks an untrusted public RPC for `eth_getProof` and walks the
-Merkle-Patricia proof from the block's `stateRoot`, through the USDC account, to the holder's
-balance slot. It decodes the balance itself and compares that with `eth_call`:
-
-| Network | Proved balance | `eth_call` | Proof size |
+| Chain | Balance proof | Proof source today | Header trust |
 |---|---|---|---|
-| Ethereum (block 26,499,379) | 52,363.119552 USDC | 52,363.119552 | 6,850 B, 16 nodes |
-| Arbitrum (block 527,725,228) | 37.013599 USDC | 37.013599 | 6,510 B, 15 nodes |
-| Base | — | — | public node refuses proofs near the head |
+| Ethereum | `eth_getProof` against `stateRoot` (verified, about 7 KB) | public nodes, but flaky: one run refused proofs near the head | sync-committee light client |
+| Arbitrum | `eth_getProof` (verified, 6.5 KB) | public nodes serve proofs at the head and a few blocks back | sequencer feed for fresh blocks; L1 assertion after the confirm period (45,818 L1 blocks, about 6.4 days, read from `confirmPeriodBlocks()`) |
+| Base, Optimism | `eth_getProof` | public nodes serve proofs **only at the exact head**; `mainnet.optimism.io` had no state for some recent blocks | sequencer-signed unsafe blocks (Base signer `0xaf6e19BE0F9cE7f8afd49a1824851023A8249e8a`, read from `SystemConfig.unsafeBlockSigner()`); dispute game after resolution |
+| Polygon PoS, Avalanche | `eth_getProof` | public nodes serve proofs at the head and 2 blocks back | validator-set signatures |
+| BSC | `eth_getProof` | **refused at every block tried** | validator signatures |
+| Tron | **not possible.** Block headers carry only `txTrieRoot` and no state root (header fields read live: number, parentHash, timestamp, txTrieRoot, version, witness_address). Only transaction inclusion can be proved. | — | 27 super-representative signatures |
+| Solana | **not possible today.** There is no state-root proof RPC (`getProof`: "Method not found"). | — | none succinct |
+| Bitcoin family | transaction inclusion by SPV | any node | proof-of-work header chain |
 
-A verified dollar balance costs about 7 KB and 16 hash checks. That is cheap enough to do on
-every screen refresh on a phone.
+What this means for the client:
 
-Pitfall found along the way: USDC packs a flag into the **top bit** of the balance slot. Read
-naively, the first attempt "proved" a balance of about 5.8 × 10^70. Proof decoding must mask the
-slot to 255 bits. The meaning of the flag bit must be confirmed against the deployed FiatToken
-implementation before anything relies on it.
+- **Provable dollars:** USDC, PYUSD and USD₮0 on Ethereum, Arbitrum, Base, Optimism, Polygon and
+  Avalanche. These carry most of the balance and are where gasless sends live.
+- **Quorum dollars:** Solana, Tron and BSC. The client asks k independent sources, shows the
+  value only when they agree, and flags disagreement. Balances here render with a "confirming"
+  state, never as proven.
+- **Fresh L2 data is sequencer-attested, not L1-final.** That is acceptable: the sequencer already
+  controls ordering, and a payment confirmation in Cash App terms is soft until it settles. The
+  client shows "Sent" on sequencer inclusion and never on a node's word alone.
 
-What this test does **not** prove yet: that the `stateRoot` itself is canonical. The proof binds
-the balance to a header the node supplied. Trusting the header is the job of the per-chain light
-client below.
+### 2.2 Two facts the proof must also check (found in this pass)
 
-### Header trust per chain
+1. **USDC's top storage bit is the blacklist flag.** An address Circle has blacklisted has bit 255
+   set (confirmed with `isBlacklisted()` on Ethereum and Arbitrum). Unblacklisted addresses have
+   it clear. The proof now reports `blacklisted` (`scripts/prove_balance.py`). A blacklisted
+   balance cannot be spent, so the dollar layer must not show it as spendable. **Fixed in core
+   (v43):** holdings carry `frozen`. Frozen dollars are reported separately and the send planner
+   never uses them.
+2. **The balance slot is only meaningful for a known implementation.** USDC is a proxy, so slot 9
+   holds balances only while the implementation behind it is one we recognise. The proof now also
+   covers the proxy's implementation slot (Ethereum `0x4350…02dd`, Arbitrum `0x86e7…57b3`).
+   The client must pin the implementations it understands and refuse to show a proven balance if
+   one changes. In that case it falls back to quorum and alerts us.
 
-| Chain | How the client trusts a header | Cost on a phone |
-|---|---|---|
-| Ethereum | Beacon-chain sync-committee light client (Helios-style) | Small; one committee update about every 27 hours |
-| Base, Optimism, Arbitrum | L2 state root checked against the output or assertion posted on Ethereum. Fault-proof finality is days; a fresh L2 header is a soft confirmation. | One Ethereum storage proof per L2 checkpoint |
-| Polygon PoS, BSC, Avalanche | Validator-set signatures on headers (checkpoints, BLS, Snowman) | Moderate; track validator-set changes |
-| Bitcoin, Litecoin, Dogecoin, BCH | SPV: header chain plus proof of work, Merkle inclusion for transactions | Very small (80-byte headers) |
-| Tron | Signatures from 27 super representatives on block headers | Small |
-| Solana | No succinct light client. Fall back to a quorum of independent Shine nodes and RPCs, plus vote-account signatures where available. | The weak spot; design for quorum |
-| TON | Validator-set signatures on masterchain blocks; the protocol supports Merkle proofs of account state | Moderate |
+### 2.3 Header trust cost on a phone
 
-Where a chain has no cheap light client (Solana today), correctness falls back to agreement among
-several independent operators. This is the one place where "anyone can run a Shine node" matters
-for security, not just availability.
+- **Ethereum:** one sync-committee update about every 27 hours, plus a signature check per header.
+- **L2s:** verify the sequencer's signature on the head block, a single secp256k1 recovery. Only
+  for withdrawals or large amounts, wait for L1 finality of that L2 state.
+- **Bitcoin:** 80-byte headers.
 
-### What can and cannot be proved
-
-| Client asks | Provable? |
-|---|---|
-| Token or native balance, nonce, allowance | Yes: state proof |
-| A transaction was included or confirmed | Yes: receipt or transaction proof plus header depth |
-| Recipient's rails | Yes: already signed by the recipient (pay requests) |
-| History list ("all my transfers") | Only each item; completeness needs an index commitment, which is future work |
-| Fee estimate, mempool contents | No; treat as advice. The core's fee ceilings bound the damage. |
-| Fiat price of non-dollar assets | No; label with source and timestamp (requirement X-7) |
-
-### Privacy
-
-The Shine node sees which addresses the user asks about, unless we design otherwise:
-
-1. **Oblivious HTTP (RFC 9458)** through an independent relay: the relay sees the user's IP but
-   not the query; the Shine node sees the query but not the IP.
-2. **Split queries across Shine nodes**, so no single operator sees the full address set.
-3. **Later:** private information retrieval for balance lookups.
-
-### Shine nodes as the bridge layer: intents, not a chain
-
-The mesh between chains can be a set of signed intents filled by solvers, instead of a ledger.
-For example: "pay $20 from my Base USDC to Ana, who only has a Solana rail."
-
-1. The client signs an EIP-3009 authorization on Base to a solver, along with a signed intent
-   stating the destination rail, the amount, and a deadline.
-2. A solver (Shine operators are natural ones) pays Ana from its own Solana USDC inventory
-   immediately.
-3. The solver submits the Base authorization to get repaid, and rebalances its inventory later
-   through CCTP.
-4. The client verifies Ana's receipt with an inclusion proof before showing "Sent".
-
-The user sees an instant cross-chain send with no bridge wait and no wrapped asset. The risks:
-
-- **Solver default:** the solver takes the Base authorization and never pays Ana. Close this by
-  signing the Base authorization only after the Solana payment is proven, or through an escrow
-  that releases on proof. Specifying this is the main design work.
-- **Regulation:** solvers holding inventory and paying third parties may be money transmitters.
-  That is a reason to keep solvers independent of Cicada the app.
-
-### Operating cost (estimate; size it before committing)
-
-Full nodes for nine networks are not one box:
-
-- Solana RPC nodes need server-class memory and NVMe.
-- Ethereum needs an execution client plus a consensus client.
-- Arbitrum and Optimism nodes need an Ethereum RPC underneath them.
-- The Bitcoin-family chains are cheap.
-
-Start with Ethereum, Base, Arbitrum and Solana, which carry most dollar volume. Use quorum across
-providers for the rest.
+None of this needs a node, a stake or storage beyond a few kilobytes.
 
 ---
 
-## 3. Recommendation and order of work
+## 3. Shine nodes, revised
 
-1. **No chain.** Dollars stay as issuer-native tokens on public chains. Use burn-and-mint (CCTP)
-   for USDC, never a lock-and-mint bridge.
-2. **Proof-verifying client first, Shine nodes second.** The verifier is what makes any node safe
-   to use, ours or third-party.
-   - Core: Merkle-Patricia proof verification and balance/receipt decoding, ported from
-     `scripts/prove_balance.py`, with tests against recorded proofs.
-   - Core: header trust, starting with Ethereum (sync committee) and OP-stack/Arbitrum (output
-     roots on Ethereum).
-   - Until then: quorum across independent RPCs.
-3. **Shine node v1:** Ethereum, Base, Arbitrum and Solana full nodes; one proof-carrying API;
-   the EIP-3009 relayer; oblivious HTTP. The operator is trusted for availability only.
-4. **Open operation:** a published Shine spec and client-side quorum, so anyone can run one.
-5. **Intent and solver layer** for instant cross-chain sends, once the solver-default question has
-   a written design.
+### 3.1 What they are now
+
+A Shine node is a **stateless proof server**: one endpoint per chain that answers with data plus
+proof. It earns trust only for availability and privacy, never correctness. It needs no consensus
+with other Shine nodes, because the client checks every answer itself.
+
+The first pass justified running full nodes for every chain on two grounds: privacy, and "public
+RPCs ration proofs". The second point holds, but less broadly than claimed:
+
+| Need | Who can serve it |
+|---|---|
+| Proofs on Arbitrum, Polygon, Avalanche | public RPCs already do |
+| Proofs on Base, Optimism, Ethereum | public RPCs do, but only at the exact head and unreliably, so the client races several sources |
+| Proofs on BSC | only a node we or others run with proofs enabled |
+| Solana, Tron data | any RPC; correctness comes from quorum, not from whoever runs the node |
+| Privacy | needs a relay in front of every source, Shine or public |
+| Gas sponsorship (relayer) | anyone with gas on the L2 |
+
+The cheapest design that meets the goals is therefore **source-agnostic**. The client keeps a
+signed list of endpoints, Shine and public, and for each query:
+
+1. Races the request to 2–3 sources through Oblivious HTTP (RFC 9458) relays, so no source sees
+   who is asking.
+2. Accepts the first answer whose proof verifies. For chains without proofs, waits for k matching
+   answers.
+3. Drops sources that serve bad proofs and reports them.
+
+Shine nodes then exist to fill gaps: BSC proofs, a reliable proof window on Base, Optimism and
+Ethereum, archive history, and the relayer. Anyone can run one from the published spec. **The
+app keeps working with zero Shine nodes,** just with worse availability on a few chains.
+
+### 3.2 Gas relayer, corrected
+
+The first pass said a relayer fee should be "a separate, visible authorization". **That is
+unsound.** A separate fee authorization can be submitted on its own: the relayer collects the fee
+and never submits the payment.
+
+Corrected design:
+
+- **Default: no fee.** Sponsored gas on an L2 costs fractions of a cent, as in Cash App's free P2P.
+  The user signs one `transferWithAuthorization` directly to the recipient (what the core does
+  today). Anyone holding it can submit it, but the outcome is fixed by the signature: same amount,
+  same recipient. Several independent relayers can race to submit, so there is no single point of
+  failure, and the worst a relayer can do is nothing. The 10-minute default validity window then
+  lets the client re-sign and use another relayer.
+- **If a fee is ever charged:** fee and payment must be one atomic signature. Every EIP-3009 token
+  we support also implements `receiveWithAuthorization` (checked on Base USDC, Ethereum USDC,
+  Arbitrum USD₮0 and Ethereum PYUSD; typehash matches the spec). It can only be called by the
+  `to` address.
+  - The user authorizes `amount + fee` to a minimal immutable splitter contract.
+  - The nonce is bound to the split: `nonce = keccak256(recipient, amount, fee, salt)`.
+  - The splitter recomputes the nonce, calls `receiveWithAuthorization`, and pays the recipient and
+    the relayer in the same transaction.
+  - Nothing can be split off. This needs a small audited contract per chain and is not built.
+
+### 3.3 Cross-chain sends
+
+Example: the sender holds Base USDC and the recipient only has a Solana rail.
+
+- **v1:** send through CCTP V2 (burn on Base, mint on Solana) to the recipient's address. It is
+  slower than an instant fill but needs no solver, no escrow and no new trust.
+- The planner already reports "funds exist but not where the recipient can receive". That is the
+  trigger for this path.
+- **Better still:** remove most cross-chain sends at the source. One EVM address receives on every
+  EVM network, so pay requests and the directory should publish a single `evm` rail. **Added in
+  core (v43):** `{"network":"evm","address":...}` expands to all seven EVM networks, so a
+  Base-only sender can always pay a recipient who published an EVM address.
+- An instant solver layer stays deferred. If it is ever needed, integrate an existing intent
+  standard rather than inventing one. **Unverified:** ERC-7683 and Across-style fillers need
+  their own review.
+
+### 3.4 Operating cost
+
+| Party | Cost |
+|---|---|
+| User | none: no node, no token, no gas on gasless L2 sends, a few KB of proofs per refresh |
+| Cicada (minimum) | relayer gas on L2s, an Oblivious HTTP gateway, the directory, endpoint-list signing |
+| Cicada (optional Shine) | full nodes where proofs are rationed: BSC, plus Base, Optimism and Ethereum with a proof window. Solana or Tron nodes add availability, not correctness, so rent rather than run them. |
+| Third parties | can run Shine nodes or relayers. Neither can steal, redirect or misreport funds without detection. |
+
+---
+
+## 4. What the second pass changed
+
+| First-pass claim | Status | Correction |
+|---|---|---|
+| USDC top-bit "flag" meaning unconfirmed | resolved | It is the blacklist flag. Frozen balances are now excluded from spendable dollars in core. |
+| Proving slot 9 proves the balance | incomplete | Also prove and pin the proxy implementation. |
+| Tron light client is "small" | **wrong for balances** | Tron headers have no state root, so balances are quorum-only. |
+| L2 state "checked against output posted on Ethereum" | misleading | That is only for state about a week old (Arbitrum) or after dispute resolution (Base). Fresh state is sequencer-attested. |
+| Public RPCs refuse proofs, so we must run nodes | overstated | Arbitrum, Polygon and Avalanche serve them; Base, Optimism and Ethereum do so only at the head; BSC refuses. Nodes are gap-fillers, not a requirement. |
+| Relayer fee as a separate authorization | **unsound** | Default zero fee; any fee goes atomic through `receiveWithAuthorization` and a nonce-bound splitter. |
+| Intent and solver mesh for cross-chain | deferred | CCTP V2 (verified deployed), plus one `evm` rail to avoid cross-chain sends. |
+| Run full nodes for nine networks | dropped | Source-agnostic client with Shine nodes as optional gap-fillers. |
+
+## 5. Order of work
+
+1. **Core: proof verifier.** Port `scripts/prove_balance.py` to Rust, with recorded proofs as
+   fixtures, the blacklist bit and implementation pinning.
+2. **Core: header trust.** Ethereum sync committee, then L2 sequencer-signature checks.
+3. **Client source layer.** Signed endpoint list, racing, Oblivious HTTP, k-of-n quorum for
+   Solana, Tron and BSC.
+4. **Relayer.** Zero-fee `transferWithAuthorization` submission. Several instances, any of which
+   can submit any authorization.
+5. **CCTP V2 path** in the planner, used when funds cannot reach a recipient's rail directly.
+6. **Optional Shine node** for BSC proofs and a reliable proof window.
 
 ## Reproduce
 
 ```sh
 pip install pycryptodome
-python3 scripts/prove_balance.py ethereum 0x28C6c06298d514Db089934071355E5743bf21d60
-python3 scripts/prove_balance.py arbitrum
+python3 scripts/prove_balance.py ethereum 0x000000000004444c5dc75cb358380d2e3de08a90
+python3 scripts/prove_balance.py arbitrum 0x28C6c06298d514Db089934071355E5743bf21d60
 ```
+
+The second address is blacklisted on Arbitrum; the output shows `"blacklisted": true`.
