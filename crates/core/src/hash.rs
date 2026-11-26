@@ -1,6 +1,8 @@
+use blake2::digest::consts::U32;
+use blake2::Blake2b;
 use ripemd::Ripemd160;
-use sha2::{Digest, Sha256};
-use sha3::Keccak256;
+use sha2::{Digest, Sha256, Sha512};
+use sha3::{Keccak256, Sha3_256};
 
 pub fn sha256(data: &[u8]) -> [u8; 32] {
     Sha256::digest(data).into()
@@ -16,4 +18,16 @@ pub fn hash160(data: &[u8]) -> [u8; 20] {
 
 pub fn keccak256(data: &[u8]) -> [u8; 32] {
     Keccak256::digest(data).into()
+}
+
+pub fn sha3_256(data: &[u8]) -> [u8; 32] {
+    Sha3_256::digest(data).into()
+}
+
+pub fn blake2b256(data: &[u8]) -> [u8; 32] {
+    Blake2b::<U32>::digest(data).into()
+}
+
+pub fn sha512_half(data: &[u8]) -> [u8; 32] {
+    Sha512::digest(data)[..32].try_into().unwrap()
 }

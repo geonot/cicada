@@ -4,7 +4,7 @@ use zeroize::Zeroizing;
 use crate::derivation::{derive, derive_secp, Key, SecpKey};
 use crate::error::{Error, Result};
 use crate::seed::{Mnemonic, Seed};
-use crate::signing::{eip712, evm, sign_prehash, utxo};
+use crate::signing::{aptos, eip712, evm, near, sign_prehash, solana, stellar, sui, ton, tron, utxo, xrp, Signed};
 use crate::vault::{self, KdfParams};
 use crate::{address, Chain};
 
@@ -51,8 +51,25 @@ impl Wallet {
         address::encode(chain, &derive(&self.seed, chain, account, index)?)
     }
 
-    pub fn sign_transaction(&self, tx: &Value, account: u32, index: u32) -> Result<Vec<u8>> {
-        Ok(evm::Transaction::from_json(tx)?.sign(&self.evm_key(account, index)?))
+    pub fn sign_transaction(&self, chain: Chain, tx: &Value, account: u32, index: u32) -> Result<Signed> {
+        let key = derive(&self.seed, chain, account, index)?;
+        match (chain, &key) {
+            (Chain::Bitcoin | Chain::Litecoin | Chain::BitcoinCash | Chain::Dogecoin, _) => {
+                let key =
+                    |change: bool, index: u32| derive_secp(&self.seed, &chain.branch_path(account, change, index));
+                utxo::Transaction::from_json(chain, tx, &key)?.sign(&key)
+            }
+            (Chain::Ethereum, Key::Secp(k)) => Ok(evm::Transaction::from_json(tx)?.sign(k)),
+            (Chain::Tron, Key::Secp(k)) => tron::sign(tx, k),
+            (Chain::Xrp, Key::Secp(k)) => xrp::sign(tx, k),
+            (Chain::Solana, Key::Ed(k)) => solana::sign(tx, k),
+            (Chain::Stellar, Key::Ed(k)) => stellar::sign(tx, k),
+            (Chain::Sui, Key::Ed(k)) => sui::sign(tx, k),
+            (Chain::Aptos, Key::Ed(k)) => aptos::sign(tx, k),
+            (Chain::Near, Key::Ed(k)) => near::sign(tx, k),
+            (Chain::Ton, Key::Ed(k)) => ton::sign(tx, k),
+            _ => unreachable!("Chain::curve and derive agree"),
+        }
     }
 
     pub fn personal_sign(&self, message: &[u8], account: u32, index: u32) -> Result<[u8; 65]> {
@@ -61,11 +78,6 @@ impl Wallet {
 
     pub fn sign_typed_data(&self, typed: &Value, account: u32, index: u32) -> Result<[u8; 65]> {
         Ok(sign_prehash(&self.evm_key(account, index)?, &eip712::digest(typed)?).rsv())
-    }
-
-    pub fn sign_utxo(&self, chain: Chain, tx: &Value, account: u32) -> Result<Vec<u8>> {
-        let key = |change: bool, index: u32| derive_secp(&self.seed, &chain.branch_path(account, change, index));
-        utxo::Transaction::from_json(chain, tx, &key)?.sign(&key)
     }
 
     fn evm_key(&self, account: u32, index: u32) -> Result<SecpKey> {

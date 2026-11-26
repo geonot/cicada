@@ -7,7 +7,7 @@ use crate::derivation::SecpKey;
 use crate::error::{invalid, Result};
 use crate::hash::{dsha256, hash160};
 use crate::num;
-use crate::signing::{object, sign_prehash};
+use crate::signing::{sign_prehash, Fields, Signed};
 use crate::Chain;
 
 const COIN: u64 = 100_000_000;
@@ -80,7 +80,7 @@ pub type KeyFn<'a> = dyn Fn(bool, u32) -> Result<SecpKey> + 'a;
 impl Transaction {
     pub fn from_json(chain: Chain, tx: &Value, key: &KeyFn) -> Result<Self> {
         let p = params(chain)?;
-        let tx = object(tx, &["inputs", "outputs", "fee", "locktime"])?;
+        let tx = Fields::new(tx, &["inputs", "outputs", "fee", "locktime"])?;
         let list = |k: &str| {
             tx.get(k)
                 .and_then(Value::as_array)
@@ -106,7 +106,7 @@ impl Transaction {
         let inputs = list("inputs")?
             .iter()
             .map(|i| {
-                let i = object(i, &["txid", "vout", "value", "change", "index", "prevTx"])?;
+                let i = Fields::new(i, &["txid", "vout", "value", "change", "index", "prevTx"])?;
                 let mut txid: [u8; 32] = i
                     .get("txid")
                     .and_then(Value::as_str)
@@ -160,7 +160,7 @@ impl Transaction {
         let outputs = list("outputs")?
             .iter()
             .map(|o| {
-                let o = object(o, &["address", "change", "value"])?;
+                let o = Fields::new(o, &["address", "change", "value"])?;
                 let script = match (o.get("address"), o.get("change")) {
                     (Some(a), None) => destination(&p, a.as_str().ok_or_else(|| invalid("address must be a string"))?)?,
                     (None, Some(c)) => {
@@ -194,7 +194,7 @@ impl Transaction {
         Ok(Transaction { chain, version: p.version, inputs, outputs, locktime })
     }
 
-    pub fn sign(&self, key: &KeyFn) -> Result<Vec<u8>> {
+    pub fn sign(&self, key: &KeyFn) -> Result<Signed> {
         let kind = params(self.chain)?.kind;
         let sighash = match kind {
             Kind::ForkId => SIGHASH_ALL | SIGHASH_FORKID,
@@ -217,7 +217,9 @@ impl Transaction {
                 _ => script_sigs[n] = [push(&sig), push(&pubkey)].concat(),
             }
         }
-        Ok(self.serialize(&script_sigs, &witnesses))
+        let mut id = dsha256(&self.serialize(&script_sigs, &[]));
+        id.reverse();
+        Ok(Signed::new(self.serialize(&script_sigs, &witnesses), hex::encode(id)))
     }
 
     pub fn bip143_preimage(&self, n: usize, script_code: &[u8], sighash: u32) -> Result<Vec<u8>> {

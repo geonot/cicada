@@ -65,6 +65,11 @@ impl EdKey {
     pub fn public(&self) -> [u8; 32] {
         ed25519_dalek::SigningKey::from_bytes(&self.secret).verifying_key().to_bytes()
     }
+
+    pub fn sign(&self, message: &[u8]) -> [u8; 64] {
+        use ed25519_dalek::Signer;
+        ed25519_dalek::SigningKey::from_bytes(&self.secret).sign(message).to_bytes()
+    }
 }
 
 impl std::fmt::Debug for EdKey {

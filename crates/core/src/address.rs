@@ -2,7 +2,7 @@ use bs58::Alphabet;
 
 use crate::derivation::Key;
 use crate::error::{Error, Result};
-use crate::hash::{dsha256, hash160, keccak256, sha256};
+use crate::hash::{dsha256, hash160, keccak256};
 use crate::Chain;
 
 pub fn encode(chain: Chain, key: &Key) -> Result<String> {
@@ -134,7 +134,7 @@ pub fn decode_base58check(addr: &str) -> Result<Vec<u8>> {
     }
 }
 
-fn ungroup(data: &[u8], bits: u32) -> Option<Vec<u8>> {
+pub(crate) fn ungroup(data: &[u8], bits: u32) -> Option<Vec<u8>> {
     let (mut acc, mut n, mut out) = (0u32, 0u32, vec![]);
     for v in data {
         acc = (acc << bits | u32::from(*v)) & 0xfff;
@@ -180,42 +180,54 @@ pub fn near(pubkey: &[u8; 32]) -> String {
     hex::encode(pubkey)
 }
 
-const TON_V4R2_CODE_HASH: [u8; 32] = [
-    0xfe, 0xb5, 0xff, 0x68, 0x20, 0xe2, 0xff, 0x0d, 0x94, 0x83, 0xe7, 0xe0, 0xd6, 0x2c, 0x81, 0x7d, 0x84, 0x67, 0x89,
-    0xfb, 0x4a, 0xe5, 0x80, 0xc8, 0x78, 0x86, 0x6d, 0x95, 0x9d, 0xab, 0xd5, 0xc0,
-];
-const TON_V4R2_CODE_DEPTH: u8 = 7;
-const TON_V4R2_WALLET_ID: u32 = 698_983_191;
-
 pub fn ton(pubkey: &[u8; 32], bounceable: bool, testnet: bool) -> String {
     let tag = 0x11 | (!bounceable as u8) << 6 | (testnet as u8) << 7;
-    let raw = [&[tag, 0][..], &ton_account_id(pubkey)].concat();
+    let raw = [&[tag, 0][..], &crate::signing::ton::account_id(pubkey)].concat();
     let crc = crc16_xmodem(&raw).to_be_bytes();
     alphabet(&[raw, crc.to_vec()].concat(), 6, b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_")
 }
 
 pub fn ton_raw(pubkey: &[u8; 32]) -> String {
-    format!("0:{}", hex::encode(ton_account_id(pubkey)))
+    format!("0:{}", hex::encode(crate::signing::ton::account_id(pubkey)))
 }
 
-fn ton_account_id(pubkey: &[u8; 32]) -> [u8; 32] {
-    let mut data = [0u8; 43];
-    data[..2].copy_from_slice(&[0x00, 0x51]);
-    data[6..10].copy_from_slice(&TON_V4R2_WALLET_ID.to_be_bytes());
-    data[10..42].copy_from_slice(pubkey);
-    data[42] = 0x40;
-    let mut init = [0u8; 71];
-    init[..7].copy_from_slice(&[0x02, 0x01, 0x34, 0, TON_V4R2_CODE_DEPTH, 0, 0]);
-    init[7..39].copy_from_slice(&TON_V4R2_CODE_HASH);
-    init[39..].copy_from_slice(&sha256(&data));
-    sha256(&init)
+pub fn decode_stellar(addr: &str) -> Result<[u8; 32]> {
+    let bad = || Error::InvalidAddress(format!("not a Stellar account: {addr}"));
+    let values = addr
+        .bytes()
+        .map(|c| b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".iter().position(|x| *x == c).map(|v| v as u8))
+        .collect::<Option<Vec<u8>>>()
+        .filter(|v| v.len() == 56)
+        .ok_or_else(bad)?;
+    let raw = ungroup(&values, 5).ok_or_else(bad)?;
+    match (raw[0], crc16_xmodem(&raw[..33]).to_le_bytes() == raw[33..]) {
+        (0x30, true) => Ok(raw[1..33].try_into().unwrap()),
+        _ => Err(bad()),
+    }
+}
+
+pub fn decode_xrp(addr: &str) -> Result<[u8; 20]> {
+    let bad = || Error::InvalidAddress(format!("not an XRP classic address: {addr}"));
+    let raw = bs58::decode(addr).with_alphabet(Alphabet::RIPPLE).into_vec().map_err(|_| bad())?;
+    match raw.len() == 25 && raw[0] == 0 && dsha256(&raw[..21])[..4] == raw[21..] {
+        true => Ok(raw[1..21].try_into().unwrap()),
+        false => Err(bad()),
+    }
+}
+
+pub fn decode_tron(addr: &str) -> Result<[u8; 21]> {
+    let payload = decode_base58check(addr)?;
+    match payload.first() {
+        Some(0x41) if payload.len() == 21 => Ok(payload.try_into().unwrap()),
+        _ => Err(Error::InvalidAddress(format!("not a Tron address: {addr}"))),
+    }
 }
 
 fn base58check(payload: &[u8], alphabet: &Alphabet) -> String {
     bs58::encode([payload, &dsha256(payload)[..4]].concat()).with_alphabet(alphabet).into_string()
 }
 
-fn crc16_xmodem(data: &[u8]) -> u16 {
+pub(crate) fn crc16_xmodem(data: &[u8]) -> u16 {
     data.iter().fold(0u16, |crc, b| {
         (0..8).fold(crc ^ u16::from(*b) << 8, |c, _| if c & 0x8000 != 0 { c << 1 ^ 0x1021 } else { c << 1 })
     })

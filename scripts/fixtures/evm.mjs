@@ -17,7 +17,8 @@ for (const c of cases) {
     gasLimit: BigInt(j.gas ?? j.gasLimit), to: j.to ?? null, value: BigInt(j.value ?? 0), data: j.data ?? j.input ?? '0x',
     ...(j.gasPrice ? { gasPrice: BigInt(j.gasPrice) } : { maxFeePerGas: BigInt(j.maxFeePerGas), maxPriorityFeePerGas: BigInt(j.maxPriorityFeePerGas), accessList: j.accessList ?? [] }),
   });
-  out.push({ index: c.index, tx: j, raw: await w.signTransaction(tx) });
+  const raw = await w.signTransaction(tx);
+  out.push({ index: c.index, tx: j, raw, id: Transaction.from(raw).hash });
 }
 const w0 = HDNodeWallet.fromMnemonic(m, "m/44'/60'/0'/0/0");
 const doc = { transactions: out, personal_sign: { message: 'hello world', signature: await w0.signMessage('hello world') } };

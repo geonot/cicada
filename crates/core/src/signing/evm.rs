@@ -6,7 +6,7 @@ use crate::error::{invalid, Result};
 use crate::hash::keccak256;
 use crate::num::{self, U256};
 use crate::rlp;
-use crate::signing::sign_prehash;
+use crate::signing::{sign_prehash, Signed};
 
 pub type AccessList = Vec<([u8; 20], Vec<[u8; 32]>)>;
 
@@ -75,7 +75,7 @@ impl Transaction {
         }
     }
 
-    pub fn sign(&self, key: &SecpKey) -> Vec<u8> {
+    pub fn sign(&self, key: &SecpKey) -> Signed {
         let sig = sign_prehash(key, &self.signing_hash());
         let (kind, v) = match self.fee {
             Fee::Legacy { .. } => (None, u128::from(sig.recovery_id) + 35 + 2 * u128::from(self.chain_id)),
@@ -83,7 +83,9 @@ impl Transaction {
         };
         let mut fields = self.fields();
         fields.extend([rlp::uint(v), rlp::uint_be(&sig.r), rlp::uint_be(&sig.s)]);
-        kind.into_iter().chain(rlp::list(&fields)).collect()
+        let raw: Vec<u8> = kind.into_iter().chain(rlp::list(&fields)).collect();
+        let id = format!("0x{}", hex::encode(keccak256(&raw)));
+        Signed::new(raw, id)
     }
 
     fn fields(&self) -> Vec<Vec<u8>> {
@@ -157,7 +159,7 @@ mod tests {
         assert_eq!(hex::encode(tx.signing_hash()), "daf5a779ae972f972197303d7b574746c7ef83eadac0f2791ad23db92e4c8e53");
         let key = SecpKey::from_bytes(&[0x46; 32]).unwrap();
         assert_eq!(
-            hex::encode(tx.sign(&key)),
+            hex::encode(tx.sign(&key).raw),
             "f86c098504a817c800825208943535353535353535353535353535353535353535880de0b6b3a76400008025a028ef61340bd939bc2195fe537567866003e1a15d3c71ff63e1590620aa636276a067cbe9d8997f761aecb703304b3800ccf555c9f3dc64214b297fb1966a3b6d83"
         );
     }

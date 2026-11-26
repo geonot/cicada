@@ -1,17 +1,114 @@
+pub mod aptos;
 pub mod eip712;
 pub mod evm;
+pub mod near;
+pub mod solana;
+pub mod stellar;
+pub mod sui;
+pub mod ton;
+pub mod tron;
 pub mod utxo;
+pub mod xrp;
 
 use serde_json::{Map, Value};
 
 use crate::derivation::SecpKey;
-use crate::error::{invalid, Result};
+use crate::error::{invalid, Error, Result};
+use crate::num;
 
-pub(crate) fn object<'a>(v: &'a Value, allowed: &[&str]) -> Result<&'a Map<String, Value>> {
-    let m = v.as_object().ok_or_else(|| invalid(format!("expected an object, got {v}")))?;
-    match m.keys().find(|k| !allowed.contains(&k.as_str())) {
-        Some(k) => Err(invalid(format!("unexpected field {k}"))),
-        None => Ok(m),
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Signed {
+    pub raw: Vec<u8>,
+    pub id: String,
+    pub signature: Option<Vec<u8>>,
+}
+
+impl Signed {
+    pub(crate) fn new(raw: Vec<u8>, id: String) -> Self {
+        Signed { raw, id, signature: None }
+    }
+}
+
+pub(crate) struct Fields<'a>(&'a Map<String, Value>);
+
+impl<'a> Fields<'a> {
+    pub fn new(v: &'a Value, allowed: &[&str]) -> Result<Self> {
+        let m = v.as_object().ok_or_else(|| invalid(format!("expected an object, got {v}")))?;
+        match m.keys().find(|k| !allowed.contains(&k.as_str())) {
+            Some(k) => Err(invalid(format!("unexpected field {k}"))),
+            None => Ok(Fields(m)),
+        }
+    }
+
+    pub fn get(&self, k: &str) -> Option<&'a Value> {
+        self.0.get(k).filter(|v| !v.is_null())
+    }
+
+    pub fn req(&self, k: &str) -> Result<&'a Value> {
+        self.get(k).ok_or_else(|| invalid(format!("missing {k}")))
+    }
+
+    pub fn str(&self, k: &str) -> Result<&'a str> {
+        self.req(k)?.as_str().ok_or_else(|| invalid(format!("{k} must be a string")))
+    }
+
+    pub fn bool(&self, k: &str) -> Result<Option<bool>> {
+        self.get(k).map(|v| v.as_bool().ok_or_else(|| invalid(format!("{k} must be a boolean")))).transpose()
+    }
+
+    pub fn u128(&self, k: &str) -> Result<u128> {
+        num::u128(self.req(k)?).map_err(|e| context(k, e))
+    }
+
+    pub fn u64(&self, k: &str) -> Result<u64> {
+        num::u64(self.req(k)?).map_err(|e| context(k, e))
+    }
+
+    pub fn u32(&self, k: &str) -> Result<u32> {
+        u32::try_from(self.u64(k)?).map_err(|_| invalid(format!("{k} exceeds u32")))
+    }
+
+    pub fn opt<T>(&self, k: &str, read: impl FnOnce(&Self, &str) -> Result<T>) -> Result<Option<T>> {
+        self.get(k).map(|_| read(self, k)).transpose()
+    }
+}
+
+fn context(k: &str, e: Error) -> Error {
+    match e {
+        Error::Invalid(m) => invalid(format!("{k}: {m}")),
+        e => e,
+    }
+}
+
+pub(crate) fn positive<T: PartialOrd + Default + std::fmt::Display>(what: &str, n: T) -> Result<T> {
+    match n > T::default() {
+        true => Ok(n),
+        false => Err(invalid(format!("{what} must be positive, got {n}"))),
+    }
+}
+
+pub(crate) fn fixed<const N: usize>(what: &str, b: Vec<u8>) -> Result<[u8; N]> {
+    let len = b.len();
+    b.try_into().map_err(|_| invalid(format!("{what} must be {N} bytes, got {len}")))
+}
+
+pub(crate) fn base58<const N: usize>(what: &str, s: &str) -> Result<[u8; N]> {
+    fixed(what, bs58::decode(s).into_vec().map_err(|_| invalid(format!("{what} is not base58: {s}")))?)
+}
+
+pub(crate) fn hex_fixed<const N: usize>(what: &str, s: &str) -> Result<[u8; N]> {
+    fixed(what, hex::decode(s.strip_prefix("0x").unwrap_or(s)).map_err(|_| invalid(format!("{what} is not hex: {s}")))?)
+}
+
+pub(crate) fn uleb(mut n: u64) -> Vec<u8> {
+    let mut out = vec![];
+    loop {
+        let byte = (n & 0x7f) as u8;
+        n >>= 7;
+        match n {
+            0 => return [out, vec![byte]].concat(),
+            _ => out.push(byte | 0x80),
+        }
     }
 }
 

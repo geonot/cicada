@@ -170,8 +170,9 @@ fn evm_transactions_match_ethers() {
     let f = fixture("evm.json");
     for case in f["transactions"].as_array().unwrap() {
         let index = case["index"].as_u64().unwrap() as u32;
-        let raw = w.sign_transaction(&case["tx"], 0, index).unwrap();
-        assert_eq!(format!("0x{}", hex::encode(raw)), case["raw"].as_str().unwrap(), "{}", case["tx"]);
+        let signed = w.sign_transaction(Chain::Ethereum, &case["tx"], 0, index).unwrap();
+        assert_eq!(format!("0x{}", hex::encode(signed.raw)), case["raw"].as_str().unwrap(), "{}", case["tx"]);
+        assert_eq!(signed.id, case["id"].as_str().unwrap());
     }
     let ps = &f["personal_sign"];
     let sig = w.personal_sign(ps["message"].as_str().unwrap().as_bytes(), 0, 0).unwrap();
@@ -216,11 +217,12 @@ fn utxo_transactions_match_bitcoinjs_and_bitcore() {
     assert_eq!(cases.as_array().unwrap().len(), 7);
     for case in cases.as_array().unwrap() {
         let chain = Chain::from_id(case["chain"].as_str().unwrap()).unwrap();
-        let raw = w.sign_utxo(chain, &case["tx"], 0).unwrap_or_else(|e| panic!("{chain:?}: {e}"));
-        assert_eq!(hex::encode(&raw), case["raw"].as_str().unwrap(), "{chain:?} {}", case["tx"]);
-        let mut id = cicada_core::signing::utxo::decode(&raw).unwrap().txid;
+        let signed = w.sign_transaction(chain, &case["tx"], 0, 0).unwrap_or_else(|e| panic!("{chain:?}: {e}"));
+        assert_eq!(hex::encode(&signed.raw), case["raw"].as_str().unwrap(), "{chain:?} {}", case["tx"]);
+        assert_eq!(signed.id, case["txid"].as_str().unwrap());
+        let mut id = cicada_core::signing::utxo::decode(&signed.raw).unwrap().txid;
         id.reverse();
-        assert_eq!(hex::encode(id), case["txid"].as_str().unwrap());
+        assert_eq!(hex::encode(id), signed.id);
     }
 }
 
@@ -232,7 +234,7 @@ fn utxo_rejects_unsafe_requests() {
     let reject = |i: usize, edit: &dyn Fn(&mut Value)| {
         let (chain, mut tx) = base(i);
         edit(&mut tx);
-        assert!(w.sign_utxo(chain, &tx, 0).is_err(), "{chain:?} accepted {tx}");
+        assert!(w.sign_transaction(chain, &tx, 0, 0).is_err(), "{chain:?} accepted {tx}");
     };
     reject(0, &|t| t["fee"] = "1001".into());
     reject(0, &|t| t["outputs"][0]["value"] = "100".into());
@@ -255,7 +257,114 @@ fn utxo_rejects_unsafe_requests() {
 fn utxo_change_output_derives_from_wallet() {
     let w = Wallet::restore(ABANDON, "").unwrap();
     let (_, mut tx) = (0, fixture("utxo.json")[0]["tx"].clone());
-    let want = w.sign_utxo(Chain::Bitcoin, &tx, 0).unwrap();
+    let want = w.sign_transaction(Chain::Bitcoin, &tx, 0, 0).unwrap();
     tx["outputs"][1] = serde_json::json!({ "change": 0, "value": "39000" });
-    assert_eq!(w.sign_utxo(Chain::Bitcoin, &tx, 0).unwrap(), want);
+    assert_eq!(w.sign_transaction(Chain::Bitcoin, &tx, 0, 0).unwrap(), want);
+}
+
+#[test]
+fn account_chains_match_official_sdks() {
+    let w = Wallet::restore(ABANDON, "").unwrap();
+    let cases = fixture("account.json");
+    let mut seen = std::collections::BTreeSet::new();
+    for case in cases.as_array().unwrap() {
+        let chain = Chain::from_id(case["chain"].as_str().unwrap()).unwrap();
+        let (account, index) = (case["account"].as_u64().unwrap() as u32, case["index"].as_u64().unwrap_or(0) as u32);
+        let signed =
+            w.sign_transaction(chain, &case["tx"], account, index).unwrap_or_else(|e| panic!("{chain:?}: {e}"));
+        assert_eq!(hex::encode(&signed.raw), case["raw"].as_str().unwrap(), "{chain:?} {}", case["tx"]);
+        if let Some(id) = case["id"].as_str() {
+            assert_eq!(signed.id, id, "{chain:?} id");
+        }
+        if let Some(sig) = case["signature"].as_str() {
+            assert_eq!(hex::encode(signed.signature.unwrap()), sig, "{chain:?} signature");
+        }
+        seen.insert(chain.id());
+    }
+    assert_eq!(seen.len(), 8);
+}
+
+#[test]
+fn account_chains_reject_unsafe_requests() {
+    let w = Wallet::restore(ABANDON, "").unwrap();
+    let cases = fixture("account.json");
+    let first = |id: &str| cases.as_array().unwrap().iter().find(|c| c["chain"] == id).unwrap()["tx"].clone();
+    let reject = |id: &str, edit: &dyn Fn(&mut Value)| {
+        let mut tx = first(id);
+        edit(&mut tx);
+        let chain = Chain::from_id(id).unwrap();
+        assert!(w.sign_transaction(chain, &tx, 0, 0).is_err(), "{id} accepted {tx}");
+    };
+    let set = |k: &'static str, v: Value| move |t: &mut Value| t[k] = v.clone();
+    for id in ["sol", "near", "apt", "xlm", "xrp", "trx", "sui", "ton"] {
+        reject(id, &set("unexpected", true.into()));
+        reject(id, &|t| t["to"] = "not-an-address-at-all!".into());
+    }
+    for (id, k) in [
+        ("sol", "lamports"),
+        ("near", "amount"),
+        ("apt", "amount"),
+        ("xlm", "amount"),
+        ("xrp", "amount"),
+        ("trx", "amount"),
+        ("sui", "amount"),
+        ("ton", "amount"),
+    ] {
+        reject(id, &set(k, "0".into()));
+        reject(id, &set(k, "-1".into()));
+    }
+    reject("sol", &set("to", "11111111111111111111111111111111".into()));
+    reject("sol", &set("recentBlockhash", "abc".into()));
+    reject("near", &set("nonce", "0".into()));
+    reject("near", &set("to", "Cicada.near".into()));
+    reject("apt", &set("chainId", 256.into()));
+    reject("apt", &set("to", "0x01".into()));
+    reject("xlm", &set("fee", "99".into()));
+    reject("xlm", &set("memo", "x".repeat(29).into()));
+    reject("xlm", &|t| {
+        t["memo"] = "a".into();
+        t["memoId"] = "1".into();
+    });
+    reject("xlm", &|t| {
+        t["createAccount"] = true.into();
+        t["amount"] = "9999999".into();
+    });
+    reject("xlm", &set("sequence", "9223372036854775807".into()));
+    reject("xrp", &set("amount", "100000000000000001".into()));
+    reject("xrp", &set("to", w.address(Chain::Xrp, 0, 0).unwrap().into()));
+    reject("xrp", &set("sequence", "4294967296".into()));
+    reject("trx", &set("expiration", 1767225600000u64.into()));
+    reject("trx", &set("expiration", 1767312000001u64.into()));
+    reject("trx", &set("feeLimit", 1.into()));
+    reject("trx", &set("to", w.address(Chain::Tron, 0, 0).unwrap().into()));
+    reject("trx", &set("refBlockBytes", "a1".into()));
+    reject("sui", &set("gasPayment", serde_json::json!([])));
+    reject("sui", &|t| {
+        let coin = t["gasPayment"][0].clone();
+        t["gasPayment"] = serde_json::json!([coin.clone(), coin]);
+    });
+    reject("sui", &set("to", "0x5c".into()));
+    reject("ton", &set("to", "kQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-fTX".into()));
+    reject("ton", &set("amount", "1329227995784915872903807060280344576".into()));
+    reject("ton", &set("comment", "x".repeat(1025).into()));
+    reject("ton", &set("validUntil", "0".into()));
+}
+
+#[test]
+fn every_chain_signs_and_ids_are_deterministic() {
+    let w = Wallet::restore(ABANDON, "").unwrap();
+    let account = fixture("account.json");
+    let utxo = fixture("utxo.json");
+    let evm = fixture("evm.json");
+    let mut covered = std::collections::BTreeSet::new();
+    let all = account.as_array().unwrap().iter().chain(utxo.as_array().unwrap());
+    for case in all.chain(std::iter::once(&serde_json::json!({ "chain": "eth", "tx": evm["transactions"][0]["tx"] }))) {
+        let chain = Chain::from_id(case["chain"].as_str().unwrap()).unwrap();
+        let (a, i) = (case["account"].as_u64().unwrap_or(0) as u32, case["index"].as_u64().unwrap_or(0) as u32);
+        let one = w.sign_transaction(chain, &case["tx"], a, i).unwrap();
+        assert_eq!(one, w.sign_transaction(chain, &case["tx"], a, i).unwrap());
+        assert!(!one.id.is_empty());
+        covered.insert(chain);
+    }
+    assert_eq!(covered.len(), Chain::ALL.len());
 }
