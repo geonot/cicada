@@ -138,7 +138,11 @@ fn signs_json_rpc_requests() {
         hex::encode(s.personal_sign(b"hello world".to_vec(), 0, 0).unwrap()),
         "ae35d9375b015664a7b115a63a4515142b68059b164dd187e0b5232d47ca69685104d05d1c6c58b1fe5842f28459e2ea5bd571c0196f10da25fd2140eeef47e51c"
     );
-    assert!(s.sign_transaction("eth".into(), "{".into(), 0, 0).is_err());
+    assert_eq!(s.sign_transaction("eth".into(), "{".into(), 0, 0).unwrap_err().code(), "invalid_json");
+    assert_eq!(s.address("nope".into(), 0, 0).unwrap_err().code(), "unknown_chain");
+    assert_eq!(validate_address("eth".into(), "0x12".into()).unwrap_err().code(), "invalid_address");
+    assert!(error_codes().contains(&"invalid_address".to_string()));
+    assert_eq!(api_version(), 1);
     assert!(matches!(s.sign_transaction("nope".into(), tx.into(), 0, 0), Err(FfiError::UnknownChain { .. })));
     let sol = r#"{"to":"AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9","lamports":"1500000","recentBlockhash":"US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx"}"#;
     assert_eq!(

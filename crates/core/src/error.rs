@@ -24,6 +24,36 @@ pub enum Error {
     Crypto(String),
 }
 
+impl Error {
+    pub const CODES: [&'static str; 10] = [
+        "mnemonic",
+        "derivation_path",
+        "invalid_private_key",
+        "invalid_address",
+        "invalid_input",
+        "vault_corrupt",
+        "vault_version",
+        "bad_passphrase",
+        "rejected",
+        "crypto",
+    ];
+
+    pub fn code(&self) -> &'static str {
+        match self {
+            Error::Mnemonic(_) => "mnemonic",
+            Error::DerivationPath(_) => "derivation_path",
+            Error::InvalidPrivateKey => "invalid_private_key",
+            Error::InvalidAddress(_) => "invalid_address",
+            Error::Invalid(_) => "invalid_input",
+            Error::VaultCorrupt => "vault_corrupt",
+            Error::VaultVersion(_) => "vault_version",
+            Error::BadPassphrase => "bad_passphrase",
+            Error::Rejected(_) => "rejected",
+            Error::Crypto(_) => "crypto",
+        }
+    }
+}
+
 pub(crate) fn invalid(what: impl std::fmt::Display) -> Error {
     Error::Invalid(what.to_string())
 }

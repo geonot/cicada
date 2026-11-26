@@ -9,20 +9,45 @@ uniffi::setup_scaffolding!();
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum FfiError {
     #[error("{message}")]
-    Core { message: String },
+    Core { code: String, message: String },
     #[error("unknown chain id: {id}")]
     UnknownChain { id: String },
     #[error("incorrect passphrase")]
     BadPassphrase,
 }
 
+impl FfiError {
+    pub fn code(&self) -> &str {
+        match self {
+            FfiError::Core { code, .. } => code,
+            FfiError::UnknownChain { .. } => "unknown_chain",
+            FfiError::BadPassphrase => "bad_passphrase",
+        }
+    }
+}
+
 impl From<cicada_core::Error> for FfiError {
     fn from(e: cicada_core::Error) -> Self {
         match e {
             cicada_core::Error::BadPassphrase => FfiError::BadPassphrase,
-            e => FfiError::Core { message: e.to_string() },
+            e => FfiError::Core { code: e.code().into(), message: e.to_string() },
         }
     }
+}
+
+#[uniffi::export]
+pub fn api_version() -> u32 {
+    cicada_core::API_VERSION
+}
+
+#[uniffi::export]
+pub fn core_version() -> String {
+    env!("CARGO_PKG_VERSION").into()
+}
+
+#[uniffi::export]
+pub fn error_codes() -> Vec<String> {
+    cicada_core::Error::CODES.iter().chain(&["invalid_json", "unknown_chain"]).map(|c| c.to_string()).collect()
 }
 
 #[derive(Debug, Clone, uniffi::Record)]
@@ -319,5 +344,5 @@ impl WalletSession {
 }
 
 fn json(s: &str) -> Result<serde_json::Value, FfiError> {
-    serde_json::from_str(s).map_err(|e| FfiError::Core { message: format!("invalid JSON: {e}") })
+    serde_json::from_str(s).map_err(|e| FfiError::Core { code: "invalid_json".into(), message: format!("invalid JSON: {e}") })
 }

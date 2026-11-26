@@ -16,6 +16,8 @@ pub mod vault;
 pub mod wallet;
 
 pub use error::{Error, Result};
+
+pub const API_VERSION: u32 = 1;
 pub use wallet::Wallet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -149,6 +151,26 @@ impl Chain {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn error_codes_are_listed_and_unique() {
+        let samples = [
+            Error::Mnemonic(String::new()),
+            Error::DerivationPath(String::new()),
+            Error::InvalidPrivateKey,
+            Error::InvalidAddress(String::new()),
+            Error::Invalid(String::new()),
+            Error::VaultCorrupt,
+            Error::VaultVersion(0),
+            Error::BadPassphrase,
+            Error::Rejected(String::new()),
+            Error::Crypto(String::new()),
+        ];
+        let codes: Vec<_> = samples.iter().map(Error::code).collect();
+        assert_eq!(codes, Error::CODES);
+        let set: std::collections::BTreeSet<_> = codes.iter().collect();
+        assert_eq!(set.len(), codes.len());
+    }
 
     #[test]
     fn ids_roundtrip() {
