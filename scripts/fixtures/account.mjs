@@ -12,6 +12,7 @@ import { KeyPair } from '@near-js/crypto';
 import * as apt from '@aptos-labs/ts-sdk';
 import * as xlm from '@stellar/stellar-sdk';
 import { Wallet as XrpWallet } from 'xrpl';
+import * as XAddr from 'ripple-address-codec';
 import { TronWeb, utils as tron } from 'tronweb';
 import { Transaction as SuiTx } from '@mysten/sui/transactions';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
@@ -133,6 +134,31 @@ for (const [account, index, tx] of [
   const w = new XrpWallet(hex(node.publicKey).toUpperCase(), '00' + hex(node.privateKey).toUpperCase());
   const t = { TransactionType: 'Payment', Account: w.classicAddress, Destination: tx.to, Amount: tx.amount, Fee: tx.fee, Sequence: tx.sequence, LastLedgerSequence: tx.lastLedgerSequence, Flags: 0 };
   if (tx.destinationTag !== undefined) t.DestinationTag = tx.destinationTag;
+  const { tx_blob, hash } = w.sign(t);
+  add('xrp', tx, account, tx_blob.toLowerCase(), { index, id: hash });
+}
+
+const xrpIssuer = 'rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B';
+const xrpRequests = [
+  [0, 0, { to: 'rPT1Sjq2YGrBMTttX4GZHjKu9dyfzbpAYe', amount: { currency: 'USD', issuer: xrpIssuer, value: '12.5' }, fee: '12', sequence: 7, lastLedgerSequence: 95000010 }],
+  [0, 0, { to: XAddr.classicAddressToXAddress('rPT1Sjq2YGrBMTttX4GZHjKu9dyfzbpAYe', 9001, false), amount: '2500000', fee: '12', sequence: 8, lastLedgerSequence: 95000011 }],
+  [0, 1, { to: 'rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh', amount: { currency: '524C555344000000000000000000000000000000', issuer: xrpIssuer, value: '0.000001234567890123456' }, fee: '15', sequence: 2, lastLedgerSequence: 95000012, destinationTag: 5 }],
+  [0, 0, { type: 'TrustSet', limit: { currency: 'USD', issuer: xrpIssuer, value: '1000000000' }, fee: '12', sequence: 9, lastLedgerSequence: 95000013 }],
+  [0, 0, { type: 'TrustSet', limit: { currency: 'EUR', issuer: xrpIssuer, value: '0' }, noRipple: false, fee: '12', sequence: 10, lastLedgerSequence: 95000014 }],
+];
+for (const [account, index, tx] of xrpRequests) {
+  const node = bip32.derivePath(`m/44'/144'/${account}'/0/${index}`);
+  const w = new XrpWallet(hex(node.publicKey).toUpperCase(), '00' + hex(node.privateKey).toUpperCase());
+  const amount = (a) => (typeof a === 'string' ? a : { currency: a.currency, issuer: a.issuer, value: a.value });
+  let t;
+  if (tx.type === 'TrustSet') {
+    t = { TransactionType: 'TrustSet', Account: w.classicAddress, LimitAmount: amount(tx.limit), Fee: tx.fee, Sequence: tx.sequence, LastLedgerSequence: tx.lastLedgerSequence, Flags: tx.noRipple === false ? 0 : 0x00020000 };
+  } else {
+    const dest = tx.to.startsWith('X') ? XAddr.xAddressToClassicAddress(tx.to) : { classicAddress: tx.to, tag: false };
+    t = { TransactionType: 'Payment', Account: w.classicAddress, Destination: dest.classicAddress, Amount: amount(tx.amount), Fee: tx.fee, Sequence: tx.sequence, LastLedgerSequence: tx.lastLedgerSequence, Flags: 0 };
+    const tag = dest.tag !== false ? dest.tag : tx.destinationTag;
+    if (tag !== undefined) t.DestinationTag = tag;
+  }
   const { tx_blob, hash } = w.sign(t);
   add('xrp', tx, account, tx_blob.toLowerCase(), { index, id: hash });
 }

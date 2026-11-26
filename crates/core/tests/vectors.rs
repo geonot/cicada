@@ -697,6 +697,29 @@ fn account_chains_reject_unsafe_requests() {
     reject("xrp", &set("amount", "100000000000000001".into()));
     reject("xrp", &set("to", w.address(Chain::Xrp, 0, 0).unwrap().into()));
     reject("xrp", &set("sequence", "4294967296".into()));
+    let issuer = "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B";
+    let usd = |v: &str| serde_json::json!({ "currency": "USD", "issuer": issuer, "value": v });
+    reject("xrp", &|t| t["amount"] = usd("0"));
+    reject("xrp", &|t| t["amount"] = usd("-1"));
+    reject("xrp", &|t| t["amount"] = usd("1.00000000000000001"));
+    reject("xrp", &|t| t["amount"] = serde_json::json!({ "currency": "XRP", "issuer": issuer, "value": "1" }));
+    reject("xrp", &|t| {
+        t["amount"] =
+            serde_json::json!({ "currency": "USD", "issuer": w.address(Chain::Xrp, 0, 0).unwrap(), "value": "1" })
+    });
+    reject("xrp", &|t| {
+        t["amount"] = serde_json::json!({ "currency": "USD", "issuer": issuer, "value": "1", "extra": 1 })
+    });
+    reject("xrp", &|t| {
+        t["to"] = "XVMFQQBMhdouRqhPMuawgBMN1AVFToDJjGL3vhmPNrNxcgS".into();
+        t["destinationTag"] = 1.into();
+    });
+    reject("xrp", &set("to", "TVHLFWLKvbMv1LFzd6FA2Bf9MPpcy41LgSHbDjzuFYWrX2S".into()));
+    reject("xrp", &set("type", "OfferCreate".into()));
+    reject("xrp", &|t| {
+        t["type"] = "TrustSet".into();
+        t["limit"] = usd("1");
+    });
     reject("trx", &set("expiration", 1767225600000u64.into()));
     reject("trx", &set("expiration", 1767312000001u64.into()));
     reject("trx", &set("feeLimit", 1.into()));
