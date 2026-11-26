@@ -10,6 +10,7 @@
     "@mysten/sui": "^3.0.1",
     "@near-js/crypto": "^2.5.1",
     "@near-js/transactions": "^2.5.1",
+    "@solana/pay": "^0.2.6",
     "@solana/spl-token": "^0.4.15",
     "@solana/web3.js": "^1.99.0",
     "@stellar/stellar-sdk": "^17.4.0",

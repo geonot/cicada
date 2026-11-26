@@ -1,6 +1,7 @@
 pub mod accounts;
 pub mod address;
 pub mod derivation;
+pub mod dollars;
 pub mod error;
 pub mod hash;
 pub mod num;
