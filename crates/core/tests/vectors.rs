@@ -174,6 +174,29 @@ fn evm_transactions_match_ethers() {
         assert_eq!(format!("0x{}", hex::encode(signed.raw)), case["raw"].as_str().unwrap(), "{}", case["tx"]);
         assert_eq!(signed.id, case["id"].as_str().unwrap());
     }
+    assert_eq!(f["tokens"].as_array().unwrap().len(), 4);
+    for case in f["tokens"].as_array().unwrap() {
+        let index = case["index"].as_u64().unwrap() as u32;
+        let signed = w.sign_transaction(Chain::Ethereum, &case["tx"], 0, index).unwrap();
+        assert_eq!(format!("0x{}", hex::encode(signed.raw)), case["raw"].as_str().unwrap(), "{}", case["tx"]);
+        assert_eq!(signed.id, case["id"].as_str().unwrap());
+    }
+    let erc20 = f["tokens"][0]["tx"].clone();
+    let reject = |edit: &dyn Fn(&mut Value)| {
+        let mut tx = erc20.clone();
+        edit(&mut tx);
+        assert!(w.sign_transaction(Chain::Ethereum, &tx, 0, 0).is_err(), "accepted {tx}");
+    };
+    reject(&|t| t["value"] = "1".into());
+    reject(&|t| t["to"] = "0x3535353535353535353535353535353535353535".into());
+    reject(&|t| t["data"] = "0x".into());
+    reject(&|t| t["token"]["amount"] = "0".into());
+    reject(&|t| t["token"]["to"] = "0x0000000000000000000000000000000000000000".into());
+    reject(&|t| t["token"]["to"] = t["token"]["contract"].clone());
+    reject(&|t| t["token"]["contract"] = "0x9858EfFD232B4033E47d90003D41EC34EcaEda94".into());
+    reject(&|t| t["token"]["tokenId"] = "1".into());
+    reject(&|t| t["token"]["standard"] = "erc777".into());
+    reject(&|t| t["token"]["amount"] = format!("0x1{}", "0".repeat(64)).into());
     let ps = &f["personal_sign"];
     let sig = w.personal_sign(ps["message"].as_str().unwrap().as_bytes(), 0, 0).unwrap();
     assert_eq!(format!("0x{}", hex::encode(sig)), ps["signature"].as_str().unwrap());

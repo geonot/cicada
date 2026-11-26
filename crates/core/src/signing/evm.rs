@@ -27,7 +27,108 @@ pub struct Transaction {
     pub data: Vec<u8>,
 }
 
+pub fn selector(signature: &str) -> [u8; 4] {
+    keccak256(signature.as_bytes())[..4].try_into().unwrap()
+}
+
+fn word_address(a: &[u8; 20]) -> [u8; 32] {
+    let mut w = [0u8; 32];
+    w[12..].copy_from_slice(a);
+    w
+}
+
+fn word_usize(n: usize) -> [u8; 32] {
+    let mut w = [0u8; 32];
+    w[24..].copy_from_slice(&(n as u64).to_be_bytes());
+    w
+}
+
+pub fn token_call(token: &Value, sender: &[u8; 20]) -> Result<([u8; 20], Vec<u8>)> {
+    let get = |k: &str| token.get(k).filter(|v| !v.is_null());
+    let req = |k: &str| get(k).ok_or_else(|| invalid(format!("token transfer is missing {k}")));
+    let standard = req("standard")?.as_str().ok_or_else(|| invalid("token standard must be a string"))?;
+    let allowed: &[&str] = match standard {
+        "erc20" => &["standard", "contract", "to", "amount"],
+        "erc721" => &["standard", "contract", "to", "tokenId"],
+        "erc1155" => &["standard", "contract", "to", "tokenId", "amount", "data"],
+        _ => return Err(invalid(format!("unsupported token standard {standard}"))),
+    };
+    let obj = token.as_object().ok_or_else(|| invalid("token must be an object"))?;
+    if let Some(k) = obj.keys().find(|k| !allowed.contains(&k.as_str())) {
+        return Err(invalid(format!("unexpected token field {k}")));
+    }
+    let contract = parse_ethereum(text(req("contract")?)?)?;
+    let to = parse_ethereum(text(req("to")?)?)?;
+    if to == [0; 20] {
+        return Err(invalid("refusing a token transfer to the zero address (burn)"));
+    }
+    if to == contract {
+        return Err(invalid("refusing a token transfer to the token contract itself"));
+    }
+    if contract == [0; 20] || contract == *sender {
+        return Err(invalid("token contract is not a contract address"));
+    }
+    let positive = |k: &str| {
+        let n = num::uint(req(k)?, 256)?;
+        match n == [0; 32] {
+            true => Err(invalid(format!("{k} must be positive"))),
+            false => Ok(n),
+        }
+    };
+    let data = match standard {
+        "erc20" => [&selector("transfer(address,uint256)")[..], &word_address(&to), &positive("amount")?].concat(),
+        "erc721" => [
+            &selector("safeTransferFrom(address,address,uint256)")[..],
+            &word_address(sender),
+            &word_address(&to),
+            &num::uint(req("tokenId")?, 256)?,
+        ]
+        .concat(),
+        _ => {
+            let extra = get("data").map(|v| num::hex_bytes(text(v)?)).transpose()?.unwrap_or_default();
+            let padded = [extra.clone(), vec![0; (32 - extra.len() % 32) % 32]].concat();
+            [
+                &selector("safeTransferFrom(address,address,uint256,uint256,bytes)")[..],
+                &word_address(sender),
+                &word_address(&to),
+                &num::uint(req("tokenId")?, 256)?,
+                &positive("amount")?,
+                &word_usize(0xa0),
+                &word_usize(extra.len()),
+                &padded,
+            ]
+            .concat()
+        }
+    };
+    Ok((contract, data))
+}
+
 impl Transaction {
+    pub fn from_request(tx: &Value, sender: &[u8; 20]) -> Result<Self> {
+        let Some(token) = tx.get("token").filter(|v| !v.is_null()) else { return Self::from_json(tx) };
+        let obj = tx.as_object().ok_or_else(|| invalid("transaction must be an object"))?;
+        for k in ["to", "data", "input"] {
+            if obj.get(k).is_some_and(|v| !v.is_null()) {
+                return Err(invalid(format!("a token transfer sets {k} itself")));
+            }
+        }
+        if obj
+            .get("value")
+            .filter(|v| !v.is_null())
+            .map(|v| num::uint(v, 256))
+            .transpose()?
+            .is_some_and(|v| v != [0; 32])
+        {
+            return Err(invalid("a token transfer must not also send native value"));
+        }
+        let (contract, data) = token_call(token, sender)?;
+        let mut plain = obj.clone();
+        plain.remove("token");
+        plain.insert("to".into(), Value::String(format!("0x{}", hex::encode(contract))));
+        plain.insert("data".into(), Value::String(format!("0x{}", hex::encode(data))));
+        Self::from_json(&Value::Object(plain))
+    }
+
     pub fn from_json(tx: &Value) -> Result<Self> {
         let field = |k: &str| tx.get(k).filter(|v| !v.is_null());
         let required = |k: &str| field(k).ok_or_else(|| invalid(format!("transaction is missing {k}")));

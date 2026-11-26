@@ -73,7 +73,10 @@ impl Wallet {
                 };
                 utxo::Transaction::from_json(chain, tx, &key)?.sign(&key)
             }
-            (Chain::Ethereum, Key::Secp(k)) => Ok(evm::Transaction::from_json(tx)?.sign(k)),
+            (Chain::Ethereum, Key::Secp(k)) => {
+                let sender = address::parse_ethereum(&address::ethereum(&k.public_uncompressed()))?;
+                Ok(evm::Transaction::from_request(tx, &sender)?.sign(k))
+            }
             (Chain::Tron, Key::Secp(k)) => tron::sign(tx, k),
             (Chain::Xrp, Key::Secp(k)) => xrp::sign(tx, k),
             (Chain::Solana, Key::Ed(k)) => solana::sign(tx, k),
