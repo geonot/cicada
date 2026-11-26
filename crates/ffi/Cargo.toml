@@ -5,6 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 description = "Cicada wallet FFI surface (UniFFI -> Swift, Kotlin, Python)"
+publish = false
 
 [lib]
 crate-type = ["cdylib", "staticlib", "lib"]

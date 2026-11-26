@@ -5,6 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 description = "Cicada wallet WASM surface for the MV3 extension"
+publish = false
 
 [lib]
 crate-type = ["cdylib", "rlib"]

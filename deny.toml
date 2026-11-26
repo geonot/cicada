@@ -4,6 +4,9 @@ all-features = false
 [advisories]
 version = 2
 yanked = "deny"
+ignore = [
+  { id = "RUSTSEC-2026-0387", reason = "crypto-bigint 0.5 via k256 0.13; fix needs k256 0.14 / bip32 0.6 which require Rust 1.85 (task 18-1)" },
+]
 
 [licenses]
 version = 2
@@ -13,13 +16,10 @@ allow = [
   "Apache-2.0 WITH LLVM-exception",
   "BSD-2-Clause",
   "BSD-3-Clause",
-  "ISC",
   "Unicode-3.0",
-  "Unicode-DFS-2016",
   "Zlib",
   "CC0-1.0",
   "MPL-2.0",
-  "BSL-1.0",
 ]
 
 [bans]
