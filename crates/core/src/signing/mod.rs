@@ -5,6 +5,7 @@ pub mod near;
 pub mod solana;
 pub mod stellar;
 pub mod sui;
+pub mod taproot;
 pub mod ton;
 pub mod tron;
 pub mod utxo;

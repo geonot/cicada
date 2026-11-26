@@ -8,6 +8,15 @@ pub fn sha256(data: &[u8]) -> [u8; 32] {
     Sha256::digest(data).into()
 }
 
+pub fn tagged(tag: &str, parts: &[&[u8]]) -> [u8; 32] {
+    let t = sha256(tag.as_bytes());
+    let mut h = Sha256::new();
+    h.update(t);
+    h.update(t);
+    parts.iter().for_each(|p| h.update(p));
+    h.finalize().into()
+}
+
 pub fn dsha256(data: &[u8]) -> [u8; 32] {
     sha256(&sha256(data))
 }
