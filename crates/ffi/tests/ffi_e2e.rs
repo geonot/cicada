@@ -98,6 +98,33 @@ fn validation_review_and_accounts_cross_the_boundary() {
 }
 
 #[test]
+fn dollars_cross_the_boundary() {
+    let v = |s: String| serde_json::from_str::<serde_json::Value>(&s).unwrap();
+    let tokens = v(dollar_tokens());
+    assert_eq!(tokens.as_array().unwrap().len(), 16);
+    assert_eq!(v(parse_usd("$1,234.5".into()).unwrap())["display"], "$1,234.50");
+    assert!(parse_usd("1.2.3".into()).is_err());
+    let held = r#"[{"token":"base:usdc","units":"3000000"},{"token":"solana:usdc","units":"10000000"}]"#;
+    assert_eq!(v(dollar_balance(held.into()).unwrap())["total"]["display"], "$13.00");
+    let rails = r#"[{"network":"base","address":"0x3535353535353535353535353535353535353535"}]"#;
+    let plan = v(plan_send(held.into(), rails.into(), "2".into(), "[]".into()).unwrap());
+    assert_eq!((plan[0]["method"].as_str(), plan[0]["amount"].as_str()), (Some("eip3009"), Some("2.00")));
+
+    let s = abandon();
+    let mut req = plan[0].clone();
+    let obj = req.as_object_mut().unwrap();
+    obj.retain(|k, _| matches!(k.as_str(), "token" | "to" | "amount"));
+    let auth = v(s.sign_usd_authorization(req.to_string(), 1_767_225_600, 0, 0).unwrap());
+    assert_eq!(auth["typedData"]["message"]["value"], "2000000");
+    assert_eq!(auth["typedData"]["message"]["validBefore"], "1767226200");
+
+    let uri = s.create_pay_request(format!(r#"{{"rails":{rails},"amount":"5"}}"#), 0, 0).unwrap();
+    let read = v(read_pay_request(uri, 1_767_225_600).unwrap());
+    assert_eq!(read["amountUsd"]["display"], "$5.00");
+    assert!(read["links"]["base:usdc"].as_str().unwrap().ends_with("uint256=5000000"));
+}
+
+#[test]
 fn signs_json_rpc_requests() {
     let s = abandon();
     let tx = r#"{"chainId":"0x1","nonce":"0x0","maxPriorityFeePerGas":"1000000000","maxFeePerGas":"20000000000","gas":"21000","to":"0x3535353535353535353535353535353535353535","value":"0x0"}"#;

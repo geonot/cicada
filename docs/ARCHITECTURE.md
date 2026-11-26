@@ -82,6 +82,7 @@ crates/core/src/
   validate.rs     per-chain address validation + normalisation (T-2), XRPL X-addresses
   review.rs       decoded EVM tx / EIP-712 / personal_sign review with risk flags (D-3, S-3, SW-7)
   accounts.rs     imported private keys and watch-only addresses/xpubs (K-6, K-9), sealed in the vault
+  dollars/        USD balance over verified stablecoins, peer-send planner, EIP-3009 gasless, signed pay requests (docs/DOLLARS.md)
   signing/
     utxo.rs       BTC/LTC P2WPKH, BTC P2TR key path, DOGE legacy, BCH FORKID; fee-rate guards
     taproot.rs    BIP-341 TapTweak + BIP-340 Schnorr
@@ -322,7 +323,7 @@ future "make swaps more profitable" change fails CI rather than shipping.
 
 ### 6.2 Test coverage today
 
-89 tests (55 core unit, 28 vector/fixture, 6 FFI end-to-end), all passing; `cargo clippy` and
+97 tests (58 core unit, 32 vector/fixture, 7 FFI end-to-end), all passing; `cargo clippy` and
 `cargo fmt` clean. The WASM bundle is additionally run in Node against the same fixtures, because
 native tests do not catch 32-bit `usize` bugs.
 

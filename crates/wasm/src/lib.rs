@@ -162,6 +162,23 @@ impl WasmWallet {
         self.0.account_address(id, change, index).map_err(err)
     }
 
+    #[wasm_bindgen(js_name = signUsdAuthorization)]
+    pub fn sign_usd_authorization(
+        &self,
+        request_json: &str,
+        now: f64,
+        account: u32,
+        index: u32,
+    ) -> Result<String, JsError> {
+        let auth = self.0.sign_usd_authorization_json(&json(request_json)?, seconds(now)?, account, index);
+        Ok(auth.map_err(err)?.to_string())
+    }
+
+    #[wasm_bindgen(js_name = createPayRequest)]
+    pub fn create_pay_request(&self, spec_json: &str, account: u32, index: u32) -> Result<String, JsError> {
+        self.0.create_pay_request(&json(spec_json)?, account, index).map_err(err)
+    }
+
     #[wasm_bindgen(js_name = signWithAccount)]
     pub fn sign_with_account(&self, id: u32, tx_json: &str) -> Result<SignedTransaction, JsError> {
         signed(self.0.sign_with_account(id, &json(tx_json)?).map_err(err)?)
@@ -185,12 +202,52 @@ pub fn validate_address(chain: &str, address: &str) -> Result<String, JsError> {
     Ok(serde_json::json!({ "normalized": v.normalized, "kind": v.kind, "tag": v.tag }).to_string())
 }
 
+fn seconds(now: f64) -> Result<u64, JsError> {
+    match (0.0..=9_007_199_254_740_991.0).contains(&now) && now.fract() == 0.0 {
+        true => Ok(now as u64),
+        false => Err(err("now must be a non-negative integer of seconds")),
+    }
+}
+
+#[wasm_bindgen(js_name = dollarTokens)]
+pub fn dollar_tokens() -> String {
+    cicada_core::dollars::api::registry_json().to_string()
+}
+
+#[wasm_bindgen(js_name = parseUsd)]
+pub fn parse_usd(amount: &str) -> Result<String, JsError> {
+    Ok(cicada_core::dollars::api::parse_usd(amount).map_err(err)?.to_string())
+}
+
+#[wasm_bindgen(js_name = dollarBalance)]
+pub fn dollar_balance(holdings_json: &str) -> Result<String, JsError> {
+    Ok(cicada_core::dollars::api::balance_json(&json(holdings_json)?).map_err(err)?.to_string())
+}
+
+#[wasm_bindgen(js_name = planSend)]
+pub fn plan_send(
+    holdings_json: &str,
+    rails_json: &str,
+    amount: &str,
+    gas_networks_json: &str,
+) -> Result<String, JsError> {
+    let plan = cicada_core::dollars::api::plan_send_json(
+        &json(holdings_json)?,
+        &json(rails_json)?,
+        amount,
+        &json(gas_networks_json)?,
+    );
+    Ok(plan.map_err(err)?.to_string())
+}
+
+#[wasm_bindgen(js_name = readPayRequest)]
+pub fn read_pay_request(uri: &str, now: f64) -> Result<String, JsError> {
+    Ok(cicada_core::dollars::api::read_pay_request(uri, seconds(now)?).map_err(err)?.to_string())
+}
+
 #[wasm_bindgen(js_name = reviewTypedData)]
 pub fn review_typed_data(typed_json: &str, expected_chain_id: Option<u32>, now: f64) -> Result<String, JsError> {
-    if !(0.0..=9_007_199_254_740_991.0).contains(&now) || now.fract() != 0.0 {
-        return Err(err("now must be a non-negative integer of seconds"));
-    }
-    let review = cicada_core::review::typed_data(&json(typed_json)?, expected_chain_id.map(u64::from), now as u64);
+    let review = cicada_core::review::typed_data(&json(typed_json)?, expected_chain_id.map(u64::from), seconds(now)?);
     Ok(review.map_err(err)?.to_json().to_string())
 }
 

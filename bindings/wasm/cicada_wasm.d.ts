@@ -36,6 +36,7 @@ export class WasmWallet {
     accountsJson(): string;
     addWatchOnly(chain: string, address_or_xpub: string, label: string): string;
     address(chain: string, account: number, index: number): string;
+    createPayRequest(spec_json: string, account: number, index: number): string;
     evmReplacement(tx_json: string, cancel: boolean, fees_json: string | null | undefined, account: number, index: number): string;
     static generate(words: number): WasmWallet;
     importPrivateKey(chain: string, key: string, label: string): string;
@@ -49,9 +50,20 @@ export class WasmWallet {
     signPsbt(psbt: Uint8Array | number[]): SignedPsbt;
     signTransaction(chain: string, tx_json: string, account: number, index: number): SignedTransaction;
     signTypedData(typed_json: string, account: number, index: number): Uint8Array;
+    signUsdAuthorization(request_json: string, now: number, account: number, index: number): string;
     signWithAccount(id: number, tx_json: string): SignedTransaction;
     taprootAddress(account: number, change: boolean, index: number): string;
 }
+
+export function dollarBalance(holdings_json: string): string;
+
+export function dollarTokens(): string;
+
+export function parseUsd(amount: string): string;
+
+export function planSend(holdings_json: string, rails_json: string, amount: string, gas_networks_json: string): string;
+
+export function readPayRequest(uri: string, now: number): string;
 
 export function reviewPersonalMessage(message: Uint8Array | number[]): string;
 
@@ -88,6 +100,11 @@ export interface InitOutput {
     readonly __wbg_signedpsbt_free: (a: number, b: number) => void;
     readonly __wbg_signedtransaction_free: (a: number, b: number) => void;
     readonly __wbg_wasmwallet_free: (a: number, b: number) => void;
+    readonly dollarBalance: (a: number, b: number) => [number, number, number, number];
+    readonly dollarTokens: () => [number, number];
+    readonly parseUsd: (a: number, b: number) => [number, number, number, number];
+    readonly planSend: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
+    readonly readPayRequest: (a: number, b: number, c: number) => [number, number, number, number];
     readonly reviewPersonalMessage: (a: number, b: number) => [number, number];
     readonly reviewTypedData: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly supportedChains: () => [number, number];
@@ -97,6 +114,7 @@ export interface InitOutput {
     readonly wasmwallet_accountsJson: (a: number) => [number, number, number, number];
     readonly wasmwallet_addWatchOnly: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly wasmwallet_address: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly wasmwallet_createPayRequest: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly wasmwallet_evmReplacement: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly wasmwallet_generate: (a: number) => [number, number, number];
     readonly wasmwallet_importPrivateKey: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
@@ -110,14 +128,15 @@ export interface InitOutput {
     readonly wasmwallet_signPsbt: (a: number, b: number, c: number) => [number, number, number];
     readonly wasmwallet_signTransaction: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
     readonly wasmwallet_signTypedData: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly wasmwallet_signUsdAuthorization: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly wasmwallet_signWithAccount: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly wasmwallet_taprootAddress: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly __wbindgen_exn_store: (a: number) => void;
     readonly __externref_table_alloc: () => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;
-    readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+    readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __externref_table_dealloc: (a: number) => void;
     readonly __externref_drop_slice: (a: number, b: number) => void;
     readonly __wbindgen_start: () => void;

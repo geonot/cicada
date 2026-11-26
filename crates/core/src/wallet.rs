@@ -170,6 +170,11 @@ impl Wallet {
         dollars::gasless::authorize(&self.evm_key(account, index)?, &self.evm_address(account, index)?, req)
     }
 
+    pub fn sign_usd_authorization_json(&self, req: &Value, now: u64, account: u32, index: u32) -> Result<Value> {
+        let (r, _) = dollars::api::usd_request(req, now)?;
+        Ok(self.sign_usd_authorization(&r, account, index)?.to_json())
+    }
+
     pub fn create_pay_request(&self, spec: &Value, account: u32, index: u32) -> Result<String> {
         dollars::request::PayRequest::create(&self.evm_key(account, index)?, spec)
     }

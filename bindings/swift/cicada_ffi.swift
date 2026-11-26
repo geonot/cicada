@@ -595,6 +595,8 @@ public protocol WalletSessionProtocol: AnyObject, Sendable {
     
     func address(chain: String, account: UInt32, index: UInt32) throws  -> String
     
+    func createPayRequest(specJson: String, account: UInt32, index: UInt32) throws  -> String
+    
     func evmReplacement(txJson: String, cancel: Bool, feesJson: String?, account: UInt32, index: UInt32) throws  -> String
     
     func exportMnemonic()  -> String
@@ -614,6 +616,8 @@ public protocol WalletSessionProtocol: AnyObject, Sendable {
     func signTransaction(chain: String, txJson: String, account: UInt32, index: UInt32) throws  -> SignedTransaction
     
     func signTypedData(typedJson: String, account: UInt32, index: UInt32) throws  -> Data
+    
+    func signUsdAuthorization(requestJson: String, now: UInt64, account: UInt32, index: UInt32) throws  -> String
     
     func signWithAccount(id: UInt32, txJson: String) throws  -> SignedTransaction
     
@@ -747,6 +751,18 @@ open func address(chain: String, account: UInt32, index: UInt32)throws  -> Strin
 })
 }
     
+open func createPayRequest(specJson: String, account: UInt32, index: UInt32)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_method_walletsession_create_pay_request(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(specJson),
+        FfiConverterUInt32.lower(account),
+        FfiConverterUInt32.lower(index),uniffiCallStatus
+    )
+})
+}
+    
 open func evmReplacement(txJson: String, cancel: Bool, feesJson: String?, account: UInt32, index: UInt32)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
         uniffiCallStatus in
@@ -854,6 +870,19 @@ open func signTypedData(typedJson: String, account: UInt32, index: UInt32)throws
     uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(typedJson),
+        FfiConverterUInt32.lower(account),
+        FfiConverterUInt32.lower(index),uniffiCallStatus
+    )
+})
+}
+    
+open func signUsdAuthorization(requestJson: String, now: UInt64, account: UInt32, index: UInt32)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_method_walletsession_sign_usd_authorization(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(requestJson),
+        FfiConverterUInt64.lower(now),
         FfiConverterUInt32.lower(account),
         FfiConverterUInt32.lower(index),uniffiCallStatus
     )
@@ -1616,6 +1645,49 @@ fileprivate struct FfiConverterSequenceTypePsbtOutput: FfiConverterRustBuffer {
         return seq
     }
 }
+public func dollarBalance(holdingsJson: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_dollar_balance(
+        FfiConverterString.lower(holdingsJson),uniffiCallStatus
+    )
+})
+}
+public func dollarTokens() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_dollar_tokens(uniffiCallStatus
+    )
+})
+}
+public func parseUsd(amount: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_parse_usd(
+        FfiConverterString.lower(amount),uniffiCallStatus
+    )
+})
+}
+public func planSend(holdingsJson: String, railsJson: String, amount: String, gasNetworksJson: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_plan_send(
+        FfiConverterString.lower(holdingsJson),
+        FfiConverterString.lower(railsJson),
+        FfiConverterString.lower(amount),
+        FfiConverterString.lower(gasNetworksJson),uniffiCallStatus
+    )
+})
+}
+public func readPayRequest(uri: String, now: UInt64)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_read_pay_request(
+        FfiConverterString.lower(uri),
+        FfiConverterUInt64.lower(now),uniffiCallStatus
+    )
+})
+}
 public func reviewPersonalMessage(message: Data) -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
         uniffiCallStatus in
@@ -1666,6 +1738,21 @@ private let initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
+    if (uniffi_cicada_ffi_checksum_func_dollar_balance() != 63137) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_func_dollar_tokens() != 1157) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_func_parse_usd() != 7952) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_func_plan_send() != 20534) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_func_read_pay_request() != 49743) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_cicada_ffi_checksum_func_review_personal_message() != 12087) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -1688,6 +1775,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_cicada_ffi_checksum_method_walletsession_address() != 19630) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_method_walletsession_create_pay_request() != 51549) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_cicada_ffi_checksum_method_walletsession_evm_replacement() != 20587) {
@@ -1718,6 +1808,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data() != 13198) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_method_walletsession_sign_usd_authorization() != 49212) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_cicada_ffi_checksum_method_walletsession_sign_with_account() != 59559) {

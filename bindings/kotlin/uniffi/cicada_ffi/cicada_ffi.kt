@@ -675,6 +675,16 @@ internal object IntegrityCheckingUniffiLib {
     }
 
     internal fun ensureInitialized() = Unit
+    external fun uniffi_cicada_ffi_checksum_func_dollar_balance(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_func_dollar_tokens(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_func_parse_usd(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_func_plan_send(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_func_read_pay_request(
+    ): Int
     external fun uniffi_cicada_ffi_checksum_func_review_personal_message(
     ): Int
     external fun uniffi_cicada_ffi_checksum_func_review_typed_data(
@@ -690,6 +700,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_cicada_ffi_checksum_method_walletsession_add_watch_only(
     ): Int
     external fun uniffi_cicada_ffi_checksum_method_walletsession_address(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_method_walletsession_create_pay_request(
     ): Int
     external fun uniffi_cicada_ffi_checksum_method_walletsession_evm_replacement(
     ): Int
@@ -710,6 +722,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction(
     ): Int
     external fun uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_method_walletsession_sign_usd_authorization(
     ): Int
     external fun uniffi_cicada_ffi_checksum_method_walletsession_sign_with_account(
     ): Int
@@ -759,6 +773,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_address(`ptr`: Long,`chain`: RustBuffer.ByValue,`account`: Int,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_method_walletsession_create_pay_request(`ptr`: Long,`specJson`: RustBuffer.ByValue,`account`: Int,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_evm_replacement(`ptr`: Long,`txJson`: RustBuffer.ByValue,`cancel`: Byte,`feesJson`: RustBuffer.ByValue,`account`: Int,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_export_mnemonic(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -779,9 +795,21 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data(`ptr`: Long,`typedJson`: RustBuffer.ByValue,`account`: Int,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_method_walletsession_sign_usd_authorization(`ptr`: Long,`requestJson`: RustBuffer.ByValue,`now`: Long,`account`: Int,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_sign_with_account(`ptr`: Long,`id`: Int,`txJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_taproot_address(`ptr`: Long,`account`: Int,`change`: Byte,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_dollar_balance(`holdingsJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_dollar_tokens(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_parse_usd(`amount`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_plan_send(`holdingsJson`: RustBuffer.ByValue,`railsJson`: RustBuffer.ByValue,`amount`: RustBuffer.ByValue,`gasNetworksJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_read_pay_request(`uri`: RustBuffer.ByValue,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_func_review_personal_message(`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -910,6 +938,21 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if ((lib.uniffi_cicada_ffi_checksum_func_dollar_balance() and 0xFFFF) != 63137) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_func_dollar_tokens() and 0xFFFF) != 1157) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_func_parse_usd() and 0xFFFF) != 7952) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_func_plan_send() and 0xFFFF) != 20534) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_func_read_pay_request() and 0xFFFF) != 49743) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_cicada_ffi_checksum_func_review_personal_message() and 0xFFFF) != 12087) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -932,6 +975,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_address() and 0xFFFF) != 19630) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_create_pay_request() and 0xFFFF) != 51549) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_evm_replacement() and 0xFFFF) != 20587) {
@@ -962,6 +1008,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data() and 0xFFFF) != 13198) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_usd_authorization() and 0xFFFF) != 49212) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_with_account() and 0xFFFF) != 59559) {
@@ -1387,6 +1436,8 @@ public interface WalletSessionInterface {
     
     fun `address`(`chain`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.String
     
+    fun `createPayRequest`(`specJson`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.String
+    
     fun `evmReplacement`(`txJson`: kotlin.String, `cancel`: kotlin.Boolean, `feesJson`: kotlin.String?, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.String
     
     fun `exportMnemonic`(): kotlin.String
@@ -1406,6 +1457,8 @@ public interface WalletSessionInterface {
     fun `signTransaction`(`chain`: kotlin.String, `txJson`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): SignedTransaction
     
     fun `signTypedData`(`typedJson`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.ByteArray
+    
+    fun `signUsdAuthorization`(`requestJson`: kotlin.String, `now`: kotlin.ULong, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.String
     
     fun `signWithAccount`(`id`: kotlin.UInt, `txJson`: kotlin.String): SignedTransaction
     
@@ -1581,6 +1634,23 @@ open class WalletSession: Disposable, AutoCloseable, WalletSessionInterface
     
 
     
+    @Throws(FfiException::class)override fun `createPayRequest`(`specJson`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_create_pay_request(
+        it,
+        
+        FfiConverterString.lower(`specJson`),
+        FfiConverterUInt.lower(`account`),
+        FfiConverterUInt.lower(`index`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(FfiException::class)override fun `evmReplacement`(`txJson`: kotlin.String, `cancel`: kotlin.Boolean, `feesJson`: kotlin.String?, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.String {
             return FfiConverterString.lift(
     callWithHandle {
@@ -1734,6 +1804,24 @@ open class WalletSession: Disposable, AutoCloseable, WalletSessionInterface
         it,
         
         FfiConverterString.lower(`typedJson`),
+        FfiConverterUInt.lower(`account`),
+        FfiConverterUInt.lower(`index`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FfiException::class)override fun `signUsdAuthorization`(`requestJson`: kotlin.String, `now`: kotlin.ULong, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_usd_authorization(
+        it,
+        
+        FfiConverterString.lower(`requestJson`),
+        FfiConverterULong.lower(`now`),
         FfiConverterUInt.lower(`account`),
         FfiConverterUInt.lower(`index`),_status)
 }
@@ -2513,7 +2601,69 @@ public object FfiConverterSequenceTypePsbtOutput: FfiConverterRustBuffer<List<Ps
             FfiConverterTypePsbtOutput.write(it, buf)
         }
     }
-} fun `reviewPersonalMessage`(`message`: kotlin.ByteArray): kotlin.String {
+}
+    @Throws(FfiException::class) fun `dollarBalance`(`holdingsJson`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_dollar_balance(
+    
+        
+        FfiConverterString.lower(`holdingsJson`),_status)
+}
+    )
+    }
+    
+ fun `dollarTokens`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_dollar_tokens(
+    
+        _status)
+}
+    )
+    }
+    
+
+    @Throws(FfiException::class) fun `parseUsd`(`amount`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_parse_usd(
+    
+        
+        FfiConverterString.lower(`amount`),_status)
+}
+    )
+    }
+    
+
+    @Throws(FfiException::class) fun `planSend`(`holdingsJson`: kotlin.String, `railsJson`: kotlin.String, `amount`: kotlin.String, `gasNetworksJson`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_plan_send(
+    
+        
+        FfiConverterString.lower(`holdingsJson`),
+        FfiConverterString.lower(`railsJson`),
+        FfiConverterString.lower(`amount`),
+        FfiConverterString.lower(`gasNetworksJson`),_status)
+}
+    )
+    }
+    
+
+    @Throws(FfiException::class) fun `readPayRequest`(`uri`: kotlin.String, `now`: kotlin.ULong): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_read_pay_request(
+    
+        
+        FfiConverterString.lower(`uri`),
+        FfiConverterULong.lower(`now`),_status)
+}
+    )
+    }
+    
+ fun `reviewPersonalMessage`(`message`: kotlin.ByteArray): kotlin.String {
             return FfiConverterString.lift(
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_cicada_ffi_fn_func_review_personal_message(

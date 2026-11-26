@@ -141,6 +141,42 @@ pub fn review_personal_message(message: Vec<u8>) -> String {
 }
 
 #[uniffi::export]
+pub fn dollar_tokens() -> String {
+    cicada_core::dollars::api::registry_json().to_string()
+}
+
+#[uniffi::export]
+pub fn parse_usd(amount: String) -> Result<String, FfiError> {
+    Ok(cicada_core::dollars::api::parse_usd(&amount)?.to_string())
+}
+
+#[uniffi::export]
+pub fn dollar_balance(holdings_json: String) -> Result<String, FfiError> {
+    Ok(cicada_core::dollars::api::balance_json(&json(&holdings_json)?)?.to_string())
+}
+
+#[uniffi::export]
+pub fn plan_send(
+    holdings_json: String,
+    rails_json: String,
+    amount: String,
+    gas_networks_json: String,
+) -> Result<String, FfiError> {
+    let plan = cicada_core::dollars::api::plan_send_json(
+        &json(&holdings_json)?,
+        &json(&rails_json)?,
+        &amount,
+        &json(&gas_networks_json)?,
+    )?;
+    Ok(plan.to_string())
+}
+
+#[uniffi::export]
+pub fn read_pay_request(uri: String, now: u64) -> Result<String, FfiError> {
+    Ok(cicada_core::dollars::api::read_pay_request(&uri, now)?.to_string())
+}
+
+#[uniffi::export]
 impl WalletSession {
     #[uniffi::constructor]
     pub fn generate(words: u32) -> Result<Arc<Self>, FfiError> {
@@ -243,6 +279,20 @@ impl WalletSession {
 
     pub fn account_address(&self, id: u32, change: bool, index: u32) -> Result<String, FfiError> {
         Ok(self.read().account_address(id, change, index)?)
+    }
+
+    pub fn sign_usd_authorization(
+        &self,
+        request_json: String,
+        now: u64,
+        account: u32,
+        index: u32,
+    ) -> Result<String, FfiError> {
+        Ok(self.read().sign_usd_authorization_json(&json(&request_json)?, now, account, index)?.to_string())
+    }
+
+    pub fn create_pay_request(&self, spec_json: String, account: u32, index: u32) -> Result<String, FfiError> {
+        Ok(self.read().create_pay_request(&json(&spec_json)?, account, index)?)
     }
 
     pub fn sign_with_account(&self, id: u32, tx_json: String) -> Result<SignedTransaction, FfiError> {

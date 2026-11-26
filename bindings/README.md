@@ -24,6 +24,10 @@ All three wrap the same `cicada_core::Wallet`, so they share one surface:
 | speed-up / cancel | `evm_replacement(tx_json, cancel, fees_json?, account, index) -> tx_json` | `evmReplacement` |
 | imported / watch-only | `import_private_key(chain, key, label)`, `add_watch_only(chain, address_or_xpub, label)`, `accounts()`, `remove_account(id)`, `account_address(id, change, index)`, `sign_with_account(id, tx_json)` | camelCase; accounts as JSON |
 
+| dollars | free `dollar_tokens()`, `parse_usd(s)`, `dollar_balance(holdings_json)`, `plan_send(holdings, rails, amount, gas_networks)`, `read_pay_request(uri, now)`; session `sign_usd_authorization(req_json, now, account, index)`, `create_pay_request(spec_json, account, index)` | `dollarTokens`, `parseUsd`, `dollarBalance`, `planSend`, `readPayRequest`, `signUsdAuthorization`, `createPayRequest` |
+
+The dollar model is described in `docs/DOLLARS.md`.
+
 Imported and watch-only accounts live inside the sealed vault, so call `seal` after changing them.
 `WalletSession` is internally locked; `WasmWallet` methods that add or remove accounts take `&mut self`.
 Review flags are the contract with the UI: `unlimited-approval`, `approval-for-all`, `blind-signing`,

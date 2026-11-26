@@ -524,6 +524,16 @@ def _uniffi_check_contract_api_version(lib):
         raise InternalError("UniFFI contract version mismatch: try cleaning and rebuilding your project")
 
 def _uniffi_check_api_checksums(lib):
+    if lib.uniffi_cicada_ffi_checksum_func_dollar_balance() != 63137:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_dollar_tokens() != 1157:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_parse_usd() != 7952:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_plan_send() != 20534:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_read_pay_request() != 49743:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_review_personal_message() != 12087:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_review_typed_data() != 13867:
@@ -539,6 +549,8 @@ def _uniffi_check_api_checksums(lib):
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_add_watch_only() != 65521:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_address() != 19630:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_create_pay_request() != 51549:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_evm_replacement() != 20587:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
@@ -559,6 +571,8 @@ def _uniffi_check_api_checksums(lib):
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction() != 35546:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data() != 13198:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_usd_authorization() != 49212:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_with_account() != 59559:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
@@ -599,6 +613,21 @@ _UniffiLib.ffi_cicada_ffi_rustbuffer_reserve.restype = _UniffiRustBuffer
 _UniffiLib.ffi_cicada_ffi_uniffi_contract_version.argtypes = (
 )
 _UniffiLib.ffi_cicada_ffi_uniffi_contract_version.restype = ctypes.c_uint32
+_UniffiLib.uniffi_cicada_ffi_checksum_func_dollar_balance.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_dollar_balance.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_dollar_tokens.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_dollar_tokens.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_parse_usd.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_parse_usd.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_plan_send.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_plan_send.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_read_pay_request.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_read_pay_request.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_func_review_personal_message.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_func_review_personal_message.restype = ctypes.c_uint16
@@ -623,6 +652,9 @@ _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_add_watch_only.restyp
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_address.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_address.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_create_pay_request.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_create_pay_request.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_evm_replacement.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_evm_replacement.restype = ctypes.c_uint16
@@ -653,6 +685,9 @@ _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction.rest
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_usd_authorization.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_usd_authorization.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_with_account.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_with_account.restype = ctypes.c_uint16
@@ -668,6 +703,34 @@ _UniffiLib.uniffi_cicada_ffi_checksum_constructor_walletsession_open.restype = c
 _UniffiLib.uniffi_cicada_ffi_checksum_constructor_walletsession_restore.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_constructor_walletsession_restore.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_fn_func_dollar_balance.argtypes = (
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_dollar_balance.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_func_dollar_tokens.argtypes = (
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_dollar_tokens.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_func_parse_usd.argtypes = (
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_parse_usd.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_func_plan_send.argtypes = (
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_plan_send.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_func_read_pay_request.argtypes = (
+    _UniffiRustBuffer,
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_read_pay_request.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_func_review_personal_message.argtypes = (
     _UniffiRustBuffer,
     ctypes.POINTER(_UniffiRustCallStatus),
@@ -719,6 +782,14 @@ _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_address.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_address.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_create_pay_request.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_uint32,
+    ctypes.c_uint32,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_create_pay_request.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_evm_replacement.argtypes = (
     ctypes.c_uint64,
     _UniffiRustBuffer,
@@ -793,6 +864,15 @@ _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data.argtypes = 
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_usd_authorization.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_uint64,
+    ctypes.c_uint32,
+    ctypes.c_uint32,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_usd_authorization.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_with_account.argtypes = (
     ctypes.c_uint64,
     ctypes.c_uint32,
@@ -1531,6 +1611,8 @@ class WalletSessionProtocol(typing.Protocol):
         raise NotImplementedError
     def address(self, chain: str,account: int,index: int) -> str:
         raise NotImplementedError
+    def create_pay_request(self, spec_json: str,account: int,index: int) -> str:
+        raise NotImplementedError
     def evm_replacement(self, tx_json: str,cancel: bool,fees_json: typing.Optional[str],account: int,index: int) -> str:
         raise NotImplementedError
     def export_mnemonic(self, ) -> str:
@@ -1550,6 +1632,8 @@ class WalletSessionProtocol(typing.Protocol):
     def sign_transaction(self, chain: str,tx_json: str,account: int,index: int) -> SignedTransaction:
         raise NotImplementedError
     def sign_typed_data(self, typed_json: str,account: int,index: int) -> bytes:
+        raise NotImplementedError
+    def sign_usd_authorization(self, request_json: str,now: int,account: int,index: int) -> str:
         raise NotImplementedError
     def sign_with_account(self, id: int,tx_json: str) -> SignedTransaction:
         raise NotImplementedError
@@ -1703,6 +1787,27 @@ class WalletSession(WalletSessionProtocol):
         _uniffi_ffi_result = _uniffi_rust_call_with_error(
             _uniffi_error_converter,
             _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_address,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def create_pay_request(self, spec_json: str,account: int,index: int) -> str:
+        
+        _UniffiFfiConverterString.check_lower(spec_json)
+
+        _UniffiFfiConverterUInt32.check_lower(account)
+
+        _UniffiFfiConverterUInt32.check_lower(index)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterString.lower(spec_json),
+            _UniffiFfiConverterUInt32.lower(account),
+            _UniffiFfiConverterUInt32.lower(index),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterString.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_create_pay_request,
             *_uniffi_lowered_args,
         )
         return _uniffi_lift_return(_uniffi_ffi_result)
@@ -1898,6 +2003,30 @@ class WalletSession(WalletSessionProtocol):
             *_uniffi_lowered_args,
         )
         return _uniffi_lift_return(_uniffi_ffi_result)
+    def sign_usd_authorization(self, request_json: str,now: int,account: int,index: int) -> str:
+        
+        _UniffiFfiConverterString.check_lower(request_json)
+
+        _UniffiFfiConverterUInt64.check_lower(now)
+
+        _UniffiFfiConverterUInt32.check_lower(account)
+
+        _UniffiFfiConverterUInt32.check_lower(index)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterString.lower(request_json),
+            _UniffiFfiConverterUInt64.lower(now),
+            _UniffiFfiConverterUInt32.lower(account),
+            _UniffiFfiConverterUInt32.lower(index),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterString.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_usd_authorization,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
     def sign_with_account(self, id: int,tx_json: str) -> SignedTransaction:
         
         _UniffiFfiConverterUInt32.check_lower(id)
@@ -1989,6 +2118,85 @@ class _UniffiFfiConverterSequenceTypeChainInfo(_UniffiConverterRustBuffer):
         return [
             _UniffiFfiConverterTypeChainInfo.read(buf) for i in range(count)
         ]
+def dollar_balance(holdings_json: str) -> str:
+    
+    _UniffiFfiConverterString.check_lower(holdings_json)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterString.lower(holdings_json),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterString.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_dollar_balance,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
+def dollar_tokens() -> str:
+    _uniffi_lowered_args = (
+    )
+    _uniffi_lift_return = _UniffiFfiConverterString.lift
+    _uniffi_error_converter = None
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_dollar_tokens,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
+def parse_usd(amount: str) -> str:
+    
+    _UniffiFfiConverterString.check_lower(amount)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterString.lower(amount),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterString.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_parse_usd,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
+def plan_send(holdings_json: str,rails_json: str,amount: str,gas_networks_json: str) -> str:
+    
+    _UniffiFfiConverterString.check_lower(holdings_json)
+
+    _UniffiFfiConverterString.check_lower(rails_json)
+
+    _UniffiFfiConverterString.check_lower(amount)
+
+    _UniffiFfiConverterString.check_lower(gas_networks_json)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterString.lower(holdings_json),
+        _UniffiFfiConverterString.lower(rails_json),
+        _UniffiFfiConverterString.lower(amount),
+        _UniffiFfiConverterString.lower(gas_networks_json),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterString.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_plan_send,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
+def read_pay_request(uri: str,now: int) -> str:
+    
+    _UniffiFfiConverterString.check_lower(uri)
+
+    _UniffiFfiConverterUInt64.check_lower(now)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterString.lower(uri),
+        _UniffiFfiConverterUInt64.lower(now),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterString.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_read_pay_request,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
 def review_personal_message(message: bytes) -> str:
     
     _UniffiFfiConverterBytes.check_lower(message)
@@ -2061,6 +2269,11 @@ __all__ = [
     "SignedTransaction",
     "SignedPsbt",
     "ValidatedAddress",
+    "dollar_balance",
+    "dollar_tokens",
+    "parse_usd",
+    "plan_send",
+    "read_pay_request",
     "review_personal_message",
     "review_typed_data",
     "supported_chains",
