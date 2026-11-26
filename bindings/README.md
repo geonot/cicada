@@ -26,6 +26,12 @@ All three wrap the same `cicada_core::Wallet`, so they share one surface:
 
 | dollars | free `dollar_tokens()`, `parse_usd(s)`, `dollar_balance(holdings_json)`, `plan_send(holdings, rails, amount, gas_networks)`, `read_pay_request(uri, now)`; session `sign_usd_authorization(req_json, now, account, index)`, `create_pay_request(spec_json, account, index)` | `dollarTokens`, `parseUsd`, `dollarBalance`, `planSend`, `readPayRequest`, `signUsdAuthorization`, `createPayRequest` |
 
+| chain access (sans-IO) | free `holdings_queries(addresses_json)`, `holdings_from_responses(responses_json)`, `prepare_queries(plan_json, addresses_json)`, `prepare_send(plan_json, addresses_json, responses_json, now)`, `broadcast_query(network, raw)`, `broadcast_result(network, response_json) -> txid` | `holdingsQueries`, `holdingsFromResponses`, `prepareQueries`, `prepareSend`, `broadcastQuery`, `broadcastResult` |
+| contract | `api_version()`, `core_version()`, `error_codes()`; errors carry `code` | `apiVersion()`, `version()`, `errorCodes()`; thrown `CicadaError` with `.code` |
+
+The full client contract, including the send flow and every error code, is `docs/CLIENT_API.md`.
+JS apps should use `packages/wasm` (`@cicada/wallet`), which parses JSON and types everything.
+
 | balance proof | free `prove_dollar_balance(token, holder, header_json, proof_json, trusted_block_hash?)` -> JSON `{units, usd, blacklisted, implementation, block, blockHash, headerTrusted}` | `proveDollarBalance` |
 
 The dollar model is described in `docs/DOLLARS.md`. The proof model is in `docs/NETWORK.md`.
@@ -57,15 +63,10 @@ passphrase alongside the phrase, so a passphrase wallet reopens to the same addr
 ## Regenerate
 
 ```sh
-cargo build -p cicada-ffi --release
-cargo build -p cicada-ffi --features cli --bin uniffi-bindgen
-for l in python kotlin swift ruby; do
-  ./target/debug/uniffi-bindgen generate --library target/release/libcicada_ffi.so --language $l --out-dir bindings/$l
-done
-
-cargo build -p cicada-wasm --target wasm32-unknown-unknown --release
-~/.cargo/bin/wasm-bindgen --target web --out-dir bindings/wasm target/wasm32-unknown-unknown/release/cicada_wasm.wasm
+sh scripts/bindings.sh
 ```
+
+CI regenerates and fails on any diff, so commit the output with the Rust change.
 
 `profile.release` must not set `strip = true`: it removes the UniFFI metadata bindgen reads.
 Strip the packaged app instead.

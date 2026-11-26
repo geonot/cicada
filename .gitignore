@@ -16,6 +16,7 @@ bindings/**/*.a
 bindings/**/__pycache__/
 node_modules/
 packages/wasm/pkg/
+dist/
 fuzz/target/
 fuzz/artifacts/
 fuzz/corpus/
