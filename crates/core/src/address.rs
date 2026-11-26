@@ -308,7 +308,7 @@ fn regroup(data: &[u8], bits: u32) -> Vec<u8> {
     out
 }
 
-fn alphabet(data: &[u8], bits: u32, chars: &[u8]) -> String {
+pub(crate) fn alphabet(data: &[u8], bits: u32, chars: &[u8]) -> String {
     regroup(data, bits).into_iter().map(|v| chars[v as usize] as char).collect()
 }
 

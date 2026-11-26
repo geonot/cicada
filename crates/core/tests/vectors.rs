@@ -981,6 +981,143 @@ fn planned_legs_sign_on_their_chain() {
 }
 
 #[test]
+fn pay_requests_are_signed_and_interoperable() {
+    use cicada_core::dollars::request::PayRequest;
+    use cicada_core::dollars::Usd;
+    let w = Wallet::restore(ABANDON, "").unwrap();
+    let now = 1_767_225_600;
+    let spec = serde_json::json!({
+        "rails": [
+            { "network": "base", "address": "0x3535353535353535353535353535353535353535" },
+            { "network": "solana", "address": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB", "tokens": ["usdc"] }
+        ],
+        "amount": "12.50",
+        "name": "Ana & Co",
+        "memo": "Pizza 🍕 #42",
+        "id": "inv-42",
+        "expires": now + 3600
+    });
+    let uri = w.create_pay_request(&spec, 0, 0).unwrap();
+    assert!(uri.starts_with("cicada:pay?r="));
+    let req = PayRequest::parse(&uri, now).unwrap();
+    assert_eq!(cicada_core::address::eip55(&req.signer), "0x9858EfFD232B4033E47d90003D41EC34EcaEda94");
+    assert_eq!(req.amount, Some(Usd::parse("12.5").unwrap()));
+    assert_eq!(req.rails.len(), 2);
+    assert_eq!(
+        req.solana_pay("solana:usdc").unwrap(),
+        "solana:GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB?amount=12.5&spl-token=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&label=Ana+%26+Co&message=Pizza+%F0%9F%8D%95+%2342&memo=inv-42"
+    );
+    assert!(req.solana_pay("solana:usdt").is_err(), "recipient only accepts USDC on solana");
+    assert_eq!(
+        req.eip681("base:usdc").unwrap(),
+        "ethereum:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913@8453/transfer?address=0x3535353535353535353535353535353535353535&uint256=12500000"
+    );
+    assert!(req.eip681("ethereum:usdc").is_err(), "no ethereum rail");
+
+    let open = w
+        .create_pay_request(
+            &serde_json::json!({ "rails": [{ "network": "solana", "address": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB" }] }),
+            0,
+            0,
+        )
+        .unwrap();
+    let open = PayRequest::parse(&open, now).unwrap();
+    assert_eq!(
+        open.solana_pay("solana:usdc").unwrap(),
+        "solana:GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB?spl-token=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+    );
+    let tiny = w
+        .create_pay_request(
+            &serde_json::json!({ "rails": [{ "network": "solana", "address": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB" }], "amount": "0.000001" }),
+            0,
+            0,
+        )
+        .unwrap();
+    assert!(PayRequest::parse(&tiny, now).unwrap().solana_pay("solana:usdc").unwrap().contains("amount=0.000001&"));
+
+    assert!(PayRequest::parse(&uri, now + 3600).is_err(), "expired");
+    let (body, sig) = uri.split_once("&s=").unwrap();
+    let tampered_body = {
+        let raw = body.strip_prefix("cicada:pay?r=").unwrap();
+        let mut payload: Value = {
+            let decoded = base64url(raw);
+            serde_json::from_slice(&decoded).unwrap()
+        };
+        payload["rails"][0]["address"] = "0x29717BF51D8AFcA452459936d395668A576Bce66".into();
+        format!("cicada:pay?r={}&s={sig}", base64url_encode(payload.to_string().as_bytes()))
+    };
+    let err = PayRequest::parse(&tampered_body, now).unwrap_err().to_string();
+    assert!(err.contains("altered"), "{err}");
+    let mut flipped = uri.clone().into_bytes();
+    let last = flipped.len() - 3;
+    flipped[last] = if flipped[last] == b'A' { b'B' } else { b'A' };
+    assert!(PayRequest::parse(std::str::from_utf8(&flipped).unwrap(), now).is_err());
+    for bad in ["cicada:pay?r=", "https://x", "cicada:pay?r=e30&s=", &format!("{uri}x")] {
+        assert!(PayRequest::parse(bad, now).is_err(), "{bad}");
+    }
+    for (bad, why) in [
+        (serde_json::json!({ "rails": [] }), "no rails"),
+        (
+            serde_json::json!({ "rails": [{ "network": "base", "address": "0x3535353535353535353535353535353535353535" }], "amount": "0" }),
+            "zero",
+        ),
+        (
+            serde_json::json!({ "rails": [{ "network": "base", "address": "0x3535353535353535353535353535353535353535" }], "memo": "x".repeat(141) }),
+            "memo",
+        ),
+        (
+            serde_json::json!({ "rails": [{ "network": "base", "address": "0x3535353535353535353535353535353535353535" }], "id": "a b" }),
+            "id",
+        ),
+        (
+            serde_json::json!({ "rails": [{ "network": "base", "address": "0x3535353535353535353535353535353535353535" }], "name": "a\u{0}" }),
+            "control",
+        ),
+        (
+            serde_json::json!({ "rails": [{ "network": "base", "address": "0x3535353535353535353535353535353535353535" }], "extra": 1 }),
+            "field",
+        ),
+        (
+            serde_json::json!({ "rails": [{ "network": "base", "address": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB" }] }),
+            "rail",
+        ),
+    ] {
+        assert!(w.create_pay_request(&bad, 0, 0).is_err(), "accepted: {why}");
+    }
+}
+
+fn base64url(s: &str) -> Vec<u8> {
+    const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    let (mut acc, mut n, mut out) = (0u32, 0, vec![]);
+    for c in s.bytes() {
+        acc = acc << 6 | A.iter().position(|x| *x == c).unwrap() as u32;
+        n += 6;
+        if n >= 8 {
+            n -= 8;
+            out.push((acc >> n) as u8);
+        }
+    }
+    out
+}
+
+fn base64url_encode(b: &[u8]) -> String {
+    const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    let (mut acc, mut n, mut out) = (0u32, 0, String::new());
+    for x in b {
+        acc = acc << 8 | u32::from(*x);
+        n += 8;
+        while n >= 6 {
+            n -= 6;
+            out.push(A[(acc >> n & 63) as usize] as char);
+        }
+    }
+    if n > 0 {
+        out.push(A[(acc << (6 - n) & 63) as usize] as char);
+    }
+    out
+}
+
+#[test]
 fn bip86_taproot_addresses() {
     let w = Wallet::restore(ABANDON, "").unwrap();
     for (account, change, index, want) in [

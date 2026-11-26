@@ -170,6 +170,10 @@ impl Wallet {
         dollars::gasless::authorize(&self.evm_key(account, index)?, &self.evm_address(account, index)?, req)
     }
 
+    pub fn create_pay_request(&self, spec: &Value, account: u32, index: u32) -> Result<String> {
+        dollars::request::PayRequest::create(&self.evm_key(account, index)?, spec)
+    }
+
     pub fn personal_sign(&self, message: &[u8], account: u32, index: u32) -> Result<[u8; 65]> {
         Ok(sign_prehash(&self.evm_key(account, index)?, &evm::personal_message_hash(message)).rsv())
     }
