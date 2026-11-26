@@ -52,6 +52,27 @@ pub struct SignedTransaction {
     pub vsize: Option<u64>,
 }
 
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PsbtOutput {
+    pub address: Option<String>,
+    pub script: Vec<u8>,
+    pub value: u64,
+    pub change: bool,
+}
+
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SignedPsbt {
+    pub psbt: Vec<u8>,
+    pub signed_inputs: Vec<u32>,
+    pub fee: u64,
+    pub outputs: Vec<PsbtOutput>,
+    pub transaction: Option<SignedTransaction>,
+}
+
+fn signed(s: cicada_core::signing::Signed) -> SignedTransaction {
+    SignedTransaction { raw: s.raw, id: s.id, signature: s.signature, vsize: s.vsize }
+}
+
 fn chain(id: String) -> Result<Chain, FfiError> {
     Chain::from_id(&id).ok_or(FfiError::UnknownChain { id })
 }
@@ -97,8 +118,26 @@ impl WalletSession {
         account: u32,
         index: u32,
     ) -> Result<SignedTransaction, FfiError> {
-        let s = self.0.sign_transaction(self::chain(chain)?, &json(&tx_json)?, account, index)?;
-        Ok(SignedTransaction { raw: s.raw, id: s.id, signature: s.signature, vsize: s.vsize })
+        Ok(signed(self.0.sign_transaction(self::chain(chain)?, &json(&tx_json)?, account, index)?))
+    }
+
+    pub fn taproot_address(&self, account: u32, change: bool, index: u32) -> Result<String, FfiError> {
+        Ok(self.0.taproot_address(account, change, index)?)
+    }
+
+    pub fn sign_psbt(&self, psbt: Vec<u8>) -> Result<SignedPsbt, FfiError> {
+        let s = self.0.sign_psbt(&psbt)?;
+        Ok(SignedPsbt {
+            psbt: s.psbt,
+            signed_inputs: s.signed_inputs,
+            fee: s.fee,
+            outputs: s
+                .outputs
+                .into_iter()
+                .map(|o| PsbtOutput { address: o.address, script: o.script, value: o.value, change: o.change })
+                .collect(),
+            transaction: s.tx.map(signed),
+        })
     }
 
     pub fn personal_sign(&self, message: Vec<u8>, account: u32, index: u32) -> Result<Vec<u8>, FfiError> {

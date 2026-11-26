@@ -69,55 +69,82 @@ mode you cannot recover from.
 ### 3.1 Crate layout
 
 ```
-core/
-  src/
-    vault/      Argon2id KDF, sealed-box format, versioned envelope
-    keys/       BIP-39 seed, BIP-32/SLIP-0010 derivation, keyring
-    chains/     one module per family: evm, btc, sol, xrpl, tron, cosmos, ...
-    sign/       tx building + signing, per family
-    address/    encode/validate per chain
-    rpc/        thin per-chain clients (no business logic)
-  ffi/          UniFFI surface (UDL or proc-macro)
-  wasm/         wasm-bindgen surface for the extension
+crates/core/src/
+  lib.rs          Chain (13), curve, SLIP-44, BIP-44/84/86 paths
+  seed.rs         BIP-39 (variable-length seed, zeroizing)
+  derivation.rs   BIP-32 secp256k1, SLIP-0010 ed25519 (hardened only, strict paths)
+  address.rs      encode/decode per chain, incl. bech32m taproot and script -> address
+  hash.rs num.rs  digests, BIP-340 tagged hash; strict JSON number parsing
+  rlp.rs          RLP for EVM
+  vault.rs        Argon2id + XChaCha20-Poly1305, header authenticated as AAD
+  swap.rs         quote safety guards (no networking)
+  wallet.rs       Wallet: the only type the bindings wrap
+  signing/
+    utxo.rs       BTC/LTC P2WPKH, BTC P2TR key path, DOGE legacy, BCH FORKID; fee-rate guards
+    taproot.rs    BIP-341 TapTweak + BIP-340 Schnorr
+    psbt.rs       BIP-174 v0 parse/sign/finalize/extract
+    evm.rs eip712.rs   EIP-155/1559 tx, EIP-191, EIP-712
+    solana.rs     SOL transfer, SPL Token / Token-2022 TransferChecked + ATA create
+    ton.rs        wallet v4r2, BOC ser/de, TON transfer, TEP-74 jetton transfer
+    tron.rs xrp.rs stellar.rs near.rs aptos.rs sui.rs
+crates/ffi/       UniFFI proc-macro surface (WalletSession)
+crates/wasm/      wasm-bindgen surface (WasmWallet)
+fuzz/             cargo-fuzz targets: parsers, vault, requests
 ```
 
-### 3.2 Dependencies chosen, with reasons
+### 3.2 Dependencies actually used
 
-| Crate | Version | Why this one |
+| Crate | Version | Role |
 |---|---|---|
-| `k256` | 0.14.0 | Pure-Rust secp256k1 (RustCrypto). No C toolchain, so iOS/Android/WASM cross-builds are trivial. `libsecp256k1` bindings are faster but a build-system liability on mobile. |
-| `ed25519-dalek` | 3.0 | The de-facto Rust ed25519; covers Solana/Stellar/Sui/Aptos/NEAR/TON. |
-| `alloy` | 2.6.1 | EVM primitives, ABI, EIP-1559/712/4844 types. Tracks modern Ethereum better than `ethers-rs` (now maintenance-mode). |
-| `bitcoin` + `bdk_chain` | 0.32 / 0.23 | UTXO chain primitives and descriptor/coin-selection. Do not hand-roll PSBT. |
-| `zeroize` | 1.9.2 | Deterministic memory wipe. A GC'd runtime cannot promise this — a key reason the core is Rust, not TS. |
-| `secrecy` | 0.10.3 | Secret-typed wrappers so a secret cannot be logged by accident. |
-| `rusqlite` | 0.43 | Encrypted metadata store (tx cache, contacts). Bundled SQLite. |
-| `uniffi` | 0.32.2 | Generates Swift + Kotlin bindings from the Rust API, so mobile does not reimplement anything. |
-| `argon2` | 0.6 | Vault KDF at OWASP parameters (§4.1 below). |
+| `k256` | 0.13 (`ecdsa`, `schnorr`) | secp256k1 ECDSA (RFC 6979, low-s) and BIP-340. Pure Rust: no C toolchain for iOS/Android/WASM. |
+| `ed25519-dalek` | 2 | Solana, Stellar, Sui, Aptos, NEAR, TON. |
+| `bip32` / `bip39` | 0.5 / 2 | secp256k1 derivation; mnemonic wordlist and checksum. |
+| `argon2`, `chacha20poly1305` | 0.5 / 0.10 | vault KDF and AEAD. |
+| `bech32`, `bs58` | 0.11 / 0.5 | segwit v0/v1 and base58 encodings. |
+| `sha2`, `sha3`, `blake2`, `ripemd`, `hmac` | — | the digests each chain needs. |
+| `zeroize`, `serde_json`, `thiserror` | — | memory wipe, request JSON, errors. |
+| `uniffi` / `wasm-bindgen` | — | binding generation only (in `crates/ffi`, `crates/wasm`). |
+
+The original plan named `alloy`, `bitcoin`, and `bdk_chain`. The transaction encoders, including
+the PSBT handling, were written in-tree instead, keeping the dependency tree and the WASM bundle
+small. The trade-off is covered by three checks. Every encoder is compared byte-for-byte with the
+official SDK's output (`scripts/fixtures`, `npm run build` regenerates `crates/core/testdata`).
+Each one has rejection tests for malformed or unsafe requests, and every parser is fuzzed.
+Coin selection and fee estimation are still out of scope. The caller supplies the inputs and the
+fee, and the core validates them.
 
 ### 3.3 The crypto boundary
 
-Two FFI surfaces, one implementation:
-
-- **UniFFI** for Tauri (desktop and mobile). The Rust `tauri::command` handlers
-  call straight into `core` — no IPC hop, no serialization of secrets.
-- **wasm-bindgen** for the extension. The service worker instantiates the module
-  and calls the same functions.
-
-Both expose the same narrow API — roughly:
+Tauri links `cicada_core::Wallet` directly. UniFFI (`WalletSession`) serves native hosts and
+wasm-bindgen (`WasmWallet`) serves the extension. All three expose the same surface:
 
 ```
-create_vault(passphrase) -> Vault
-unlock_vault(vault_bytes, passphrase) -> Session
-derive_account(session, family, index) -> AccountHandle
-sign_transaction(session, account, chain, unsigned_tx) -> SignedTx
-sign_message(session, account, chain, message) -> Signature
+generate(words) | restore(phrase, passphrase) | open(vault, passphrase)  -> Wallet
+seal(passphrase)                                     -> vault bytes
+address(chain, account, index) | taproot_address(account, change, index)
+sign_transaction(chain, tx_json, account, index)     -> {raw, id, signature?, vsize?}
+sign_psbt(psbt_bytes)                                -> {psbt, signed_inputs, fee, outputs[{address, value, change}], tx?}
+personal_sign(message, ...) | sign_typed_data(json, ...) -> r||s||v
 ```
 
-Secrets never leave the core as plaintext. The shell passes an opaque
-`AccountHandle` and gets back an encoded signature. This is the property that
-makes the WASM path safe in a service worker that can be killed and restarted
-without warning.
+No private key crosses the boundary in either direction. Requests are JSON, and unknown fields,
+lossy or ambiguous numbers, and out-of-range values are rejected rather than coerced. Digests
+(EIP-712, sighashes) are always computed in Rust and never accepted from the caller.
+
+Guards enforced in the core, not the UI:
+
+- **UTXO** — inputs = outputs + fee exactly; dust limits; fee < amount sent; fee ≥ 1 sat/vB and
+  ≤ a per-chain cap computed from the real signed vsize; DOGE needs `prevTx` because legacy
+  sighashes do not commit to amounts.
+- **PSBT** — signs only inputs whose BIP-32/taproot derivation matches this wallet's fingerprint,
+  pubkey *and* the prevout script. Segwit v0 inputs need the full previous transaction (the
+  input-amount fee attack); witness and full UTXOs must agree and hash to the txid. Only
+  SIGHASH_ALL / DEFAULT. Change is reported per output so the UI can show what actually leaves.
+- **Account chains** — refuse sends to program/system ids and self-sends where meaningless.
+  Solana SPL tokens only use SPL Token or Token-2022, and TON jetton `forwardTonAmount` must be
+  less than the attached TON amount.
+- **Vault** — the header (including KDF params) is AEAD-authenticated. Params are bounded
+  (m ≤ 256 MiB, t ≤ 16, p ≤ 8) before Argon2 runs, so an imported blob cannot stall the device.
 
 ---
 
@@ -239,19 +266,16 @@ What exists today (verified on disk) vs. what is planned:
 ```
 cicada/
   Cargo.toml            workspace root
-  crates/core/          BUILT — the thing that must be right
-    src/lib.rs          Chain enum, curve mapping, SLIP-44 coin types
-    src/seed.rs         BIP-39 mnemonic + seed (variable-length, zeroizing)
-    src/derivation.rs   BIP-32 (secp256k1) + SLIP-0010 (ed25519)
-    src/address.rs      per-chain encoders (EVM, BTC, BCH, LTC, DOGE, TRX, XRP, SOL, XLM, SUI, APT, NEAR)
-    src/vault.rs        Argon2id + XChaCha20-Poly1305 vault
-    src/swap.rs         quote routing + safety guards
-    testdata/bip39.json 24 official vectors
-    tests/vectors.rs    cross-chain address vectors
+  crates/core/          BUILT — see §3.1
+    testdata/           SDK-generated fixtures: bip39, evm, eip712, utxo, account, psbt
+    tests/vectors.rs    spec vectors + fixture equality + rejection suites
+  crates/ffi/           BUILT — UniFFI surface + end-to-end tests
+  crates/wasm/          BUILT — wasm-bindgen surface
+  fuzz/                 BUILT — parsers, vault, requests targets
   data/                 BUILT — coins.json, chains.json, cg_platform_map.json (generated)
-  scripts/              BUILT — fetch_coins.py, build_registry.py, report.py
+  scripts/              BUILT — registry scripts; fixtures/ (Node, official SDKs)
   docs/                 BUILT — REQUIREMENTS.md, ARCHITECTURE.md, ASSET_INVENTORY.md
-  bindings/             PLANNED — generated UniFFI (Swift, Kotlin, TS) + wasm pkg
+  bindings/             BUILT — generated Swift, Kotlin, Python, Ruby, wasm (see bindings/README.md)
   ui/                   PLANNED — React + TS, adapters/ for platform differences
   apps/
     extension/          PLANNED — MV3 variants (chrome/edge/firefox/safari)
@@ -262,8 +286,7 @@ cicada/
     swap/               PLANNED — quote aggregation across DEX sources
 ```
 
-The `bindings/` directory will be generated output. If a human has to edit it,
-the core API is wrong.
+`bindings/` is generated output. If a human has to edit it, the core API is wrong.
 
 ### 6.1 Swap layer: what is built and where the rest goes
 
@@ -285,17 +308,23 @@ future "make swaps more profitable" change fails CI rather than shipping.
 
 ### 6.2 Test coverage today
 
-37 tests, all passing, `cargo clippy` clean:
+76 tests (50 core unit, 21 vector/fixture, 5 FFI end-to-end), all passing; `cargo clippy` and
+`cargo fmt` clean. The WASM bundle is additionally run in Node against the same fixtures, because
+native tests do not catch 32-bit `usize` bugs.
 
-| Area | Count | What it pins down |
-|---|---:|---|
-| BIP-39 | 5 | all 24 official English vectors, passphrase path, bad checksum |
-| BIP-32 | 2 | vector 1 master + `m/0'` |
-| SLIP-0010 | 3 | ed25519 vector 1 (`m`, `m/0'`, `m/0'/1'`), hardened-only rejection |
-| Addresses | 8 | exact ETH/BTC/LTC/DOGE/TRX/XRP/BCH addresses for the standard mnemonic |
-| cashaddr | 2 | 13 BCH spec vectors across 20–40 byte payloads, types 0/1/15 |
-| Vault | 5 | roundtrip, wrong passphrase, tamper, param upgrade, truncation |
-| Swaps | 11 | fee-integrity invariant, min-out math, impact blocks, staleness |
+| Area | Reference it must match |
+|---|---|
+| BIP-39 / BIP-32 / SLIP-0010 | official vectors |
+| Addresses (13 chains + BIP-86) | exact strings, cross-checked against an independent implementation |
+| EVM tx, EIP-191, EIP-712 | ethers v6 |
+| BTC/LTC/DOGE/BCH incl. P2TR, vsize | bitcoinjs-lib, bitcore-lib-cash |
+| PSBT sign/finalize/extract | bitcoinjs-lib `Psbt` |
+| SOL + SPL, NEAR, APT, XLM, XRP, TRX (+TRC-20), SUI, TON (+jettons) | each chain's official SDK |
+| Vault | roundtrip, every-byte tamper, KDF bounds, version |
+| Swaps | fee-integrity invariant, min-out math, impact blocks, staleness |
+
+Not yet in the core: coin selection and fee estimation (the caller supplies these), taproot
+script-path spends, PSBT v2, EVM transaction types other than legacy and 1559.
 
 ---
 

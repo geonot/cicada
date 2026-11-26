@@ -1,5 +1,123 @@
 /* @ts-self-types="./cicada_wasm.d.ts" */
 
+export class SignedPsbt {
+    static __wrap(ptr) {
+        const obj = Object.create(SignedPsbt.prototype);
+        obj.__wbg_ptr = ptr;
+        SignedPsbtFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        SignedPsbtFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_signedpsbt_free(ptr, 0);
+    }
+    /**
+     * @returns {string}
+     */
+    get fee() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.__wbg_get_signedpsbt_fee(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @returns {string}
+     */
+    get outputsJson() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.__wbg_get_signedpsbt_outputsJson(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @returns {Uint8Array}
+     */
+    get psbt() {
+        const ret = wasm.__wbg_get_signedpsbt_psbt(this.__wbg_ptr);
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
+     * @returns {Uint32Array}
+     */
+    get signedInputs() {
+        const ret = wasm.__wbg_get_signedpsbt_signedInputs(this.__wbg_ptr);
+        var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
+     * @returns {SignedTransaction | undefined}
+     */
+    get transaction() {
+        const ret = wasm.__wbg_get_signedpsbt_transaction(this.__wbg_ptr);
+        return ret === 0 ? undefined : SignedTransaction.__wrap(ret);
+    }
+    /**
+     * @param {string} arg0
+     */
+    set fee(arg0) {
+        const ptr0 = passStringToWasm0(arg0, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.__wbg_set_signedpsbt_fee(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
+     * @param {string} arg0
+     */
+    set outputsJson(arg0) {
+        const ptr0 = passStringToWasm0(arg0, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.__wbg_set_signedpsbt_outputsJson(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
+     * @param {Uint8Array | number[]} arg0
+     */
+    set psbt(arg0) {
+        const ptr0 = passArray8ToWasm0(arg0, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.__wbg_set_signedpsbt_psbt(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
+     * @param {Uint32Array | number[]} arg0
+     */
+    set signedInputs(arg0) {
+        const ptr0 = passArray32ToWasm0(arg0, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.__wbg_set_signedpsbt_signedInputs(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
+     * @param {SignedTransaction | null} [arg0]
+     */
+    set transaction(arg0) {
+        let ptr0 = 0;
+        if (!isLikeNone(arg0)) {
+            _assertClass(arg0, SignedTransaction);
+            ptr0 = arg0.__destroy_into_raw();
+        }
+        wasm.__wbg_set_signedpsbt_transaction(this.__wbg_ptr, ptr0);
+    }
+}
+if (Symbol.dispose) SignedPsbt.prototype[Symbol.dispose] = SignedPsbt.prototype.free;
+
 export class SignedTransaction {
     static __wrap(ptr) {
         const obj = Object.create(SignedTransaction.prototype);
@@ -54,6 +172,13 @@ export class SignedTransaction {
         return v1;
     }
     /**
+     * @returns {number | undefined}
+     */
+    get vsize() {
+        const ret = wasm.__wbg_get_signedtransaction_vsize(this.__wbg_ptr);
+        return ret === Number.MAX_SAFE_INTEGER ? undefined : ret;
+    }
+    /**
      * @param {string} arg0
      */
     set id(arg0) {
@@ -76,6 +201,12 @@ export class SignedTransaction {
         var ptr0 = isLikeNone(arg0) ? 0 : passArray8ToWasm0(arg0, wasm.__wbindgen_malloc);
         var len0 = WASM_VECTOR_LEN;
         wasm.__wbg_set_signedtransaction_signature(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
+     * @param {number | null} [arg0]
+     */
+    set vsize(arg0) {
+        wasm.__wbg_set_signedtransaction_vsize(this.__wbg_ptr, isLikeNone(arg0) ? Number.MAX_SAFE_INTEGER : (arg0) >>> 0);
     }
 }
 if (Symbol.dispose) SignedTransaction.prototype[Symbol.dispose] = SignedTransaction.prototype.free;
@@ -232,6 +363,19 @@ export class WasmWallet {
         return v2;
     }
     /**
+     * @param {Uint8Array | number[]} psbt
+     * @returns {SignedPsbt}
+     */
+    signPsbt(psbt) {
+        const ptr0 = passArray8ToWasm0(psbt, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.wasmwallet_signPsbt(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return SignedPsbt.__wrap(ret[0]);
+    }
+    /**
      * @param {string} chain
      * @param {string} tx_json
      * @param {number} account
@@ -276,6 +420,30 @@ export class WasmWallet {
         var v4 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
         wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
         return v4;
+    }
+    /**
+     * @param {number} account
+     * @param {boolean} change
+     * @param {number} index
+     * @returns {string}
+     */
+    taprootAddress(account, change, index) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.wasmwallet_taprootAddress(this.__wbg_ptr, account, change, index);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
     }
 }
 if (Symbol.dispose) WasmWallet.prototype[Symbol.dispose] = WasmWallet.prototype.free;
@@ -422,6 +590,9 @@ function __wbg_get_imports() {
     };
 }
 
+const SignedPsbtFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_signedpsbt_free(ptr, 1));
 const SignedTransactionFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_signedtransaction_free(ptr, 1));
@@ -435,6 +606,12 @@ function addToExternrefTable0(obj) {
     return idx;
 }
 
+function _assertClass(instance, klass) {
+    if (!(instance instanceof klass)) {
+        throw new Error(`expected instance of ${klass.name}`);
+    }
+}
+
 function getArrayJsValueFromWasm0(ptr, len) {
     ptr = ptr >>> 0;
     const mem = getDataViewMemory0();
@@ -444,6 +621,11 @@ function getArrayJsValueFromWasm0(ptr, len) {
     }
     wasm.__externref_drop_slice(ptr, len);
     return result;
+}
+
+function getArrayU32FromWasm0(ptr, len) {
+    ptr = ptr >>> 0;
+    return getUint32ArrayMemory0().subarray(ptr / 4, ptr / 4 + len);
 }
 
 function getArrayU8FromWasm0(ptr, len) {
@@ -462,6 +644,14 @@ function getDataViewMemory0() {
 function getStringFromWasm0(ptr, len) {
     ptr = ptr >>> 0;
     return decodeText(getUint8ArrayMemory0().subarray(ptr, ptr + len));
+}
+
+let cachedUint32ArrayMemory0 = null;
+function getUint32ArrayMemory0() {
+    if (cachedUint32ArrayMemory0 === null || cachedUint32ArrayMemory0.byteLength === 0) {
+        cachedUint32ArrayMemory0 = new Uint32Array(wasm.memory.buffer);
+    }
+    return cachedUint32ArrayMemory0;
 }
 
 let cachedUint8ArrayMemory0 = null;
@@ -483,6 +673,13 @@ function handleError(f, args) {
 
 function isLikeNone(x) {
     return x === undefined || x === null;
+}
+
+function passArray32ToWasm0(arg, malloc) {
+    const ptr = malloc(arg.length * 4, 4) >>> 0;
+    getUint32ArrayMemory0().set(arg, ptr / 4);
+    WASM_VECTOR_LEN = arg.length;
+    return ptr;
 }
 
 function passArray8ToWasm0(arg, malloc) {
@@ -570,6 +767,7 @@ function __wbg_finalize_init(instance, module) {
     wasm = instance.exports;
     wasmModule = module;
     cachedDataViewMemory0 = null;
+    cachedUint32ArrayMemory0 = null;
     cachedUint8ArrayMemory0 = null;
     wasm.__wbindgen_start();
     return wasm;

@@ -534,9 +534,13 @@ def _uniffi_check_api_checksums(lib):
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_seal() != 36651:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_psbt() != 63144:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction() != 35546:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data() != 13198:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_taproot_address() != 49812:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_constructor_walletsession_generate() != 39708:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
@@ -588,12 +592,18 @@ _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_personal_sign.restype
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_seal.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_seal.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_psbt.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_psbt.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_taproot_address.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_taproot_address.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_constructor_walletsession_generate.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_constructor_walletsession_generate.restype = ctypes.c_uint16
@@ -634,6 +644,12 @@ _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_seal.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_seal.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_psbt.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_psbt.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_transaction.argtypes = (
     ctypes.c_uint64,
     _UniffiRustBuffer,
@@ -651,6 +667,14 @@ _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data.argtypes = 
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_taproot_address.argtypes = (
+    ctypes.c_uint64,
+    ctypes.c_uint32,
+    ctypes.c_int8,
+    ctypes.c_uint32,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_taproot_address.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_constructor_walletsession_generate.argtypes = (
     ctypes.c_uint32,
     ctypes.POINTER(_UniffiRustCallStatus),
@@ -795,6 +819,31 @@ class _UniffiFfiConverterTypeChainInfo(_UniffiConverterRustBuffer):
         _UniffiFfiConverterUInt32.write(value.slip44, buf)
         _UniffiFfiConverterBoolean.write(value.is_secp256k1, buf)
 
+class _UniffiFfiConverterOptionalString(_UniffiConverterRustBuffer):
+    @classmethod
+    def check_lower(cls, value):
+        if value is not None:
+            _UniffiFfiConverterString.check_lower(value)
+
+    @classmethod
+    def write(cls, value, buf):
+        if value is None:
+            buf.write_u8(0)
+            return
+
+        buf.write_u8(1)
+        _UniffiFfiConverterString.write(value, buf)
+
+    @classmethod
+    def read(cls, buf):
+        flag = buf.read_u8()
+        if flag == 0:
+            return None
+        elif flag == 1:
+            return _UniffiFfiConverterString.read(buf)
+        else:
+            raise InternalError("Unexpected flag byte for optional type")
+
 class _UniffiFfiConverterBytes(_UniffiConverterRustBuffer):
     @staticmethod
     def read(buf):
@@ -814,6 +863,113 @@ class _UniffiFfiConverterBytes(_UniffiConverterRustBuffer):
     def write(value, buf):
         buf.write_i32(len(value))
         buf.write(value)
+
+class _UniffiFfiConverterUInt64(_UniffiConverterPrimitiveInt):
+    CLASS_NAME = "u64"
+    VALUE_MIN = 0
+    VALUE_MAX = 2**64
+
+    @staticmethod
+    def read(buf):
+        return buf.read_u64()
+
+    @staticmethod
+    def write(value, buf):
+        buf.write_u64(value)
+
+@dataclass
+class PsbtOutput:
+    def __init__(self, *, address:typing.Optional[str], script:bytes, value:int, change:bool):
+        self.address = address
+        self.script = script
+        self.value = value
+        self.change = change
+        
+        
+
+    
+    def __str__(self):
+        return "PsbtOutput(address={}, script={}, value={}, change={})".format(self.address, self.script, self.value, self.change)
+    def __eq__(self, other):
+        if self.address != other.address:
+            return False
+        if self.script != other.script:
+            return False
+        if self.value != other.value:
+            return False
+        if self.change != other.change:
+            return False
+        return True
+
+class _UniffiFfiConverterTypePsbtOutput(_UniffiConverterRustBuffer):
+    @staticmethod
+    def read(buf):
+        return PsbtOutput(
+            address=_UniffiFfiConverterOptionalString.read(buf),
+            script=_UniffiFfiConverterBytes.read(buf),
+            value=_UniffiFfiConverterUInt64.read(buf),
+            change=_UniffiFfiConverterBoolean.read(buf),
+        )
+
+    @staticmethod
+    def check_lower(value):
+        _UniffiFfiConverterOptionalString.check_lower(value.address)
+        _UniffiFfiConverterBytes.check_lower(value.script)
+        _UniffiFfiConverterUInt64.check_lower(value.value)
+        _UniffiFfiConverterBoolean.check_lower(value.change)
+
+    @staticmethod
+    def write(value, buf):
+        _UniffiFfiConverterOptionalString.write(value.address, buf)
+        _UniffiFfiConverterBytes.write(value.script, buf)
+        _UniffiFfiConverterUInt64.write(value.value, buf)
+        _UniffiFfiConverterBoolean.write(value.change, buf)
+
+class _UniffiFfiConverterSequenceUInt32(_UniffiConverterRustBuffer):
+    @classmethod
+    def check_lower(cls, value):
+        for item in value:
+            _UniffiFfiConverterUInt32.check_lower(item)
+
+    @classmethod
+    def write(cls, value, buf):
+        items = len(value)
+        buf.write_i32(items)
+        for item in value:
+            _UniffiFfiConverterUInt32.write(item, buf)
+
+    @classmethod
+    def read(cls, buf):
+        count = buf.read_i32()
+        if count < 0:
+            raise InternalError("Unexpected negative sequence length")
+
+        return [
+            _UniffiFfiConverterUInt32.read(buf) for i in range(count)
+        ]
+
+class _UniffiFfiConverterSequenceTypePsbtOutput(_UniffiConverterRustBuffer):
+    @classmethod
+    def check_lower(cls, value):
+        for item in value:
+            _UniffiFfiConverterTypePsbtOutput.check_lower(item)
+
+    @classmethod
+    def write(cls, value, buf):
+        items = len(value)
+        buf.write_i32(items)
+        for item in value:
+            _UniffiFfiConverterTypePsbtOutput.write(item, buf)
+
+    @classmethod
+    def read(cls, buf):
+        count = buf.read_i32()
+        if count < 0:
+            raise InternalError("Unexpected negative sequence length")
+
+        return [
+            _UniffiFfiConverterTypePsbtOutput.read(buf) for i in range(count)
+        ]
 
 class _UniffiFfiConverterOptionalBytes(_UniffiConverterRustBuffer):
     @classmethod
@@ -840,24 +996,52 @@ class _UniffiFfiConverterOptionalBytes(_UniffiConverterRustBuffer):
         else:
             raise InternalError("Unexpected flag byte for optional type")
 
+class _UniffiFfiConverterOptionalUInt64(_UniffiConverterRustBuffer):
+    @classmethod
+    def check_lower(cls, value):
+        if value is not None:
+            _UniffiFfiConverterUInt64.check_lower(value)
+
+    @classmethod
+    def write(cls, value, buf):
+        if value is None:
+            buf.write_u8(0)
+            return
+
+        buf.write_u8(1)
+        _UniffiFfiConverterUInt64.write(value, buf)
+
+    @classmethod
+    def read(cls, buf):
+        flag = buf.read_u8()
+        if flag == 0:
+            return None
+        elif flag == 1:
+            return _UniffiFfiConverterUInt64.read(buf)
+        else:
+            raise InternalError("Unexpected flag byte for optional type")
+
 @dataclass
 class SignedTransaction:
-    def __init__(self, *, raw:bytes, id:str, signature:typing.Optional[bytes]):
+    def __init__(self, *, raw:bytes, id:str, signature:typing.Optional[bytes], vsize:typing.Optional[int]):
         self.raw = raw
         self.id = id
         self.signature = signature
+        self.vsize = vsize
         
         
 
     
     def __str__(self):
-        return "SignedTransaction(raw={}, id={}, signature={})".format(self.raw, self.id, self.signature)
+        return "SignedTransaction(raw={}, id={}, signature={}, vsize={})".format(self.raw, self.id, self.signature, self.vsize)
     def __eq__(self, other):
         if self.raw != other.raw:
             return False
         if self.id != other.id:
             return False
         if self.signature != other.signature:
+            return False
+        if self.vsize != other.vsize:
             return False
         return True
 
@@ -868,6 +1052,7 @@ class _UniffiFfiConverterTypeSignedTransaction(_UniffiConverterRustBuffer):
             raw=_UniffiFfiConverterBytes.read(buf),
             id=_UniffiFfiConverterString.read(buf),
             signature=_UniffiFfiConverterOptionalBytes.read(buf),
+            vsize=_UniffiFfiConverterOptionalUInt64.read(buf),
         )
 
     @staticmethod
@@ -875,12 +1060,93 @@ class _UniffiFfiConverterTypeSignedTransaction(_UniffiConverterRustBuffer):
         _UniffiFfiConverterBytes.check_lower(value.raw)
         _UniffiFfiConverterString.check_lower(value.id)
         _UniffiFfiConverterOptionalBytes.check_lower(value.signature)
+        _UniffiFfiConverterOptionalUInt64.check_lower(value.vsize)
 
     @staticmethod
     def write(value, buf):
         _UniffiFfiConverterBytes.write(value.raw, buf)
         _UniffiFfiConverterString.write(value.id, buf)
         _UniffiFfiConverterOptionalBytes.write(value.signature, buf)
+        _UniffiFfiConverterOptionalUInt64.write(value.vsize, buf)
+
+class _UniffiFfiConverterOptionalTypeSignedTransaction(_UniffiConverterRustBuffer):
+    @classmethod
+    def check_lower(cls, value):
+        if value is not None:
+            _UniffiFfiConverterTypeSignedTransaction.check_lower(value)
+
+    @classmethod
+    def write(cls, value, buf):
+        if value is None:
+            buf.write_u8(0)
+            return
+
+        buf.write_u8(1)
+        _UniffiFfiConverterTypeSignedTransaction.write(value, buf)
+
+    @classmethod
+    def read(cls, buf):
+        flag = buf.read_u8()
+        if flag == 0:
+            return None
+        elif flag == 1:
+            return _UniffiFfiConverterTypeSignedTransaction.read(buf)
+        else:
+            raise InternalError("Unexpected flag byte for optional type")
+
+@dataclass
+class SignedPsbt:
+    def __init__(self, *, psbt:bytes, signed_inputs:typing.List[int], fee:int, outputs:typing.List[PsbtOutput], transaction:typing.Optional[SignedTransaction]):
+        self.psbt = psbt
+        self.signed_inputs = signed_inputs
+        self.fee = fee
+        self.outputs = outputs
+        self.transaction = transaction
+        
+        
+
+    
+    def __str__(self):
+        return "SignedPsbt(psbt={}, signed_inputs={}, fee={}, outputs={}, transaction={})".format(self.psbt, self.signed_inputs, self.fee, self.outputs, self.transaction)
+    def __eq__(self, other):
+        if self.psbt != other.psbt:
+            return False
+        if self.signed_inputs != other.signed_inputs:
+            return False
+        if self.fee != other.fee:
+            return False
+        if self.outputs != other.outputs:
+            return False
+        if self.transaction != other.transaction:
+            return False
+        return True
+
+class _UniffiFfiConverterTypeSignedPsbt(_UniffiConverterRustBuffer):
+    @staticmethod
+    def read(buf):
+        return SignedPsbt(
+            psbt=_UniffiFfiConverterBytes.read(buf),
+            signed_inputs=_UniffiFfiConverterSequenceUInt32.read(buf),
+            fee=_UniffiFfiConverterUInt64.read(buf),
+            outputs=_UniffiFfiConverterSequenceTypePsbtOutput.read(buf),
+            transaction=_UniffiFfiConverterOptionalTypeSignedTransaction.read(buf),
+        )
+
+    @staticmethod
+    def check_lower(value):
+        _UniffiFfiConverterBytes.check_lower(value.psbt)
+        _UniffiFfiConverterSequenceUInt32.check_lower(value.signed_inputs)
+        _UniffiFfiConverterUInt64.check_lower(value.fee)
+        _UniffiFfiConverterSequenceTypePsbtOutput.check_lower(value.outputs)
+        _UniffiFfiConverterOptionalTypeSignedTransaction.check_lower(value.transaction)
+
+    @staticmethod
+    def write(value, buf):
+        _UniffiFfiConverterBytes.write(value.psbt, buf)
+        _UniffiFfiConverterSequenceUInt32.write(value.signed_inputs, buf)
+        _UniffiFfiConverterUInt64.write(value.fee, buf)
+        _UniffiFfiConverterSequenceTypePsbtOutput.write(value.outputs, buf)
+        _UniffiFfiConverterOptionalTypeSignedTransaction.write(value.transaction, buf)
 
 
 
@@ -982,9 +1248,13 @@ class WalletSessionProtocol(typing.Protocol):
         raise NotImplementedError
     def seal(self, passphrase: str) -> bytes:
         raise NotImplementedError
+    def sign_psbt(self, psbt: bytes) -> SignedPsbt:
+        raise NotImplementedError
     def sign_transaction(self, chain: str,tx_json: str,account: int,index: int) -> SignedTransaction:
         raise NotImplementedError
     def sign_typed_data(self, typed_json: str,account: int,index: int) -> bytes:
+        raise NotImplementedError
+    def taproot_address(self, account: int,change: bool,index: int) -> str:
         raise NotImplementedError
 
 class WalletSession(WalletSessionProtocol):
@@ -1131,6 +1401,21 @@ class WalletSession(WalletSessionProtocol):
             *_uniffi_lowered_args,
         )
         return _uniffi_lift_return(_uniffi_ffi_result)
+    def sign_psbt(self, psbt: bytes) -> SignedPsbt:
+        
+        _UniffiFfiConverterBytes.check_lower(psbt)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterBytes.lower(psbt),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeSignedPsbt.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_psbt,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
     def sign_transaction(self, chain: str,tx_json: str,account: int,index: int) -> SignedTransaction:
         
         _UniffiFfiConverterString.check_lower(chain)
@@ -1173,6 +1458,27 @@ class WalletSession(WalletSessionProtocol):
         _uniffi_ffi_result = _uniffi_rust_call_with_error(
             _uniffi_error_converter,
             _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def taproot_address(self, account: int,change: bool,index: int) -> str:
+        
+        _UniffiFfiConverterUInt32.check_lower(account)
+
+        _UniffiFfiConverterBoolean.check_lower(change)
+
+        _UniffiFfiConverterUInt32.check_lower(index)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterUInt32.lower(account),
+            _UniffiFfiConverterBoolean.lower(change),
+            _UniffiFfiConverterUInt32.lower(index),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterString.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_taproot_address,
             *_uniffi_lowered_args,
         )
         return _uniffi_lift_return(_uniffi_ffi_result)
@@ -1244,7 +1550,9 @@ __all__ = [
     "InternalError",
     "FfiError",
     "ChainInfo",
+    "PsbtOutput",
     "SignedTransaction",
+    "SignedPsbt",
     "supported_chains",
     "WalletSession",
     "WalletSessionProtocol",

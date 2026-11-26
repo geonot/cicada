@@ -16,7 +16,9 @@ All three wrap the same `cicada_core::Wallet`, so they share one surface:
 | lock | `seal(passphrase) -> bytes` (Argon2id OWASP) | `seal` (Argon2id mobile) |
 | backup | `export_mnemonic()` | `mnemonic()` |
 | address | `address(chain_id, account, index)` | same |
-| any chain tx | `sign_transaction(chain_id, tx_json, account, index) -> {raw, id, signature?}` | `signTransaction` |
+| any chain tx | `sign_transaction(chain_id, tx_json, account, index) -> {raw, id, signature?, vsize?}` | `signTransaction` |
+| taproot address | `taproot_address(account, change, index)` (BIP-86) | `taprootAddress` |
+| PSBT | `sign_psbt(bytes) -> {psbt, signed_inputs, fee, outputs, transaction?}` | `signPsbt` (fee as string, `outputsJson`) |
 | EIP-191 | `personal_sign(message, account, index) -> r‖s‖v` | `personalSign` |
 | EIP-712 | `sign_typed_data(typed_json, account, index) -> r‖s‖v` | `signTypedData` |
 | chains | `supported_chains()` | `supportedChains()` |

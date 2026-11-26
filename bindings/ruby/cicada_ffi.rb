@@ -190,12 +190,58 @@ end
     end
   end
 
+  # The Record type PsbtOutput.
+
+  def self.check_lower_TypePsbtOutput(v)
+    RustBuffer.check_lower_Optionalstring(v.address)
+    
+    
+    
+  end
+
+  def self.alloc_from_TypePsbtOutput(v)
+    RustBuffer.allocWithBuilder do |builder|
+      builder.write_TypePsbtOutput(v)
+      return builder.finalize
+    end
+  end
+
+  def consume_into_TypePsbtOutput
+    consumeWithStream do |stream|
+      return stream.read_TypePsbtOutput
+    end
+  end
+
+  # The Record type SignedPsbt.
+
+  def self.check_lower_TypeSignedPsbt(v)
+    
+    RustBuffer.check_lower_Sequenceu32(v.signed_inputs)
+    
+    RustBuffer.check_lower_SequenceTypePsbtOutput(v.outputs)
+    RustBuffer.check_lower_OptionalTypeSignedTransaction(v.transaction)
+  end
+
+  def self.alloc_from_TypeSignedPsbt(v)
+    RustBuffer.allocWithBuilder do |builder|
+      builder.write_TypeSignedPsbt(v)
+      return builder.finalize
+    end
+  end
+
+  def consume_into_TypeSignedPsbt
+    consumeWithStream do |stream|
+      return stream.read_TypeSignedPsbt
+    end
+  end
+
   # The Record type SignedTransaction.
 
   def self.check_lower_TypeSignedTransaction(v)
     
     
     RustBuffer.check_lower_Optionalbytes(v.signature)
+    RustBuffer.check_lower_Optionalu64(v.vsize)
   end
 
   def self.alloc_from_TypeSignedTransaction(v)
@@ -227,6 +273,48 @@ end
   end
   
 
+  # The Optional<T> type for u64.
+
+  def self.check_lower_Optionalu64(v)
+    if !v.nil?
+      
+    end
+  end
+
+  def self.alloc_from_Optionalu64(v)
+    RustBuffer.allocWithBuilder do |builder|
+      builder.write_Optionalu64(v)
+      return builder.finalize()
+    end
+  end
+
+  def consume_into_Optionalu64
+    consumeWithStream do |stream|
+      return stream.read_Optionalu64
+    end
+  end
+
+  # The Optional<T> type for string.
+
+  def self.check_lower_Optionalstring(v)
+    if !v.nil?
+      
+    end
+  end
+
+  def self.alloc_from_Optionalstring(v)
+    RustBuffer.allocWithBuilder do |builder|
+      builder.write_Optionalstring(v)
+      return builder.finalize()
+    end
+  end
+
+  def consume_into_Optionalstring
+    consumeWithStream do |stream|
+      return stream.read_Optionalstring
+    end
+  end
+
   # The Optional<T> type for bytes.
 
   def self.check_lower_Optionalbytes(v)
@@ -248,6 +336,48 @@ end
     end
   end
 
+  # The Optional<T> type for TypeSignedTransaction.
+
+  def self.check_lower_OptionalTypeSignedTransaction(v)
+    if !v.nil?
+      RustBuffer.check_lower_TypeSignedTransaction(v)
+    end
+  end
+
+  def self.alloc_from_OptionalTypeSignedTransaction(v)
+    RustBuffer.allocWithBuilder do |builder|
+      builder.write_OptionalTypeSignedTransaction(v)
+      return builder.finalize()
+    end
+  end
+
+  def consume_into_OptionalTypeSignedTransaction
+    consumeWithStream do |stream|
+      return stream.read_OptionalTypeSignedTransaction
+    end
+  end
+
+  # The Sequence<T> type for u32.
+
+  def self.check_lower_Sequenceu32(v)
+    v.each do |item|
+      
+    end
+  end
+
+  def self.alloc_from_Sequenceu32(v)
+    RustBuffer.allocWithBuilder do |builder|
+      builder.write_Sequenceu32(v)
+      return builder.finalize()
+    end
+  end
+
+  def consume_into_Sequenceu32
+    consumeWithStream do |stream|
+      return stream.read_Sequenceu32
+    end
+  end
+
   # The Sequence<T> type for TypeChainInfo.
 
   def self.check_lower_SequenceTypeChainInfo(v)
@@ -266,6 +396,27 @@ end
   def consume_into_SequenceTypeChainInfo
     consumeWithStream do |stream|
       return stream.read_SequenceTypeChainInfo
+    end
+  end
+
+  # The Sequence<T> type for TypePsbtOutput.
+
+  def self.check_lower_SequenceTypePsbtOutput(v)
+    v.each do |item|
+      RustBuffer.check_lower_TypePsbtOutput(item)
+    end
+  end
+
+  def self.alloc_from_SequenceTypePsbtOutput(v)
+    RustBuffer.allocWithBuilder do |builder|
+      builder.write_SequenceTypePsbtOutput(v)
+      return builder.finalize()
+    end
+  end
+
+  def consume_into_SequenceTypePsbtOutput
+    consumeWithStream do |stream|
+      return stream.read_SequenceTypePsbtOutput
     end
   end
 
@@ -319,6 +470,10 @@ class RustBufferStream
     unpack_from 4, 'L>'
   end
 
+  def read_u64
+    unpack_from 8, 'Q>'
+  end
+
   def read_bool
     v = unpack_from 1, 'c'
 
@@ -361,13 +516,37 @@ class RustBufferStream
     )
   end
 
+  # The Record type PsbtOutput.
+
+  def read_TypePsbtOutput
+    PsbtOutput.new(
+      address: read_Optionalstring,
+      script: read_bytes,
+      value: read_u64,
+      change: read_bool
+    )
+  end
+
+  # The Record type SignedPsbt.
+
+  def read_TypeSignedPsbt
+    SignedPsbt.new(
+      psbt: read_bytes,
+      signed_inputs: read_Sequenceu32,
+      fee: read_u64,
+      outputs: read_SequenceTypePsbtOutput,
+      transaction: read_OptionalTypeSignedTransaction
+    )
+  end
+
   # The Record type SignedTransaction.
 
   def read_TypeSignedTransaction
     SignedTransaction.new(
       raw: read_bytes,
       id: read_string,
-      signature: read_Optionalbytes
+      signature: read_Optionalbytes,
+      vsize: read_Optionalu64
     )
   end
 
@@ -399,6 +578,36 @@ class RustBufferStream
   
 
   
+  # The Optional<T> type for u64.
+
+  def read_Optionalu64
+    flag = unpack_from 1, 'c'
+
+    if flag == 0
+      return nil
+    elsif flag == 1
+      return read_u64
+    else
+      raise InternalError, 'Unexpected flag byte for Optionalu64'
+    end
+  end
+
+  
+  # The Optional<T> type for string.
+
+  def read_Optionalstring
+    flag = unpack_from 1, 'c'
+
+    if flag == 0
+      return nil
+    elsif flag == 1
+      return read_string
+    else
+      raise InternalError, 'Unexpected flag byte for Optionalstring'
+    end
+  end
+
+  
   # The Optional<T> type for bytes.
 
   def read_Optionalbytes
@@ -413,6 +622,37 @@ class RustBufferStream
     end
   end
 
+  
+  # The Optional<T> type for TypeSignedTransaction.
+
+  def read_OptionalTypeSignedTransaction
+    flag = unpack_from 1, 'c'
+
+    if flag == 0
+      return nil
+    elsif flag == 1
+      return read_TypeSignedTransaction
+    else
+      raise InternalError, 'Unexpected flag byte for OptionalTypeSignedTransaction'
+    end
+  end
+
+  # The Sequence<T> type for u32.
+
+  def read_Sequenceu32
+    count = unpack_from 4, 'l>'
+
+    raise InternalError, 'Unexpected negative sequence length' if count.negative?
+
+    items = []
+
+    count.times do
+      items.append read_u32
+    end
+
+    items
+  end
+
   # The Sequence<T> type for TypeChainInfo.
 
   def read_SequenceTypeChainInfo
@@ -424,6 +664,22 @@ class RustBufferStream
 
     count.times do
       items.append read_TypeChainInfo
+    end
+
+    items
+  end
+
+  # The Sequence<T> type for TypePsbtOutput.
+
+  def read_SequenceTypePsbtOutput
+    count = unpack_from 4, 'l>'
+
+    raise InternalError, 'Unexpected negative sequence length' if count.negative?
+
+    items = []
+
+    count.times do
+      items.append read_TypePsbtOutput
     end
 
     items
@@ -480,6 +736,11 @@ class RustBufferBuilder
     pack_into(4, 'L>', v)
   end
 
+  def write_u64(v)
+    v = ::CicadaFfi::uniffi_in_range(v, "u64", 0, 2**64)
+    pack_into(8, 'Q>', v)
+  end
+
   def write_bool(v)
     pack_into(1, 'c', v ? 1 : 0)
   end
@@ -511,12 +772,32 @@ class RustBufferBuilder
     self.write_bool(v.is_secp256k1)
   end
 
+  # The Record type PsbtOutput.
+
+  def write_TypePsbtOutput(v)
+    self.write_Optionalstring(v.address)
+    self.write_bytes(v.script)
+    self.write_u64(v.value)
+    self.write_bool(v.change)
+  end
+
+  # The Record type SignedPsbt.
+
+  def write_TypeSignedPsbt(v)
+    self.write_bytes(v.psbt)
+    self.write_Sequenceu32(v.signed_inputs)
+    self.write_u64(v.fee)
+    self.write_SequenceTypePsbtOutput(v.outputs)
+    self.write_OptionalTypeSignedTransaction(v.transaction)
+  end
+
   # The Record type SignedTransaction.
 
   def write_TypeSignedTransaction(v)
     self.write_bytes(v.raw)
     self.write_string(v.id)
     self.write_Optionalbytes(v.signature)
+    self.write_Optionalu64(v.vsize)
   end
 
   # The Error type FfiError - write for callback error returns.
@@ -539,6 +820,28 @@ class RustBufferBuilder
   end
   
 
+  # The Optional<T> type for u64.
+
+  def write_Optionalu64(v)
+    if v.nil?
+      pack_into(1, 'c', 0)
+    else
+      pack_into(1, 'c', 1)
+      self.write_u64(v)
+    end
+  end
+
+  # The Optional<T> type for string.
+
+  def write_Optionalstring(v)
+    if v.nil?
+      pack_into(1, 'c', 0)
+    else
+      pack_into(1, 'c', 1)
+      self.write_string(v)
+    end
+  end
+
   # The Optional<T> type for bytes.
 
   def write_Optionalbytes(v)
@@ -550,6 +853,27 @@ class RustBufferBuilder
     end
   end
 
+  # The Optional<T> type for TypeSignedTransaction.
+
+  def write_OptionalTypeSignedTransaction(v)
+    if v.nil?
+      pack_into(1, 'c', 0)
+    else
+      pack_into(1, 'c', 1)
+      self.write_TypeSignedTransaction(v)
+    end
+  end
+
+  # The Sequence<T> type for u32.
+
+  def write_Sequenceu32(items)
+    pack_into(4, 'l>', items.size)
+
+    items.each do |item|
+      self.write_u32(item)
+    end
+  end
+
   # The Sequence<T> type for TypeChainInfo.
 
   def write_SequenceTypeChainInfo(items)
@@ -557,6 +881,16 @@ class RustBufferBuilder
 
     items.each do |item|
       self.write_TypeChainInfo(item)
+    end
+  end
+
+  # The Sequence<T> type for TypePsbtOutput.
+
+  def write_SequenceTypePsbtOutput(items)
+    pack_into(4, 'l>', items.size)
+
+    items.each do |item|
+      self.write_TypePsbtOutput(item)
     end
   end
 
@@ -923,12 +1257,20 @@ module UniFFILib
     [:uint64, RustBuffer.by_value, RustCallStatus.by_ref],
     RustBuffer.by_value
   
+  attach_function :uniffi_cicada_ffi_fn_method_walletsession_sign_psbt,
+    [:uint64, RustBuffer.by_value, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
   attach_function :uniffi_cicada_ffi_fn_method_walletsession_sign_transaction,
     [:uint64, RustBuffer.by_value, RustBuffer.by_value, :uint32, :uint32, RustCallStatus.by_ref],
     RustBuffer.by_value
   
   attach_function :uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data,
     [:uint64, RustBuffer.by_value, :uint32, :uint32, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
+  attach_function :uniffi_cicada_ffi_fn_method_walletsession_taproot_address,
+    [:uint64, :uint32, :int8, :uint32, RustCallStatus.by_ref],
     RustBuffer.by_value
   
   attach_function :uniffi_cicada_ffi_fn_func_supported_chains,
@@ -1163,11 +1505,19 @@ module UniFFILib
     [],
     :uint16
   
+  attach_function :uniffi_cicada_ffi_checksum_method_walletsession_sign_psbt,
+    [],
+    :uint16
+  
   attach_function :uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction,
     [],
     :uint16
   
   attach_function :uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_method_walletsession_taproot_address,
     [],
     :uint16
   
@@ -1221,14 +1571,79 @@ class ChainInfo
   
 end
   
+  # Record type PsbtOutput
+class PsbtOutput
+  attr_reader :address, :script, :value, :change
+
+  def initialize(address:, script:, value:, change:)
+    @address = address
+    @script = script
+    @value = value
+    @change = change
+  end
+
+  def ==(other)
+    if @address != other.address
+      return false
+    end
+    if @script != other.script
+      return false
+    end
+    if @value != other.value
+      return false
+    end
+    if @change != other.change
+      return false
+    end
+
+    true
+  end
+  
+end
+  
+  # Record type SignedPsbt
+class SignedPsbt
+  attr_reader :psbt, :signed_inputs, :fee, :outputs, :transaction
+
+  def initialize(psbt:, signed_inputs:, fee:, outputs:, transaction:)
+    @psbt = psbt
+    @signed_inputs = signed_inputs
+    @fee = fee
+    @outputs = outputs
+    @transaction = transaction
+  end
+
+  def ==(other)
+    if @psbt != other.psbt
+      return false
+    end
+    if @signed_inputs != other.signed_inputs
+      return false
+    end
+    if @fee != other.fee
+      return false
+    end
+    if @outputs != other.outputs
+      return false
+    end
+    if @transaction != other.transaction
+      return false
+    end
+
+    true
+  end
+  
+end
+  
   # Record type SignedTransaction
 class SignedTransaction
-  attr_reader :raw, :id, :signature
+  attr_reader :raw, :id, :signature, :vsize
 
-  def initialize(raw:, id:, signature:)
+  def initialize(raw:, id:, signature:, vsize:)
     @raw = raw
     @id = id
     @signature = signature
+    @vsize = vsize
   end
 
   def ==(other)
@@ -1239,6 +1654,9 @@ class SignedTransaction
       return false
     end
     if @signature != other.signature
+      return false
+    end
+    if @vsize != other.vsize
       return false
     end
 
@@ -1369,6 +1787,12 @@ end
     result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_seal,uniffi_clone_handle(),RustBuffer.alloc_from_string(passphrase))
     return result.consume_into_bytes
   end
+  def sign_psbt(psbt)
+        psbt = ::CicadaFfi::uniffi_bytes(psbt)
+        
+    result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_sign_psbt,uniffi_clone_handle(),RustBuffer.alloc_from_bytes(psbt))
+    return result.consume_into_TypeSignedPsbt
+  end
   def sign_transaction(chain, tx_json, account, index)
         chain = ::CicadaFfi::uniffi_utf8(chain)
         
@@ -1390,6 +1814,16 @@ end
         
     result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data,uniffi_clone_handle(),RustBuffer.alloc_from_string(typed_json),account,index)
     return result.consume_into_bytes
+  end
+  def taproot_address(account, change, index)
+        account = ::CicadaFfi::uniffi_in_range(account, "u32", 0, 2**32)
+        
+        change = change ? true : false
+        
+        index = ::CicadaFfi::uniffi_in_range(index, "u32", 0, 2**32)
+        
+    result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_taproot_address,uniffi_clone_handle(),account,(change ? 1 : 0),index)
+    return result.consume_into_string
   end
   
 end

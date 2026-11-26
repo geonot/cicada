@@ -1,6 +1,20 @@
 /* tslint:disable */
 /* eslint-disable */
 
+export class SignedPsbt {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    fee: string;
+    outputsJson: string;
+    get psbt(): Uint8Array;
+    set psbt(value: Uint8Array | number[]);
+    get signedInputs(): Uint32Array;
+    set signedInputs(value: Uint32Array | number[]);
+    get transaction(): SignedTransaction | undefined;
+    set transaction(value: SignedTransaction | null | undefined);
+}
+
 export class SignedTransaction {
     private constructor();
     free(): void;
@@ -10,6 +24,8 @@ export class SignedTransaction {
     set raw(value: Uint8Array | number[]);
     get signature(): Uint8Array | undefined;
     set signature(value: Uint8Array | number[] | null | undefined);
+    get vsize(): number | undefined;
+    set vsize(value: number | null | undefined);
 }
 
 export class WasmWallet {
@@ -23,8 +39,10 @@ export class WasmWallet {
     personalSign(message: Uint8Array | number[], account: number, index: number): Uint8Array;
     static restore(phrase: string, passphrase: string): WasmWallet;
     seal(passphrase: string): Uint8Array;
+    signPsbt(psbt: Uint8Array | number[]): SignedPsbt;
     signTransaction(chain: string, tx_json: string, account: number, index: number): SignedTransaction;
     signTypedData(typed_json: string, account: number, index: number): Uint8Array;
+    taprootAddress(account: number, change: boolean, index: number): string;
 }
 
 export function supportedChains(): string[];
@@ -35,12 +53,25 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly __wbg_get_signedpsbt_fee: (a: number) => [number, number];
+    readonly __wbg_get_signedpsbt_outputsJson: (a: number) => [number, number];
+    readonly __wbg_get_signedpsbt_psbt: (a: number) => [number, number];
+    readonly __wbg_get_signedpsbt_signedInputs: (a: number) => [number, number];
+    readonly __wbg_get_signedpsbt_transaction: (a: number) => number;
     readonly __wbg_get_signedtransaction_id: (a: number) => [number, number];
     readonly __wbg_get_signedtransaction_raw: (a: number) => [number, number];
     readonly __wbg_get_signedtransaction_signature: (a: number) => [number, number];
+    readonly __wbg_get_signedtransaction_vsize: (a: number) => number;
+    readonly __wbg_set_signedpsbt_fee: (a: number, b: number, c: number) => void;
+    readonly __wbg_set_signedpsbt_outputsJson: (a: number, b: number, c: number) => void;
+    readonly __wbg_set_signedpsbt_psbt: (a: number, b: number, c: number) => void;
+    readonly __wbg_set_signedpsbt_signedInputs: (a: number, b: number, c: number) => void;
+    readonly __wbg_set_signedpsbt_transaction: (a: number, b: number) => void;
     readonly __wbg_set_signedtransaction_id: (a: number, b: number, c: number) => void;
     readonly __wbg_set_signedtransaction_raw: (a: number, b: number, c: number) => void;
     readonly __wbg_set_signedtransaction_signature: (a: number, b: number, c: number) => void;
+    readonly __wbg_set_signedtransaction_vsize: (a: number, b: number) => void;
+    readonly __wbg_signedpsbt_free: (a: number, b: number) => void;
     readonly __wbg_signedtransaction_free: (a: number, b: number) => void;
     readonly __wbg_wasmwallet_free: (a: number, b: number) => void;
     readonly supportedChains: () => [number, number];
@@ -52,8 +83,10 @@ export interface InitOutput {
     readonly wasmwallet_personalSign: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly wasmwallet_restore: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly wasmwallet_seal: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly wasmwallet_signPsbt: (a: number, b: number, c: number) => [number, number, number];
     readonly wasmwallet_signTransaction: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
     readonly wasmwallet_signTypedData: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly wasmwallet_taprootAddress: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly __wbindgen_exn_store: (a: number) => void;
     readonly __externref_table_alloc: () => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;

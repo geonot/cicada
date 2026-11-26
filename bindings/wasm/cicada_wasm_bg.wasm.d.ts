@@ -1,12 +1,25 @@
 /* tslint:disable */
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
+export const __wbg_get_signedpsbt_fee: (a: number) => [number, number];
+export const __wbg_get_signedpsbt_outputsJson: (a: number) => [number, number];
+export const __wbg_get_signedpsbt_psbt: (a: number) => [number, number];
+export const __wbg_get_signedpsbt_signedInputs: (a: number) => [number, number];
+export const __wbg_get_signedpsbt_transaction: (a: number) => number;
 export const __wbg_get_signedtransaction_id: (a: number) => [number, number];
 export const __wbg_get_signedtransaction_raw: (a: number) => [number, number];
 export const __wbg_get_signedtransaction_signature: (a: number) => [number, number];
+export const __wbg_get_signedtransaction_vsize: (a: number) => number;
+export const __wbg_set_signedpsbt_fee: (a: number, b: number, c: number) => void;
+export const __wbg_set_signedpsbt_outputsJson: (a: number, b: number, c: number) => void;
+export const __wbg_set_signedpsbt_psbt: (a: number, b: number, c: number) => void;
+export const __wbg_set_signedpsbt_signedInputs: (a: number, b: number, c: number) => void;
+export const __wbg_set_signedpsbt_transaction: (a: number, b: number) => void;
 export const __wbg_set_signedtransaction_id: (a: number, b: number, c: number) => void;
 export const __wbg_set_signedtransaction_raw: (a: number, b: number, c: number) => void;
 export const __wbg_set_signedtransaction_signature: (a: number, b: number, c: number) => void;
+export const __wbg_set_signedtransaction_vsize: (a: number, b: number) => void;
+export const __wbg_signedpsbt_free: (a: number, b: number) => void;
 export const __wbg_signedtransaction_free: (a: number, b: number) => void;
 export const __wbg_wasmwallet_free: (a: number, b: number) => void;
 export const supportedChains: () => [number, number];
@@ -18,8 +31,10 @@ export const wasmwallet_open: (a: number, b: number, c: number, d: number) => [n
 export const wasmwallet_personalSign: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
 export const wasmwallet_restore: (a: number, b: number, c: number, d: number) => [number, number, number];
 export const wasmwallet_seal: (a: number, b: number, c: number) => [number, number, number, number];
+export const wasmwallet_signPsbt: (a: number, b: number, c: number) => [number, number, number];
 export const wasmwallet_signTransaction: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
 export const wasmwallet_signTypedData: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+export const wasmwallet_taprootAddress: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const __wbindgen_exn_store: (a: number) => void;
 export const __externref_table_alloc: () => number;
 export const __wbindgen_externrefs: WebAssembly.Table;

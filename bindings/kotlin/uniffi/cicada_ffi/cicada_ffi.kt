@@ -685,9 +685,13 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_cicada_ffi_checksum_method_walletsession_seal(
     ): Int
+    external fun uniffi_cicada_ffi_checksum_method_walletsession_sign_psbt(
+    ): Int
     external fun uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction(
     ): Int
     external fun uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_method_walletsession_taproot_address(
     ): Int
     external fun uniffi_cicada_ffi_checksum_constructor_walletsession_generate(
     ): Int
@@ -733,9 +737,13 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_seal(`ptr`: Long,`passphrase`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_method_walletsession_sign_psbt(`ptr`: Long,`psbt`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_sign_transaction(`ptr`: Long,`chain`: RustBuffer.ByValue,`txJson`: RustBuffer.ByValue,`account`: Int,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data(`ptr`: Long,`typedJson`: RustBuffer.ByValue,`account`: Int,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_method_walletsession_taproot_address(`ptr`: Long,`account`: Int,`change`: Byte,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_func_supported_chains(uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -873,10 +881,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_seal() and 0xFFFF) != 36651) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_psbt() and 0xFFFF) != 63144) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction() and 0xFFFF) != 35546) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data() and 0xFFFF) != 13198) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_taproot_address() and 0xFFFF) != 49812) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_constructor_walletsession_generate() and 0xFFFF) != 39708) {
@@ -1065,6 +1079,29 @@ public object FfiConverterUInt: FfiConverter<UInt, Int> {
 
     override fun write(value: UInt, buf: ByteBuffer) {
         buf.putInt(value.toInt())
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterULong: FfiConverter<ULong, Long> {
+    override fun lift(value: Long): ULong {
+        return value.toULong()
+    }
+
+    override fun read(buf: ByteBuffer): ULong {
+        return lift(buf.getLong())
+    }
+
+    override fun lower(value: ULong): Long {
+        return value.toLong()
+    }
+
+    override fun allocationSize(value: ULong) = 8UL
+
+    override fun write(value: ULong, buf: ByteBuffer) {
+        buf.putLong(value.toLong())
     }
 }
 
@@ -1273,9 +1310,13 @@ public interface WalletSessionInterface {
     
     fun `seal`(`passphrase`: kotlin.String): kotlin.ByteArray
     
+    fun `signPsbt`(`psbt`: kotlin.ByteArray): SignedPsbt
+    
     fun `signTransaction`(`chain`: kotlin.String, `txJson`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): SignedTransaction
     
     fun `signTypedData`(`typedJson`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.ByteArray
+    
+    fun `taprootAddress`(`account`: kotlin.UInt, `change`: kotlin.Boolean, `index`: kotlin.UInt): kotlin.String
     
     companion object
 }
@@ -1444,6 +1485,21 @@ open class WalletSession: Disposable, AutoCloseable, WalletSessionInterface
     
 
     
+    @Throws(FfiException::class)override fun `signPsbt`(`psbt`: kotlin.ByteArray): SignedPsbt {
+            return FfiConverterTypeSignedPsbt.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_psbt(
+        it,
+        
+        FfiConverterByteArray.lower(`psbt`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(FfiException::class)override fun `signTransaction`(`chain`: kotlin.String, `txJson`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): SignedTransaction {
             return FfiConverterTypeSignedTransaction.lift(
     callWithHandle {
@@ -1471,6 +1527,23 @@ open class WalletSession: Disposable, AutoCloseable, WalletSessionInterface
         
         FfiConverterString.lower(`typedJson`),
         FfiConverterUInt.lower(`account`),
+        FfiConverterUInt.lower(`index`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FfiException::class)override fun `taprootAddress`(`account`: kotlin.UInt, `change`: kotlin.Boolean, `index`: kotlin.UInt): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_taproot_address(
+        it,
+        
+        FfiConverterUInt.lower(`account`),
+        FfiConverterBoolean.lower(`change`),
         FfiConverterUInt.lower(`index`),_status)
 }
     }
@@ -1600,12 +1673,115 @@ public object FfiConverterTypeChainInfo: FfiConverterRustBuffer<ChainInfo> {
 
 
 
+data class PsbtOutput (
+    var `address`: kotlin.String?
+    , 
+    var `script`: kotlin.ByteArray
+    , 
+    var `value`: kotlin.ULong
+    , 
+    var `change`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePsbtOutput: FfiConverterRustBuffer<PsbtOutput> {
+    override fun read(buf: ByteBuffer): PsbtOutput {
+        return PsbtOutput(
+            FfiConverterOptionalString.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PsbtOutput) = (
+            FfiConverterOptionalString.allocationSize(value.`address`) +
+            FfiConverterByteArray.allocationSize(value.`script`) +
+            FfiConverterULong.allocationSize(value.`value`) +
+            FfiConverterBoolean.allocationSize(value.`change`)
+    )
+
+    override fun write(value: PsbtOutput, buf: ByteBuffer) {
+            FfiConverterOptionalString.write(value.`address`, buf)
+            FfiConverterByteArray.write(value.`script`, buf)
+            FfiConverterULong.write(value.`value`, buf)
+            FfiConverterBoolean.write(value.`change`, buf)
+    }
+}
+
+
+
+data class SignedPsbt (
+    var `psbt`: kotlin.ByteArray
+    , 
+    var `signedInputs`: List<kotlin.UInt>
+    , 
+    var `fee`: kotlin.ULong
+    , 
+    var `outputs`: List<PsbtOutput>
+    , 
+    var `transaction`: SignedTransaction?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSignedPsbt: FfiConverterRustBuffer<SignedPsbt> {
+    override fun read(buf: ByteBuffer): SignedPsbt {
+        return SignedPsbt(
+            FfiConverterByteArray.read(buf),
+            FfiConverterSequenceUInt.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterSequenceTypePsbtOutput.read(buf),
+            FfiConverterOptionalTypeSignedTransaction.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SignedPsbt) = (
+            FfiConverterByteArray.allocationSize(value.`psbt`) +
+            FfiConverterSequenceUInt.allocationSize(value.`signedInputs`) +
+            FfiConverterULong.allocationSize(value.`fee`) +
+            FfiConverterSequenceTypePsbtOutput.allocationSize(value.`outputs`) +
+            FfiConverterOptionalTypeSignedTransaction.allocationSize(value.`transaction`)
+    )
+
+    override fun write(value: SignedPsbt, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`psbt`, buf)
+            FfiConverterSequenceUInt.write(value.`signedInputs`, buf)
+            FfiConverterULong.write(value.`fee`, buf)
+            FfiConverterSequenceTypePsbtOutput.write(value.`outputs`, buf)
+            FfiConverterOptionalTypeSignedTransaction.write(value.`transaction`, buf)
+    }
+}
+
+
+
 data class SignedTransaction (
     var `raw`: kotlin.ByteArray
     , 
     var `id`: kotlin.String
     , 
     var `signature`: kotlin.ByteArray?
+    , 
+    var `vsize`: kotlin.ULong?
     
 ){
     
@@ -1625,19 +1801,22 @@ public object FfiConverterTypeSignedTransaction: FfiConverterRustBuffer<SignedTr
             FfiConverterByteArray.read(buf),
             FfiConverterString.read(buf),
             FfiConverterOptionalByteArray.read(buf),
+            FfiConverterOptionalULong.read(buf),
         )
     }
 
     override fun allocationSize(value: SignedTransaction) = (
             FfiConverterByteArray.allocationSize(value.`raw`) +
             FfiConverterString.allocationSize(value.`id`) +
-            FfiConverterOptionalByteArray.allocationSize(value.`signature`)
+            FfiConverterOptionalByteArray.allocationSize(value.`signature`) +
+            FfiConverterOptionalULong.allocationSize(value.`vsize`)
     )
 
     override fun write(value: SignedTransaction, buf: ByteBuffer) {
             FfiConverterByteArray.write(value.`raw`, buf)
             FfiConverterString.write(value.`id`, buf)
             FfiConverterOptionalByteArray.write(value.`signature`, buf)
+            FfiConverterOptionalULong.write(value.`vsize`, buf)
     }
 }
 
@@ -1745,6 +1924,70 @@ public object FfiConverterTypeFfiError : FfiConverterRustBuffer<FfiException> {
 /**
  * @suppress
  */
+public object FfiConverterOptionalULong: FfiConverterRustBuffer<kotlin.ULong?> {
+    override fun read(buf: ByteBuffer): kotlin.ULong? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterULong.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.ULong?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterULong.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.ULong?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterULong.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?> {
+    override fun read(buf: ByteBuffer): kotlin.String? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterString.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.String?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterString.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.String?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterString.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalByteArray: FfiConverterRustBuffer<kotlin.ByteArray?> {
     override fun read(buf: ByteBuffer): kotlin.ByteArray? {
         if (buf.get().toInt() == 0) {
@@ -1777,6 +2020,66 @@ public object FfiConverterOptionalByteArray: FfiConverterRustBuffer<kotlin.ByteA
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeSignedTransaction: FfiConverterRustBuffer<SignedTransaction?> {
+    override fun read(buf: ByteBuffer): SignedTransaction? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeSignedTransaction.read(buf)
+    }
+
+    override fun allocationSize(value: SignedTransaction?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeSignedTransaction.allocationSize(value)
+        }
+    }
+
+    override fun write(value: SignedTransaction?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeSignedTransaction.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceUInt: FfiConverterRustBuffer<List<kotlin.UInt>> {
+    override fun read(buf: ByteBuffer): List<kotlin.UInt> {
+        val len = buf.getInt()
+        return List<kotlin.UInt>(len) {
+            FfiConverterUInt.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.UInt>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterUInt.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.UInt>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterUInt.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeChainInfo: FfiConverterRustBuffer<List<ChainInfo>> {
     override fun read(buf: ByteBuffer): List<ChainInfo> {
         val len = buf.getInt()
@@ -1795,6 +2098,34 @@ public object FfiConverterSequenceTypeChainInfo: FfiConverterRustBuffer<List<Cha
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeChainInfo.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypePsbtOutput: FfiConverterRustBuffer<List<PsbtOutput>> {
+    override fun read(buf: ByteBuffer): List<PsbtOutput> {
+        val len = buf.getInt()
+        return List<PsbtOutput>(len) {
+            FfiConverterTypePsbtOutput.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<PsbtOutput>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypePsbtOutput.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<PsbtOutput>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypePsbtOutput.write(it, buf)
         }
     }
 } fun `supportedChains`(): List<ChainInfo> {

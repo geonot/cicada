@@ -43,6 +43,23 @@ fn generate_seal_open_roundtrip() {
 }
 
 #[test]
+fn psbt_and_taproot_cross_the_boundary() {
+    let s = abandon();
+    assert_eq!(
+        s.taproot_address(0, false, 0).unwrap(),
+        "bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr"
+    );
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../core/testdata/psbt.json")).unwrap();
+    let case = &fixture[0];
+    let out = s.sign_psbt(hex::decode(case["psbt"].as_str().unwrap()).unwrap()).unwrap();
+    assert_eq!(hex::encode(&out.psbt), case["signedPsbt"].as_str().unwrap());
+    assert_eq!(out.fee, case["fee"].as_u64().unwrap());
+    assert!(out.outputs[1].change && !out.outputs[0].change);
+    assert_eq!(out.transaction.unwrap().id, case["txid"].as_str().unwrap());
+    assert!(s.sign_psbt(b"psbt\xff".to_vec()).is_err());
+}
+
+#[test]
 fn signs_json_rpc_requests() {
     let s = abandon();
     let tx = r#"{"chainId":"0x1","nonce":"0x0","maxPriorityFeePerGas":"1000000000","maxFeePerGas":"20000000000","gas":"21000","to":"0x3535353535353535353535353535353535353535","value":"0x0"}"#;

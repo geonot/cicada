@@ -288,6 +288,11 @@ RustBuffer uniffi_cicada_ffi_fn_method_walletsession_personal_sign(uint64_t ptr,
 RustBuffer uniffi_cicada_ffi_fn_method_walletsession_seal(uint64_t ptr, RustBuffer passphrase, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_SIGN_PSBT
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_SIGN_PSBT
+RustBuffer uniffi_cicada_ffi_fn_method_walletsession_sign_psbt(uint64_t ptr, RustBuffer psbt, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_SIGN_TRANSACTION
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_SIGN_TRANSACTION
 RustBuffer uniffi_cicada_ffi_fn_method_walletsession_sign_transaction(uint64_t ptr, RustBuffer chain, RustBuffer tx_json, uint32_t account, uint32_t index, RustCallStatus *_Nonnull out_status
@@ -296,6 +301,11 @@ RustBuffer uniffi_cicada_ffi_fn_method_walletsession_sign_transaction(uint64_t p
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_SIGN_TYPED_DATA
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_SIGN_TYPED_DATA
 RustBuffer uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data(uint64_t ptr, RustBuffer typed_json, uint32_t account, uint32_t index, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_TAPROOT_ADDRESS
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_TAPROOT_ADDRESS
+RustBuffer uniffi_cicada_ffi_fn_method_walletsession_taproot_address(uint64_t ptr, uint32_t account, int8_t change, uint32_t index, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_SUPPORTED_CHAINS
@@ -594,6 +604,12 @@ uint16_t uniffi_cicada_ffi_checksum_method_walletsession_seal(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_SIGN_PSBT
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_SIGN_PSBT
+uint16_t uniffi_cicada_ffi_checksum_method_walletsession_sign_psbt(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_SIGN_TRANSACTION
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_SIGN_TRANSACTION
 uint16_t uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction(void
@@ -603,6 +619,12 @@ uint16_t uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_SIGN_TYPED_DATA
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_SIGN_TYPED_DATA
 uint16_t uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_TAPROOT_ADDRESS
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_TAPROOT_ADDRESS
+uint16_t uniffi_cicada_ffi_checksum_method_walletsession_taproot_address(void
     
 );
 #endif
