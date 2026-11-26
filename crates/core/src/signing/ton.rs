@@ -13,6 +13,7 @@ const WALLET_ID: u32 = 698_983_191;
 const SEND_MODE: u128 = 3;
 const MAX_COINS: u128 = (1 << 120) - 1;
 const MAX_COMMENT: usize = 1024;
+const JETTON_TRANSFER: u32 = 0x0f8a_7ea5;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Cell {
@@ -65,7 +66,7 @@ impl Builder {
         self.uint(len as u128, 4).uint(v, len * 8)
     }
 
-    fn address(self, (workchain, hash): (i8, [u8; 32])) -> Self {
+    fn address(self, (workchain, hash): Address) -> Self {
         self.uint(0b100, 3).uint(u128::from(workchain as u8), 8).bytes(&hash)
     }
 
@@ -119,28 +120,57 @@ pub fn account_id(public: &[u8; 32]) -> [u8; 32] {
     state_init(public).and_then(Builder::cell).expect("wallet state init fits in a cell").hash
 }
 
-pub fn sign(tx: &Value, key: &EdKey) -> Result<Signed> {
-    let f = Fields::new(tx, &["to", "amount", "seqno", "validUntil", "comment", "bounce"])?;
-    let (dest, bounceable) = parse_address(f.str("to")?)?;
-    let amount = positive("amount", f.u128("amount")?)?;
-    if amount > MAX_COINS {
-        return Err(invalid("amount exceeds the TON coin encoding"));
+type Address = (i8, [u8; 32]);
+
+fn coins(f: &Fields, k: &str) -> Result<u128> {
+    match f.u128(k)? {
+        n if n > MAX_COINS => Err(invalid(format!("{k} exceeds the TON coin encoding"))),
+        n => Ok(n),
     }
+}
+
+pub fn sign(tx: &Value, key: &EdKey) -> Result<Signed> {
+    let jetton = tx.get("jettonWallet").is_some();
+    let allowed: &[&str] = match jetton {
+        true => &[
+            "jettonWallet",
+            "to",
+            "amount",
+            "tonAmount",
+            "forwardTonAmount",
+            "queryId",
+            "seqno",
+            "validUntil",
+            "comment",
+        ],
+        false => &["to", "amount", "seqno", "validUntil", "comment", "bounce"],
+    };
+    let f = Fields::new(tx, allowed)?;
+    let public = key.public();
+    let own = (0, account_id(&public));
     let seqno = f.u32("seqno")?;
     let valid_until = positive("validUntil", f.u32("validUntil")?)?;
-    let body = match f.opt("comment", Fields::str)? {
+    let comment = match f.opt("comment", Fields::str)? {
         Some(c) if c.len() > MAX_COMMENT => return Err(invalid(format!("comment exceeds {MAX_COMMENT} bytes"))),
-        Some(c) => string_tail(Builder::default().uint(0, 32), c.as_bytes())?.cell()?,
-        None => Builder::default().cell()?,
+        Some(c) => Some(string_tail(Builder::default().uint(0, 32), c.as_bytes())?.cell()?),
+        None => None,
+    };
+    let (dest, value, bounce, body) = match jetton {
+        true => jetton_transfer(&f, own, comment)?,
+        false => {
+            let (dest, bounceable) = parse_address(f.str("to")?)?;
+            let body = comment.map_or_else(|| Builder::default().cell(), Ok)?;
+            (dest, positive("amount", coins(&f, "amount")?)?, f.bool("bounce")?.unwrap_or(bounceable), body)
+        }
     };
     let message = Builder::default()
         .uint(0, 1)
         .uint(1, 1)
-        .uint(f.bool("bounce")?.unwrap_or(bounceable).into(), 1)
+        .uint(bounce.into(), 1)
         .uint(0, 1)
         .uint(0, 2)
         .address(dest)
-        .coins(amount)
+        .coins(value)
         .uint(0, 1)
         .coins(0)
         .coins(0)
@@ -159,8 +189,7 @@ pub fn sign(tx: &Value, key: &EdKey) -> Result<Signed> {
     let signature = key.sign(&Cell::new(signing.bits.clone(), signing.refs.clone())?.hash);
     let body = Builder::default().bytes(&signature).append(&signing.bits, &signing.refs).cell()?;
 
-    let public = key.public();
-    let mut ext = Builder::default().uint(0b10, 2).uint(0, 2).address((0, account_id(&public))).coins(0);
+    let mut ext = Builder::default().uint(0b10, 2).uint(0, 2).address(own).coins(0);
     ext = match seqno {
         0 => {
             let init = state_init(&public)?;
@@ -176,6 +205,37 @@ pub fn sign(tx: &Value, key: &EdKey) -> Result<Signed> {
     Ok(Signed::new(serialize(&ext), hex::encode(ext.hash)))
 }
 
+fn jetton_transfer(f: &Fields, own: Address, comment: Option<Cell>) -> Result<(Address, u128, bool, Cell)> {
+    let (wallet, _) = parse_address(f.str("jettonWallet")?)?;
+    let (to, _) = parse_address(f.str("to")?)?;
+    if wallet == own || to == own || to == wallet {
+        return Err(invalid("jettonWallet, to and the sending wallet must all differ"));
+    }
+    let amount = positive("amount", coins(f, "amount")?)?;
+    let ton = positive("tonAmount", coins(f, "tonAmount")?)?;
+    let forward = f.opt("forwardTonAmount", coins)?.unwrap_or(0);
+    if forward >= ton {
+        return Err(invalid(format!("forwardTonAmount {forward} must be below tonAmount {ton}")));
+    }
+    if comment.is_some() && forward == 0 {
+        return Err(invalid("a jetton comment is only delivered with forwardTonAmount > 0"));
+    }
+    let query_id = f.opt("queryId", Fields::u64)?.unwrap_or(0);
+    let body = Builder::default()
+        .uint(JETTON_TRANSFER.into(), 32)
+        .uint(query_id.into(), 64)
+        .coins(amount)
+        .address(to)
+        .address(own)
+        .uint(0, 1)
+        .coins(forward);
+    let body = match comment {
+        Some(c) => body.uint(1, 1).reference(c),
+        None => body.uint(0, 1),
+    };
+    Ok((wallet, ton, true, body.cell()?))
+}
+
 fn string_tail(b: Builder, s: &[u8]) -> Result<Builder> {
     let fits = b.available() / 8;
     match s.len() > fits {
@@ -187,7 +247,7 @@ fn string_tail(b: Builder, s: &[u8]) -> Result<Builder> {
     }
 }
 
-fn parse_address(s: &str) -> Result<((i8, [u8; 32]), bool)> {
+fn parse_address(s: &str) -> Result<(Address, bool)> {
     let bad = |why: &str| invalid(format!("{why}: {s}"));
     if let Some((wc, h)) = s.split_once(':') {
         let wc: i8 = wc.parse().map_err(|_| bad("bad workchain"))?;

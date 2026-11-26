@@ -380,6 +380,24 @@ fn account_chains_reject_unsafe_requests() {
     reject_spl(&set("to", w.address(Chain::Solana, 0, 0).unwrap().into()));
     reject_spl(&set("tokenProgram", "11111111111111111111111111111111".into()));
     reject_spl(&set("createAccount", "yes".into()));
+
+    let jetton = cases.as_array().unwrap().iter().find(|c| c["tx"]["jettonWallet"].is_string()).unwrap()["tx"].clone();
+    let own = w.address(Chain::Ton, 0, 0).unwrap();
+    let reject_jetton = |edit: &dyn Fn(&mut Value)| {
+        let mut tx = jetton.clone();
+        edit(&mut tx);
+        assert!(w.sign_transaction(Chain::Ton, &tx, 0, 0).is_err(), "jetton accepted {tx}");
+    };
+    reject_jetton(&set("amount", "0".into()));
+    reject_jetton(&set("tonAmount", "0".into()));
+    reject_jetton(&set("forwardTonAmount", "50000000".into()));
+    reject_jetton(&set("comment", "hi".into()));
+    reject_jetton(&set("bounce", false.into()));
+    reject_jetton(&set("to", own.clone().into()));
+    reject_jetton(&set("jettonWallet", own.into()));
+    reject_jetton(&|t| t["to"] = t["jettonWallet"].clone());
+    reject_jetton(&set("queryId", "18446744073709551616".into()));
+    reject_jetton(&set("amount", "1329227995784915872903807060280344576".into()));
 }
 
 #[test]

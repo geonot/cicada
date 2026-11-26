@@ -209,5 +209,36 @@ for (const [account, tx] of [
   add('ton', tx, account, hex(cell.toBoc()), { id: hex(cell.hash()) });
 }
 
+const tonAddr = (n, bounceable) => new Address(0, Buffer.alloc(32, n)).toString({ bounceable, urlSafe: true });
+for (const [account, tx] of [
+  [0, { jettonWallet: tonAddr(0x21, true), to: tonAddr(0x22, false), amount: '1000000', tonAmount: '50000000', seqno: 3, validUntil: 1767225660 }],
+  [0, { jettonWallet: tonAddr(0x23, true), to: '0:' + 'ab'.repeat(32), amount: '1329227995784915872903807060280344575', tonAmount: '100000000', forwardTonAmount: '1', queryId: '18446744073709551615', seqno: 0, validUntil: 1767225660, comment: 'cicada jetton ✓' }],
+  [1, { jettonWallet: tonAddr(0x24, false), to: tonAddr(0x25, true), amount: '1', tonAmount: '2', forwardTonAmount: '1', seqno: 9, validUntil: 4294967295, comment: 'x'.repeat(300) }],
+]) {
+  const keys = slip10(`m/44'/607'/${account}'`);
+  const wallet = WalletContractV4.create({ workchain: 0, publicKey: Buffer.from(keys.publicKey) });
+  const to = Address.isFriendly(tx.to) ? Address.parseFriendly(tx.to).address : Address.parseRaw(tx.to);
+  const payload = beginCell()
+    .storeUint(0x0f8a7ea5, 32)
+    .storeUint(BigInt(tx.queryId ?? 0), 64)
+    .storeCoins(BigInt(tx.amount))
+    .storeAddress(to)
+    .storeAddress(wallet.address)
+    .storeBit(0)
+    .storeCoins(BigInt(tx.forwardTonAmount ?? 0))
+    .storeMaybeRef(tx.comment ? beginCell().storeUint(0, 32).storeStringTail(tx.comment).endCell() : null)
+    .endCell();
+  const body = wallet.createTransfer({
+    seqno: tx.seqno,
+    secretKey: Buffer.from(keys.secretKey),
+    timeout: tx.validUntil,
+    sendMode: SendMode.PAY_GAS_SEPARATELY + SendMode.IGNORE_ERRORS,
+    messages: [internal({ to: Address.parseFriendly(tx.jettonWallet).address, value: BigInt(tx.tonAmount), bounce: true, body: payload })],
+  });
+  const ext = external({ to: wallet.address, init: tx.seqno === 0 ? wallet.init : undefined, body });
+  const cell = beginCell().store(storeMessage(ext)).endCell();
+  add('ton', tx, account, hex(cell.toBoc()), { id: hex(cell.hash()) });
+}
+
 writeFileSync(new URL('../../crates/core/testdata/account.json', import.meta.url), JSON.stringify(out, null, 1) + '\n');
 for (const c of out) console.log(c.chain, c.account, c.raw.length / 2, c.id ?? '');
