@@ -1679,6 +1679,18 @@ public func planSend(holdingsJson: String, railsJson: String, amount: String, ga
     )
 })
 }
+public func proveDollarBalance(token: String, holder: String, headerJson: String, proofJson: String, trustedBlockHash: String?)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_prove_dollar_balance(
+        FfiConverterString.lower(token),
+        FfiConverterString.lower(holder),
+        FfiConverterString.lower(headerJson),
+        FfiConverterString.lower(proofJson),
+        FfiConverterOptionString.lower(trustedBlockHash),uniffiCallStatus
+    )
+})
+}
 public func readPayRequest(uri: String, now: UInt64)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
         uniffiCallStatus in
@@ -1748,6 +1760,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_cicada_ffi_checksum_func_plan_send() != 20534) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_func_prove_dollar_balance() != 54438) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_cicada_ffi_checksum_func_read_pay_request() != 49743) {

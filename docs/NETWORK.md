@@ -208,8 +208,23 @@ Example: the sender holds Base USDC and the recipient only has a Solana rail.
 
 ## 5. Order of work
 
-1. **Core: proof verifier.** Port `scripts/prove_balance.py` to Rust, with recorded proofs as
-   fixtures, the blacklist bit and implementation pinning.
+1. **Core: proof verifier. Done (v46–v47).** `crates/core/src/proof.rs`:
+   - strict RLP and Merkle-Patricia verification, covering both inclusion and exclusion proofs
+   - header rebuild through Prague (`requestsHash`)
+   - `prove_dollar_balance(token, holder, header, proof, trusted_hash?)`, exposed in the FFI and
+     WASM bindings
+
+   It is tested against proofs recorded live (`scripts/record_proofs.py`) on Ethereum, Arbitrum,
+   Polygon and Optimism. Those cover a funded holder, the blacklisted address and an empty
+   address on each chain. A byte flip in any proof node is rejected. Implementations are pinned
+   per token in `data/stablecoins.json`; on mismatch, the verifier refuses and asks for quorum.
+
+   **Avalanche is excluded.** Coreth headers carry extension fields we do not rebuild. Worse, the
+   recorded `eth_getProof` account proof did not hash to the block's `stateRoot`, or to any
+   block's within the next 24. Until that is understood, Avalanche balances are quorum-only.
+
+   Base is provable by layout, but its public node would not serve a proof within the recording
+   window, so it has no fixture yet.
 2. **Core: header trust.** Ethereum sync committee, then L2 sequencer-signature checks.
 3. **Client source layer.** Signed endpoint list, racing, Oblivious HTTP, k-of-n quorum for
    Solana, Tron and BSC.

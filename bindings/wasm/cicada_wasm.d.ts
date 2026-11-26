@@ -63,6 +63,8 @@ export function parseUsd(amount: string): string;
 
 export function planSend(holdings_json: string, rails_json: string, amount: string, gas_networks_json: string): string;
 
+export function proveDollarBalance(token: string, holder: string, header_json: string, proof_json: string, trusted_block_hash?: string | null): string;
+
 export function readPayRequest(uri: string, now: number): string;
 
 export function reviewPersonalMessage(message: Uint8Array | number[]): string;
@@ -104,6 +106,7 @@ export interface InitOutput {
     readonly dollarTokens: () => [number, number];
     readonly parseUsd: (a: number, b: number) => [number, number, number, number];
     readonly planSend: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
+    readonly proveDollarBalance: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
     readonly readPayRequest: (a: number, b: number, c: number) => [number, number, number, number];
     readonly reviewPersonalMessage: (a: number, b: number) => [number, number];
     readonly reviewTypedData: (a: number, b: number, c: number, d: number) => [number, number, number, number];

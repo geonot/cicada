@@ -240,6 +240,24 @@ pub fn plan_send(
     Ok(plan.map_err(err)?.to_string())
 }
 
+#[wasm_bindgen(js_name = proveDollarBalance)]
+pub fn prove_dollar_balance(
+    token: &str,
+    holder: &str,
+    header_json: &str,
+    proof_json: &str,
+    trusted_block_hash: Option<String>,
+) -> Result<String, JsError> {
+    let out = cicada_core::proof::prove_json(
+        token,
+        holder,
+        &json(header_json)?,
+        &json(proof_json)?,
+        trusted_block_hash.as_deref(),
+    );
+    Ok(out.map_err(err)?.to_string())
+}
+
 #[wasm_bindgen(js_name = readPayRequest)]
 pub fn read_pay_request(uri: &str, now: f64) -> Result<String, JsError> {
     Ok(cicada_core::dollars::api::read_pay_request(uri, seconds(now)?).map_err(err)?.to_string())

@@ -26,6 +26,7 @@ export const dollarBalance: (a: number, b: number) => [number, number, number, n
 export const dollarTokens: () => [number, number];
 export const parseUsd: (a: number, b: number) => [number, number, number, number];
 export const planSend: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
+export const proveDollarBalance: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
 export const readPayRequest: (a: number, b: number, c: number) => [number, number, number, number];
 export const reviewPersonalMessage: (a: number, b: number) => [number, number];
 export const reviewTypedData: (a: number, b: number, c: number, d: number) => [number, number, number, number];

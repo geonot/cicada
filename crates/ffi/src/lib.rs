@@ -172,6 +172,24 @@ pub fn plan_send(
 }
 
 #[uniffi::export]
+pub fn prove_dollar_balance(
+    token: String,
+    holder: String,
+    header_json: String,
+    proof_json: String,
+    trusted_block_hash: Option<String>,
+) -> Result<String, FfiError> {
+    let out = cicada_core::proof::prove_json(
+        &token,
+        &holder,
+        &json(&header_json)?,
+        &json(&proof_json)?,
+        trusted_block_hash.as_deref(),
+    )?;
+    Ok(out.to_string())
+}
+
+#[uniffi::export]
 pub fn read_pay_request(uri: String, now: u64) -> Result<String, FfiError> {
     Ok(cicada_core::dollars::api::read_pay_request(&uri, now)?.to_string())
 }

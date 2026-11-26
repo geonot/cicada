@@ -357,6 +357,52 @@ pub fn dollar_balance(token: &str, holder: &str, header_json: &Value, proof_json
     dollar_balance_at(token, holder, &header(header_json)?, proof_json)
 }
 
+pub fn dollar_balance_trusted(
+    token: &str,
+    holder: &str,
+    header_json: &Value,
+    proof_json: &Value,
+    trusted_hash: &[u8; 32],
+) -> Result<ProvenBalance> {
+    let h = header(header_json)?;
+    if h.hash != *trusted_hash {
+        return Err(invalid("header is not the block the light client trusts"));
+    }
+    dollar_balance_at(token, holder, &h, proof_json)
+}
+
+impl ProvenBalance {
+    pub fn to_json(&self, trusted: bool) -> Value {
+        serde_json::json!({
+            "token": self.token,
+            "holder": self.holder,
+            "block": self.block,
+            "blockHash": format!("0x{}", hex::encode(self.block_hash)),
+            "units": self.units.to_string(),
+            "usd": crate::dollars::api::usd_json(self.usd),
+            "blacklisted": self.blacklisted,
+            "implementation": self.implementation,
+            "headerTrusted": trusted,
+        })
+    }
+}
+
+pub fn prove_json(
+    token: &str,
+    holder: &str,
+    header_json: &Value,
+    proof_json: &Value,
+    trusted: Option<&str>,
+) -> Result<Value> {
+    match trusted {
+        None => Ok(dollar_balance(token, holder, header_json, proof_json)?.to_json(false)),
+        Some(t) => {
+            let hash = hash32(&num::hex_bytes(t)?)?;
+            Ok(dollar_balance_trusted(token, holder, header_json, proof_json, &hash)?.to_json(true))
+        }
+    }
+}
+
 pub fn dollar_balance_at(token: &str, holder: &str, h: &Header, proof_json: &Value) -> Result<ProvenBalance> {
     let coin = find(token)?;
     let layout = coin

@@ -1226,6 +1226,31 @@ fn balance_proofs_reject_every_lie() {
     p["address"] = "0x3535353535353535353535353535353535353535".into();
     assert!(ok(&r["header"], &p).is_err());
 
+    let trusted: [u8; 32] = hex::decode(&r["header"]["hash"].as_str().unwrap()[2..]).unwrap().try_into().unwrap();
+    assert!(cicada_core::proof::dollar_balance_trusted(
+        "ethereum:usdc",
+        holder,
+        &r["header"],
+        &case["proof"],
+        &trusted
+    )
+    .is_ok());
+    let mut other_hash = trusted;
+    other_hash[0] ^= 1;
+    assert!(
+        cicada_core::proof::dollar_balance_trusted("ethereum:usdc", holder, &r["header"], &case["proof"], &other_hash)
+            .is_err(),
+        "a valid header that is not the trusted one"
+    );
+    let j = cicada_core::proof::prove_json(
+        "ethereum:usdc",
+        holder,
+        &r["header"],
+        &case["proof"],
+        Some(r["header"]["hash"].as_str().unwrap()),
+    )
+    .unwrap();
+    assert_eq!((j["headerTrusted"].as_bool(), j["units"].as_str()), (Some(true), case["balance"].as_str()));
     let other = &r["cases"][1];
     assert!(dollar_balance("ethereum:usdc", holder, &r["header"], &other["proof"]).is_err(), "another holder's proof");
     let polygon = &records[2];

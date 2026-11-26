@@ -379,6 +379,11 @@ RustBuffer uniffi_cicada_ffi_fn_func_parse_usd(RustBuffer amount, RustCallStatus
 RustBuffer uniffi_cicada_ffi_fn_func_plan_send(RustBuffer holdings_json, RustBuffer rails_json, RustBuffer amount, RustBuffer gas_networks_json, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_PROVE_DOLLAR_BALANCE
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_PROVE_DOLLAR_BALANCE
+RustBuffer uniffi_cicada_ffi_fn_func_prove_dollar_balance(RustBuffer token, RustBuffer holder, RustBuffer header_json, RustBuffer proof_json, RustBuffer trusted_block_hash, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_READ_PAY_REQUEST
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_READ_PAY_REQUEST
 RustBuffer uniffi_cicada_ffi_fn_func_read_pay_request(RustBuffer uri, uint64_t now, RustCallStatus *_Nonnull out_status
@@ -686,6 +691,12 @@ uint16_t uniffi_cicada_ffi_checksum_func_parse_usd(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_PLAN_SEND
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_PLAN_SEND
 uint16_t uniffi_cicada_ffi_checksum_func_plan_send(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_PROVE_DOLLAR_BALANCE
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_PROVE_DOLLAR_BALANCE
+uint16_t uniffi_cicada_ffi_checksum_func_prove_dollar_balance(void
     
 );
 #endif

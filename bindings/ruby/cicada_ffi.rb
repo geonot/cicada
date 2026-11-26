@@ -1510,6 +1510,10 @@ module UniFFILib
     [RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
     RustBuffer.by_value
   
+  attach_function :uniffi_cicada_ffi_fn_func_prove_dollar_balance,
+    [RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
   attach_function :uniffi_cicada_ffi_fn_func_read_pay_request,
     [RustBuffer.by_value, :uint64, RustCallStatus.by_ref],
     RustBuffer.by_value
@@ -1751,6 +1755,10 @@ module UniFFILib
     :uint16
   
   attach_function :uniffi_cicada_ffi_checksum_func_plan_send,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_func_prove_dollar_balance,
     [],
     :uint16
   
@@ -2105,6 +2113,30 @@ def self.plan_send(holdings_json, rails_json, amount, gas_networks_json)
     
     
   result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_plan_send,RustBuffer.alloc_from_string(holdings_json),RustBuffer.alloc_from_string(rails_json),RustBuffer.alloc_from_string(amount),RustBuffer.alloc_from_string(gas_networks_json))
+  return result.consume_into_string
+end
+
+
+  
+  
+
+def self.prove_dollar_balance(token, holder, header_json, proof_json, trusted_block_hash)
+    token = ::CicadaFfi::uniffi_utf8(token)
+    
+    
+    holder = ::CicadaFfi::uniffi_utf8(holder)
+    
+    
+    header_json = ::CicadaFfi::uniffi_utf8(header_json)
+    
+    
+    proof_json = ::CicadaFfi::uniffi_utf8(proof_json)
+    
+    
+    trusted_block_hash = (trusted_block_hash ? ::CicadaFfi::uniffi_utf8(trusted_block_hash) : nil)
+    RustBuffer.check_lower_Optionalstring(trusted_block_hash)
+    
+  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_prove_dollar_balance,RustBuffer.alloc_from_string(token),RustBuffer.alloc_from_string(holder),RustBuffer.alloc_from_string(header_json),RustBuffer.alloc_from_string(proof_json),RustBuffer.alloc_from_Optionalstring(trusted_block_hash))
   return result.consume_into_string
 end
 

@@ -26,7 +26,12 @@ All three wrap the same `cicada_core::Wallet`, so they share one surface:
 
 | dollars | free `dollar_tokens()`, `parse_usd(s)`, `dollar_balance(holdings_json)`, `plan_send(holdings, rails, amount, gas_networks)`, `read_pay_request(uri, now)`; session `sign_usd_authorization(req_json, now, account, index)`, `create_pay_request(spec_json, account, index)` | `dollarTokens`, `parseUsd`, `dollarBalance`, `planSend`, `readPayRequest`, `signUsdAuthorization`, `createPayRequest` |
 
-The dollar model is described in `docs/DOLLARS.md`.
+| balance proof | free `prove_dollar_balance(token, holder, header_json, proof_json, trusted_block_hash?)` -> JSON `{units, usd, blacklisted, implementation, block, blockHash, headerTrusted}` | `proveDollarBalance` |
+
+The dollar model is described in `docs/DOLLARS.md`. The proof model is in `docs/NETWORK.md`.
+Without `trusted_block_hash`, a proof only shows that the balance is consistent with a header
+the node chose (`headerTrusted: false`). Show such a balance as unconfirmed until a light client
+or a quorum supplies the trusted hash.
 
 Imported and watch-only accounts live inside the sealed vault, so call `seal` after changing them.
 `WalletSession` is internally locked; `WasmWallet` methods that add or remove accounts take `&mut self`.

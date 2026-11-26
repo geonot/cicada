@@ -683,6 +683,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_cicada_ffi_checksum_func_plan_send(
     ): Int
+    external fun uniffi_cicada_ffi_checksum_func_prove_dollar_balance(
+    ): Int
     external fun uniffi_cicada_ffi_checksum_func_read_pay_request(
     ): Int
     external fun uniffi_cicada_ffi_checksum_func_review_personal_message(
@@ -808,6 +810,8 @@ internal object UniffiLib {
     external fun uniffi_cicada_ffi_fn_func_parse_usd(`amount`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_func_plan_send(`holdingsJson`: RustBuffer.ByValue,`railsJson`: RustBuffer.ByValue,`amount`: RustBuffer.ByValue,`gasNetworksJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_prove_dollar_balance(`token`: RustBuffer.ByValue,`holder`: RustBuffer.ByValue,`headerJson`: RustBuffer.ByValue,`proofJson`: RustBuffer.ByValue,`trustedBlockHash`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_func_read_pay_request(`uri`: RustBuffer.ByValue,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -948,6 +952,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_func_plan_send() and 0xFFFF) != 20534) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_func_prove_dollar_balance() and 0xFFFF) != 54438) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_func_read_pay_request() and 0xFFFF) != 49743) {
@@ -2646,6 +2653,22 @@ public object FfiConverterSequenceTypePsbtOutput: FfiConverterRustBuffer<List<Ps
         FfiConverterString.lower(`railsJson`),
         FfiConverterString.lower(`amount`),
         FfiConverterString.lower(`gasNetworksJson`),_status)
+}
+    )
+    }
+    
+
+    @Throws(FfiException::class) fun `proveDollarBalance`(`token`: kotlin.String, `holder`: kotlin.String, `headerJson`: kotlin.String, `proofJson`: kotlin.String, `trustedBlockHash`: kotlin.String?): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_prove_dollar_balance(
+    
+        
+        FfiConverterString.lower(`token`),
+        FfiConverterString.lower(`holder`),
+        FfiConverterString.lower(`headerJson`),
+        FfiConverterString.lower(`proofJson`),
+        FfiConverterOptionalString.lower(`trustedBlockHash`),_status)
 }
     )
     }

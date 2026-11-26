@@ -532,6 +532,8 @@ def _uniffi_check_api_checksums(lib):
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_plan_send() != 20534:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_prove_dollar_balance() != 54438:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_read_pay_request() != 49743:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_review_personal_message() != 12087:
@@ -625,6 +627,9 @@ _UniffiLib.uniffi_cicada_ffi_checksum_func_parse_usd.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_func_plan_send.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_func_plan_send.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_prove_dollar_balance.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_prove_dollar_balance.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_func_read_pay_request.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_func_read_pay_request.restype = ctypes.c_uint16
@@ -725,6 +730,15 @@ _UniffiLib.uniffi_cicada_ffi_fn_func_plan_send.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_cicada_ffi_fn_func_plan_send.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_func_prove_dollar_balance.argtypes = (
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_prove_dollar_balance.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_func_read_pay_request.argtypes = (
     _UniffiRustBuffer,
     ctypes.c_uint64,
@@ -2180,6 +2194,32 @@ def plan_send(holdings_json: str,rails_json: str,amount: str,gas_networks_json: 
         *_uniffi_lowered_args,
     )
     return _uniffi_lift_return(_uniffi_ffi_result)
+def prove_dollar_balance(token: str,holder: str,header_json: str,proof_json: str,trusted_block_hash: typing.Optional[str]) -> str:
+    
+    _UniffiFfiConverterString.check_lower(token)
+
+    _UniffiFfiConverterString.check_lower(holder)
+
+    _UniffiFfiConverterString.check_lower(header_json)
+
+    _UniffiFfiConverterString.check_lower(proof_json)
+
+    _UniffiFfiConverterOptionalString.check_lower(trusted_block_hash)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterString.lower(token),
+        _UniffiFfiConverterString.lower(holder),
+        _UniffiFfiConverterString.lower(header_json),
+        _UniffiFfiConverterString.lower(proof_json),
+        _UniffiFfiConverterOptionalString.lower(trusted_block_hash),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterString.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_prove_dollar_balance,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
 def read_pay_request(uri: str,now: int) -> str:
     
     _UniffiFfiConverterString.check_lower(uri)
@@ -2273,6 +2313,7 @@ __all__ = [
     "dollar_tokens",
     "parse_usd",
     "plan_send",
+    "prove_dollar_balance",
     "read_pay_request",
     "review_personal_message",
     "review_typed_data",
