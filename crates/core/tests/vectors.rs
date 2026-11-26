@@ -1144,6 +1144,101 @@ fn base64url_encode(b: &[u8]) -> String {
 }
 
 #[test]
+fn dollar_balances_are_proven_from_recorded_nodes() {
+    use cicada_core::proof::{dollar_balance, dollar_balance_at, header, Header};
+    let records = fixture("proofs.json");
+    let mut proven = 0;
+    for r in records.as_array().unwrap() {
+        let network = r["network"].as_str().unwrap();
+        let token = format!("{network}:usdc");
+        if network == "avalanche" {
+            assert!(header(&r["header"]).is_err(), "coreth headers carry extra fields we do not rebuild");
+            let hex32 =
+                |k: &str| <[u8; 32]>::try_from(hex::decode(&r["header"][k].as_str().unwrap()[2..]).unwrap()).unwrap();
+            let h = Header { hash: hex32("hash"), number: 0, timestamp: 0, state_root: hex32("stateRoot") };
+            for case in r["cases"].as_array().unwrap() {
+                let err = dollar_balance_at(&token, case["holder"].as_str().unwrap(), &h, &case["proof"]).unwrap_err();
+                assert!(err.to_string().contains("quorum"), "avalanche is not provable: {err}");
+            }
+            continue;
+        }
+        let h = header(&r["header"]).unwrap_or_else(|e| panic!("{network} header: {e}"));
+        for case in r["cases"].as_array().unwrap() {
+            let holder = case["holder"].as_str().unwrap();
+            let got = dollar_balance_at(&token, holder, &h, &case["proof"])
+                .unwrap_or_else(|e| panic!("{network} {holder}: {e}"));
+            assert_eq!(got.units.to_string(), case["balance"].as_str().unwrap(), "{network} {holder}");
+            assert_eq!(got.blacklisted, case["blacklisted"].as_bool().unwrap(), "{network} {holder} blacklist");
+            assert_eq!(dollar_balance(&token, holder, &r["header"], &case["proof"]).unwrap(), got);
+            proven += 1;
+        }
+    }
+    assert_eq!(proven, 12);
+}
+
+#[test]
+fn balance_proofs_reject_every_lie() {
+    use cicada_core::proof::dollar_balance;
+    let records = fixture("proofs.json");
+    let r = &records[0];
+    let case = &r["cases"][0];
+    let holder = case["holder"].as_str().unwrap();
+    let ok = |h: &Value, p: &Value| dollar_balance("ethereum:usdc", holder, h, p);
+    assert!(ok(&r["header"], &case["proof"]).is_ok());
+
+    let mut h = r["header"].clone();
+    h["stateRoot"] = format!("0x{}", "11".repeat(32)).into();
+    assert!(ok(&h, &case["proof"]).is_err(), "swapped state root breaks the block hash");
+    let mut h = r["header"].clone();
+    h["number"] = "0x1".into();
+    assert!(ok(&h, &case["proof"]).is_err());
+    let mut h = r["header"].clone();
+    h.as_object_mut().unwrap().remove("withdrawalsRoot");
+    assert!(ok(&h, &case["proof"]).is_err(), "fork fields must be contiguous");
+
+    let flip = |path: &[&str], node: usize| {
+        let mut p = case["proof"].clone();
+        let mut cursor = &mut p;
+        for k in path {
+            cursor = if let Ok(i) = k.parse::<usize>() { &mut cursor[i] } else { &mut cursor[*k] };
+        }
+        let s = cursor[node].as_str().unwrap().to_string();
+        let mut b = hex::decode(&s[2..]).unwrap();
+        let at = b.len() - 3;
+        b[at] ^= 1;
+        cursor[node] = format!("0x{}", hex::encode(b)).into();
+        p
+    };
+    for node in 0..case["proof"]["accountProof"].as_array().unwrap().len() {
+        assert!(ok(&r["header"], &flip(&["accountProof"], node)).is_err(), "account node {node}");
+    }
+    for node in 0..case["proof"]["storageProof"][0]["proof"].as_array().unwrap().len() {
+        assert!(ok(&r["header"], &flip(&["storageProof", "0", "proof"], node)).is_err(), "storage node {node}");
+    }
+
+    let mut p = case["proof"].clone();
+    p["storageProof"][0]["proof"].as_array_mut().unwrap().pop();
+    assert!(ok(&r["header"], &p).is_err(), "truncated proof");
+    let mut p = case["proof"].clone();
+    p["storageProof"].as_array_mut().unwrap().remove(1);
+    assert!(ok(&r["header"], &p).is_err(), "implementation slot is required");
+    let mut p = case["proof"].clone();
+    p["address"] = "0x3535353535353535353535353535353535353535".into();
+    assert!(ok(&r["header"], &p).is_err());
+
+    let other = &r["cases"][1];
+    assert!(dollar_balance("ethereum:usdc", holder, &r["header"], &other["proof"]).is_err(), "another holder's proof");
+    let polygon = &records[2];
+    assert!(
+        dollar_balance("ethereum:usdc", holder, &polygon["header"], &case["proof"]).is_err(),
+        "proof from another chain"
+    );
+    assert!(dollar_balance("base:usdc", holder, &r["header"], &case["proof"]).is_err(), "wrong token");
+    assert!(dollar_balance("ethereum:usdt", holder, &r["header"], &case["proof"]).is_err(), "USDT has no proof layout");
+    assert!(dollar_balance("solana:usdc", holder, &r["header"], &case["proof"]).is_err());
+}
+
+#[test]
 fn bip86_taproot_addresses() {
     let w = Wallet::restore(ABANDON, "").unwrap();
     for (account, change, index, want) in [

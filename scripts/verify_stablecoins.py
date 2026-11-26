@@ -91,6 +91,39 @@ def evm(network, symbol, contract):
     return entry
 
 
+IMPLEMENTATION_SLOT = "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3"
+BALANCE_MASK = (1 << 255) - 1
+
+
+def rpc_result(url, method, params):
+    reply = post(url, {"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
+    if "error" in reply:
+        raise RuntimeError(f"{method}: {reply['error']}")
+    return reply["result"]
+
+
+def fiattoken_layout(entry):
+    """Pin the proxy implementation and confirm balances live in slot 9 with the blacklist in bit 255."""
+    _, url = EVM[entry["network"]]
+    token = entry["contract"]
+    impl = rpc_result(url, "eth_getStorageAt", [token, IMPLEMENTATION_SLOT, "latest"])
+    head = int(rpc_result(url, "eth_blockNumber", []), 16)
+    topic = "0x" + k256(b"Transfer(address,address,uint256)").hex()
+    logs = rpc_result(url, "eth_getLogs", [{"address": token, "fromBlock": hex(head - 60), "toBlock": hex(head - 10), "topics": [topic]}])
+    holders = list(dict.fromkeys("0x" + l["topics"][2][-40:] for l in logs))[:5]
+    if len(holders) < 2:
+        raise SystemExit(f"{entry['network']} {entry['symbol']}: not enough recent holders to check the layout")
+    block = hex(head - 10)
+    for h in holders:
+        slot = "0x" + k256(bytes(12) + bytes.fromhex(h[2:]) + (9).to_bytes(32, "big")).hex()
+        word = int(rpc_result(url, "eth_getStorageAt", [token, slot, block]), 16)
+        balance = int(rpc_result(url, "eth_call", [{"to": token, "data": "0x70a08231" + "00" * 12 + h[2:]}, block]), 16)
+        listed = int(rpc_result(url, "eth_call", [{"to": token, "data": "0xfe575a87" + "00" * 12 + h[2:]}, block]), 16)
+        if word & BALANCE_MASK != balance or (word >> 255) != listed:
+            raise SystemExit(f"{entry['network']} {entry['symbol']}: slot 9 does not hold balance|blacklist for {h}")
+    return {"layout": "fiattoken", "balanceSlot": 9, "implementation": "0x" + impl[-40:], "checkedHolders": len(holders)}
+
+
 def solana(symbol, mint):
     r = post("https://api.mainnet-beta.solana.com", {"jsonrpc": "2.0", "id": 1, "method": "getAccountInfo", "params": [mint, {"encoding": "jsonParsed"}]})
     v = r["result"]["value"]
@@ -108,6 +141,9 @@ def tron(symbol, contract):
 
 def main():
     out = [evm(*t) for t in TOKENS] + [solana(*t) for t in SOLANA] + [tron(*t) for t in TRON]
+    for e in out:
+        provable = e["symbol"] == "USDC" and e["network"] in EVM and e["network"] not in ("bsc", "avalanche")
+        e["proof"] = fiattoken_layout(e) if provable else None
     path = Path(__file__).resolve().parent.parent / "data" / "stablecoins.json"
     path.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
     for e in out:

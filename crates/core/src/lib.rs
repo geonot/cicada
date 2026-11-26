@@ -5,6 +5,7 @@ pub mod dollars;
 pub mod error;
 pub mod hash;
 pub mod num;
+pub mod proof;
 pub mod review;
 pub mod rlp;
 pub mod seed;

@@ -12,6 +12,12 @@
    "name": "USD Coin",
    "version": "2",
    "separator": "0x06c37168a7db5138defc7866392bb87a741f9b3d104deb5094588ce041cae335"
+  },
+  "proof": {
+   "layout": "fiattoken",
+   "balanceSlot": 9,
+   "implementation": "0x43506849d7c04f9138d1a2050bbf3a0c054402dd",
+   "checkedHolders": 5
   }
  },
  {
@@ -23,7 +29,8 @@
   "onchainSymbol": "USDT",
   "decimals": 6,
   "eip3009": false,
-  "domain": null
+  "domain": null,
+  "proof": null
  },
  {
   "network": "ethereum",
@@ -38,7 +45,8 @@
    "name": "PayPal USD",
    "version": "1",
    "separator": "0xf0d0fba61e325ddcdbcc77a9b5287a77e018a2406a520bc665afa678188592de"
-  }
+  },
+  "proof": null
  },
  {
   "network": "base",
@@ -53,6 +61,12 @@
    "name": "USD Coin",
    "version": "2",
    "separator": "0x02fa7265e7c5d81118673727957699e4d68f74cd74b7db77da710fe8a2c7834f"
+  },
+  "proof": {
+   "layout": "fiattoken",
+   "balanceSlot": 9,
+   "implementation": "0x2ce6311ddae708829bc0784c967b7d77d19fd779",
+   "checkedHolders": 5
   }
  },
  {
@@ -68,6 +82,12 @@
    "name": "USD Coin",
    "version": "2",
    "separator": "0x08d11903f8419e68b1b8721bcbe2e9fc68569122a77ef18c216f10b3b5112c78"
+  },
+  "proof": {
+   "layout": "fiattoken",
+   "balanceSlot": 9,
+   "implementation": "0x86e721b43d4ecfa71119dd38c0f938a75fdb57b3",
+   "checkedHolders": 5
   }
  },
  {
@@ -83,7 +103,8 @@
    "name": "USD₮0",
    "version": "1",
    "separator": "0x566af68fb471b22d6421762f84aa7bd761c670a2e4d5c8a47d4085d5957b127c"
-  }
+  },
+  "proof": null
  },
  {
   "network": "optimism",
@@ -98,6 +119,12 @@
    "name": "USD Coin",
    "version": "2",
    "separator": "0x26d9c34bb1a1c312f69c53b2d93b8be20faafba63af2438c6811713c9b1f933f"
+  },
+  "proof": {
+   "layout": "fiattoken",
+   "balanceSlot": 9,
+   "implementation": "0xded3b9a8dbedc2f9cb725b55d0e686a81e6d06dc",
+   "checkedHolders": 5
   }
  },
  {
@@ -113,6 +140,12 @@
    "name": "USD Coin",
    "version": "2",
    "separator": "0xcaa2ce1a5703ccbe253a34eb3166df60a705c561b44b192061e28f2a985be2ca"
+  },
+  "proof": {
+   "layout": "fiattoken",
+   "balanceSlot": 9,
+   "implementation": "0x235ae97b28466db30469b89a9fe4cff0659f82cb",
+   "checkedHolders": 5
   }
  },
  {
@@ -124,7 +157,8 @@
   "onchainSymbol": "USDT0",
   "decimals": 6,
   "eip3009": false,
-  "domain": null
+  "domain": null,
+  "proof": null
  },
  {
   "network": "avalanche",
@@ -139,7 +173,8 @@
    "name": "USD Coin",
    "version": "2",
    "separator": "0xbbea200329a938bc3438984a49cb0732e66d66d7bd59c127abacc1710e77f7b3"
-  }
+  },
+  "proof": null
  },
  {
   "network": "bsc",
@@ -150,7 +185,8 @@
   "onchainSymbol": "USDC",
   "decimals": 18,
   "eip3009": false,
-  "domain": null
+  "domain": null,
+  "proof": null
  },
  {
   "network": "bsc",
@@ -161,7 +197,8 @@
   "onchainSymbol": "USDT",
   "decimals": 18,
   "eip3009": false,
-  "domain": null
+  "domain": null,
+  "proof": null
  },
  {
   "network": "solana",
@@ -171,7 +208,8 @@
   "tokenProgram": "spl-token",
   "decimals": 6,
   "eip3009": false,
-  "domain": null
+  "domain": null,
+  "proof": null
  },
  {
   "network": "solana",
@@ -181,7 +219,8 @@
   "tokenProgram": "spl-token",
   "decimals": 6,
   "eip3009": false,
-  "domain": null
+  "domain": null,
+  "proof": null
  },
  {
   "network": "solana",
@@ -191,7 +230,8 @@
   "tokenProgram": "token-2022",
   "decimals": 6,
   "eip3009": false,
-  "domain": null
+  "domain": null,
+  "proof": null
  },
  {
   "network": "tron",
@@ -200,6 +240,7 @@
   "contract": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
   "decimals": 6,
   "eip3009": false,
-  "domain": null
+  "domain": null,
+  "proof": null
  }
 ]

@@ -91,6 +91,12 @@ pub struct Domain {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProofLayout {
+    pub balance_slot: u64,
+    pub implementation: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Stablecoin {
     pub network: String,
     pub chain_id: Option<u64>,
@@ -99,6 +105,7 @@ pub struct Stablecoin {
     pub decimals: u8,
     pub token_program: Option<String>,
     pub eip3009: Option<Domain>,
+    pub proof: Option<ProofLayout>,
 }
 
 impl Stablecoin {
@@ -152,6 +159,10 @@ fn load() -> Vec<Stablecoin> {
                 eip3009: e["domain"].as_object().map(|d| Domain {
                     name: d["name"].as_str().expect("domain name").into(),
                     version: d["version"].as_str().expect("domain version").into(),
+                }),
+                proof: e["proof"].as_object().map(|p| ProofLayout {
+                    balance_slot: p["balanceSlot"].as_u64().expect("balance slot"),
+                    implementation: p["implementation"].as_str().expect("implementation").into(),
                 }),
             }
         })

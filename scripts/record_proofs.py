@@ -8,6 +8,7 @@ Writes crates/core/testdata/proofs.json.
 """
 
 import json
+import sys
 import urllib.request
 from pathlib import Path
 
@@ -18,6 +19,8 @@ NETWORKS = {
     "arbitrum": ("https://arb1.arbitrum.io/rpc", "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"),
     "polygon": ("https://polygon-bor-rpc.publicnode.com", "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"),
     "avalanche": ("https://avalanche-c-chain-rpc.publicnode.com", "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E"),
+    "base": ("https://base-rpc.publicnode.com", "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"),
+    "optimism": ("https://optimism-rpc.publicnode.com", "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85"),
 }
 BLACKLISTED = "0x28C6c06298d514Db089934071355E5743bf21d60"
 EMPTY = "0x3535353535353535353535353535353535353535"
@@ -54,8 +57,10 @@ def holder_from_logs(url, token, head):
 def record(network, url, token):
     head = int(rpc(url, "eth_blockNumber", []), 16)
     holders = [holder_from_logs(url, token, head), BLACKLISTED, EMPTY]
-    for back in (0, 1, 2):
-        number = hex(head - back)
+    error = None
+    for attempt in range(8):
+        head = int(rpc(url, "eth_blockNumber", []), 16)
+        number = hex(head - (attempt % 3 if attempt < 3 else 0))
         try:
             block = rpc(url, "eth_getBlockByNumber", [number, False])
             cases = []
@@ -69,11 +74,12 @@ def record(network, url, token):
             return {"network": network, "token": token, "header": block, "cases": cases}
         except RuntimeError as e:
             error = e
-    raise SystemExit(f"{network}: {error}")
+    print(f"skipping {network}: {error}", file=sys.stderr)
+    return None
 
 
 def main():
-    out = [record(n, url, token) for n, (url, token) in NETWORKS.items()]
+    out = [r for r in (record(n, url, token) for n, (url, token) in NETWORKS.items()) if r]
     path = Path(__file__).resolve().parent.parent / "crates" / "core" / "testdata" / "proofs.json"
     path.write_text(json.dumps(out, indent=1) + "\n")
     for r in out:
