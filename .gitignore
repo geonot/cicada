@@ -14,3 +14,4 @@ bindings/**/*.dylib
 bindings/**/*.dll
 bindings/**/*.a
 bindings/**/__pycache__/
+node_modules/
