@@ -55,13 +55,29 @@ export class WasmWallet {
     taprootAddress(account: number, change: boolean, index: number): string;
 }
 
+export function apiVersion(): number;
+
+export function broadcastQuery(network: string, raw: Uint8Array | number[]): string;
+
+export function broadcastResult(network: string, response_json: string): string;
+
 export function dollarBalance(holdings_json: string): string;
 
 export function dollarTokens(): string;
 
+export function errorCodes(): string[];
+
+export function holdingsFromResponses(responses_json: string): string;
+
+export function holdingsQueries(addresses_json: string): string;
+
 export function parseUsd(amount: string): string;
 
 export function planSend(holdings_json: string, rails_json: string, amount: string, gas_networks_json: string): string;
+
+export function prepareQueries(plan_json: string, addresses_json: string): string;
+
+export function prepareSend(plan_json: string, addresses_json: string, responses_json: string, now: number): string;
 
 export function proveDollarBalance(token: string, holder: string, header_json: string, proof_json: string, trusted_block_hash?: string | null): string;
 
@@ -102,10 +118,18 @@ export interface InitOutput {
     readonly __wbg_signedpsbt_free: (a: number, b: number) => void;
     readonly __wbg_signedtransaction_free: (a: number, b: number) => void;
     readonly __wbg_wasmwallet_free: (a: number, b: number) => void;
+    readonly apiVersion: () => number;
+    readonly broadcastQuery: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly broadcastResult: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly dollarBalance: (a: number, b: number) => [number, number, number, number];
     readonly dollarTokens: () => [number, number];
+    readonly errorCodes: () => [number, number];
+    readonly holdingsFromResponses: (a: number, b: number) => [number, number, number, number];
+    readonly holdingsQueries: (a: number, b: number) => [number, number, number, number];
     readonly parseUsd: (a: number, b: number) => [number, number, number, number];
     readonly planSend: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
+    readonly prepareQueries: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly prepareSend: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly proveDollarBalance: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
     readonly readPayRequest: (a: number, b: number, c: number) => [number, number, number, number];
     readonly reviewPersonalMessage: (a: number, b: number) => [number, number];

@@ -524,13 +524,31 @@ def _uniffi_check_contract_api_version(lib):
         raise InternalError("UniFFI contract version mismatch: try cleaning and rebuilding your project")
 
 def _uniffi_check_api_checksums(lib):
+    if lib.uniffi_cicada_ffi_checksum_func_api_version() != 20312:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_broadcast_query() != 7178:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_broadcast_result() != 23908:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_core_version() != 42258:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_dollar_balance() != 63137:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_dollar_tokens() != 1157:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_error_codes() != 63522:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_holdings_from_responses() != 36302:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_holdings_queries() != 33488:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_parse_usd() != 7952:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_plan_send() != 20534:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_prepare_queries() != 55015:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_prepare_send() != 52051:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_prove_dollar_balance() != 54438:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
@@ -615,18 +633,45 @@ _UniffiLib.ffi_cicada_ffi_rustbuffer_reserve.restype = _UniffiRustBuffer
 _UniffiLib.ffi_cicada_ffi_uniffi_contract_version.argtypes = (
 )
 _UniffiLib.ffi_cicada_ffi_uniffi_contract_version.restype = ctypes.c_uint32
+_UniffiLib.uniffi_cicada_ffi_checksum_func_api_version.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_api_version.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_broadcast_query.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_broadcast_query.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_broadcast_result.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_broadcast_result.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_core_version.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_core_version.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_func_dollar_balance.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_func_dollar_balance.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_func_dollar_tokens.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_func_dollar_tokens.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_error_codes.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_error_codes.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_holdings_from_responses.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_holdings_from_responses.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_holdings_queries.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_holdings_queries.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_func_parse_usd.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_func_parse_usd.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_func_plan_send.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_func_plan_send.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_prepare_queries.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_prepare_queries.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_prepare_send.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_prepare_send.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_func_prove_dollar_balance.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_func_prove_dollar_balance.restype = ctypes.c_uint16
@@ -708,6 +753,26 @@ _UniffiLib.uniffi_cicada_ffi_checksum_constructor_walletsession_open.restype = c
 _UniffiLib.uniffi_cicada_ffi_checksum_constructor_walletsession_restore.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_constructor_walletsession_restore.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_fn_func_api_version.argtypes = (
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_api_version.restype = ctypes.c_uint32
+_UniffiLib.uniffi_cicada_ffi_fn_func_broadcast_query.argtypes = (
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_broadcast_query.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_func_broadcast_result.argtypes = (
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_broadcast_result.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_func_core_version.argtypes = (
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_core_version.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_func_dollar_balance.argtypes = (
     _UniffiRustBuffer,
     ctypes.POINTER(_UniffiRustCallStatus),
@@ -717,6 +782,20 @@ _UniffiLib.uniffi_cicada_ffi_fn_func_dollar_tokens.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_cicada_ffi_fn_func_dollar_tokens.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_func_error_codes.argtypes = (
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_error_codes.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_func_holdings_from_responses.argtypes = (
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_holdings_from_responses.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_func_holdings_queries.argtypes = (
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_holdings_queries.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_func_parse_usd.argtypes = (
     _UniffiRustBuffer,
     ctypes.POINTER(_UniffiRustCallStatus),
@@ -730,6 +809,20 @@ _UniffiLib.uniffi_cicada_ffi_fn_func_plan_send.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_cicada_ffi_fn_func_plan_send.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_func_prepare_queries.argtypes = (
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_prepare_queries.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_func_prepare_send.argtypes = (
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_prepare_send.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_func_prove_dollar_balance.argtypes = (
     _UniffiRustBuffer,
     _UniffiRustBuffer,
@@ -1519,10 +1612,12 @@ class FfiError:  # type: ignore
     
     class Core(_UniffiTempFfiError):
         
-        def __init__(self, message):
+        def __init__(self, code, message):
             super().__init__(", ".join([
+                "code={!r}".format(code),
                 "message={!r}".format(message),
             ]))
+            self.code = code
             self.message = message
 
         def __repr__(self):
@@ -1559,6 +1654,7 @@ class _UniffiFfiConverterTypeFfiError(_UniffiConverterRustBuffer):
         if variant == 1:
             return FfiError.Core(
                 _UniffiFfiConverterString.read(buf),
+                _UniffiFfiConverterString.read(buf),
             )
         if variant == 2:
             return FfiError.UnknownChain(
@@ -1572,6 +1668,7 @@ class _UniffiFfiConverterTypeFfiError(_UniffiConverterRustBuffer):
     @staticmethod
     def check_lower(value):
         if isinstance(value, FfiError.Core):
+            _UniffiFfiConverterString.check_lower(value.code)
             _UniffiFfiConverterString.check_lower(value.message)
             return
         if isinstance(value, FfiError.UnknownChain):
@@ -1584,6 +1681,7 @@ class _UniffiFfiConverterTypeFfiError(_UniffiConverterRustBuffer):
     def write(value, buf):
         if isinstance(value, FfiError.Core):
             buf.write_i32(1)
+            _UniffiFfiConverterString.write(value.code, buf)
             _UniffiFfiConverterString.write(value.message, buf)
         if isinstance(value, FfiError.UnknownChain):
             buf.write_i32(2)
@@ -2110,6 +2208,29 @@ class _UniffiFfiConverterTypeWalletSession:
     def write(cls, value: WalletSession, buf: _UniffiRustBuffer):
         buf.write_u64(cls.lower(value))
 
+class _UniffiFfiConverterSequenceString(_UniffiConverterRustBuffer):
+    @classmethod
+    def check_lower(cls, value):
+        for item in value:
+            _UniffiFfiConverterString.check_lower(item)
+
+    @classmethod
+    def write(cls, value, buf):
+        items = len(value)
+        buf.write_i32(items)
+        for item in value:
+            _UniffiFfiConverterString.write(item, buf)
+
+    @classmethod
+    def read(cls, buf):
+        count = buf.read_i32()
+        if count < 0:
+            raise InternalError("Unexpected negative sequence length")
+
+        return [
+            _UniffiFfiConverterString.read(buf) for i in range(count)
+        ]
+
 class _UniffiFfiConverterSequenceTypeChainInfo(_UniffiConverterRustBuffer):
     @classmethod
     def check_lower(cls, value):
@@ -2132,6 +2253,62 @@ class _UniffiFfiConverterSequenceTypeChainInfo(_UniffiConverterRustBuffer):
         return [
             _UniffiFfiConverterTypeChainInfo.read(buf) for i in range(count)
         ]
+def api_version() -> int:
+    _uniffi_lowered_args = (
+    )
+    _uniffi_lift_return = _UniffiFfiConverterUInt32.lift
+    _uniffi_error_converter = None
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_api_version,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
+def broadcast_query(network: str,raw: bytes) -> str:
+    
+    _UniffiFfiConverterString.check_lower(network)
+
+    _UniffiFfiConverterBytes.check_lower(raw)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterString.lower(network),
+        _UniffiFfiConverterBytes.lower(raw),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterString.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_broadcast_query,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
+def broadcast_result(network: str,response_json: str) -> str:
+    
+    _UniffiFfiConverterString.check_lower(network)
+
+    _UniffiFfiConverterString.check_lower(response_json)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterString.lower(network),
+        _UniffiFfiConverterString.lower(response_json),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterString.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_broadcast_result,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
+def core_version() -> str:
+    _uniffi_lowered_args = (
+    )
+    _uniffi_lift_return = _UniffiFfiConverterString.lift
+    _uniffi_error_converter = None
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_core_version,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
 def dollar_balance(holdings_json: str) -> str:
     
     _UniffiFfiConverterString.check_lower(holdings_json)
@@ -2154,6 +2331,45 @@ def dollar_tokens() -> str:
     _uniffi_ffi_result = _uniffi_rust_call_with_error(
         _uniffi_error_converter,
         _UniffiLib.uniffi_cicada_ffi_fn_func_dollar_tokens,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
+def error_codes() -> typing.List[str]:
+    _uniffi_lowered_args = (
+    )
+    _uniffi_lift_return = _UniffiFfiConverterSequenceString.lift
+    _uniffi_error_converter = None
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_error_codes,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
+def holdings_from_responses(responses_json: str) -> str:
+    
+    _UniffiFfiConverterString.check_lower(responses_json)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterString.lower(responses_json),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterString.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_holdings_from_responses,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
+def holdings_queries(addresses_json: str) -> str:
+    
+    _UniffiFfiConverterString.check_lower(addresses_json)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterString.lower(addresses_json),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterString.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_holdings_queries,
         *_uniffi_lowered_args,
     )
     return _uniffi_lift_return(_uniffi_ffi_result)
@@ -2191,6 +2407,46 @@ def plan_send(holdings_json: str,rails_json: str,amount: str,gas_networks_json: 
     _uniffi_ffi_result = _uniffi_rust_call_with_error(
         _uniffi_error_converter,
         _UniffiLib.uniffi_cicada_ffi_fn_func_plan_send,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
+def prepare_queries(plan_json: str,addresses_json: str) -> str:
+    
+    _UniffiFfiConverterString.check_lower(plan_json)
+
+    _UniffiFfiConverterString.check_lower(addresses_json)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterString.lower(plan_json),
+        _UniffiFfiConverterString.lower(addresses_json),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterString.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_prepare_queries,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
+def prepare_send(plan_json: str,addresses_json: str,responses_json: str,now: int) -> str:
+    
+    _UniffiFfiConverterString.check_lower(plan_json)
+
+    _UniffiFfiConverterString.check_lower(addresses_json)
+
+    _UniffiFfiConverterString.check_lower(responses_json)
+
+    _UniffiFfiConverterUInt64.check_lower(now)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterString.lower(plan_json),
+        _UniffiFfiConverterString.lower(addresses_json),
+        _UniffiFfiConverterString.lower(responses_json),
+        _UniffiFfiConverterUInt64.lower(now),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterString.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_prepare_send,
         *_uniffi_lowered_args,
     )
     return _uniffi_lift_return(_uniffi_ffi_result)
@@ -2309,10 +2565,19 @@ __all__ = [
     "SignedTransaction",
     "SignedPsbt",
     "ValidatedAddress",
+    "api_version",
+    "broadcast_query",
+    "broadcast_result",
+    "core_version",
     "dollar_balance",
     "dollar_tokens",
+    "error_codes",
+    "holdings_from_responses",
+    "holdings_queries",
     "parse_usd",
     "plan_send",
+    "prepare_queries",
+    "prepare_send",
     "prove_dollar_balance",
     "read_pay_request",
     "review_personal_message",

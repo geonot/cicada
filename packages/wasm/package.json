@@ -1,0 +1,29 @@
+{
+  "name": "@cicada/wallet",
+  "version": "0.1.0",
+  "description": "Cicada wallet core for browsers, extensions and Node: keys, signing, dollar balance and sends",
+  "license": "MIT",
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./cicada_wasm_bg.wasm": "./pkg/cicada_wasm_bg.wasm"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "pkg/"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "sh build.sh",
+    "test": "node smoke.mjs"
+  }
+}

@@ -444,6 +444,27 @@ end
     end
   end
 
+  # The Sequence<T> type for string.
+
+  def self.check_lower_Sequencestring(v)
+    v.each do |item|
+      
+    end
+  end
+
+  def self.alloc_from_Sequencestring(v)
+    RustBuffer.allocWithBuilder do |builder|
+      builder.write_Sequencestring(v)
+      return builder.finalize()
+    end
+  end
+
+  def consume_into_Sequencestring
+    consumeWithStream do |stream|
+      return stream.read_Sequencestring
+    end
+  end
+
   # The Sequence<T> type for TypeAccount.
 
   def self.check_lower_SequenceTypeAccount(v)
@@ -671,6 +692,7 @@ class RustBufferStream
     
     if variant == 1
         return FfiError::Core.new(
+            code: read_string(),
             message: read_string()
         )
     end
@@ -773,6 +795,22 @@ class RustBufferStream
 
     count.times do
       items.append read_u32
+    end
+
+    items
+  end
+
+  # The Sequence<T> type for string.
+
+  def read_Sequencestring
+    count = unpack_from 4, 'l>'
+
+    raise InternalError, 'Unexpected negative sequence length' if count.negative?
+
+    items = []
+
+    count.times do
+      items.append read_string
     end
 
     items
@@ -965,6 +1003,7 @@ class RustBufferBuilder
   def write_TypeFfiError(v)
     if v.is_a?(FfiError::Core)
       pack_into 4, 'l>', 1
+        self.write_string(v.code)
         self.write_string(v.message)
       return
     end
@@ -1042,6 +1081,16 @@ class RustBufferBuilder
 
     items.each do |item|
       self.write_u32(item)
+    end
+  end
+
+  # The Sequence<T> type for string.
+
+  def write_Sequencestring(items)
+    pack_into(4, 'l>', items.size)
+
+    items.each do |item|
+      self.write_string(item)
     end
   end
 
@@ -1124,7 +1173,9 @@ CALL_PANIC = 2
 
 module FfiError
   class Core < StandardError
-    def initialize(message:)
+    def initialize(code:, message:)
+        
+        @code = code
         
         @message = message
         
@@ -1132,11 +1183,11 @@ module FfiError
     end
     
 
-    attr_reader :message
+    attr_reader :code, :message
     
 
     def to_s
-        "#{self.class.name}(message=#{@message.inspect})"
+        "#{self.class.name}(code=#{@code.inspect}, message=#{@message.inspect})"
 
     end
   end
@@ -1494,6 +1545,22 @@ module UniFFILib
     [:uint64, :uint32, :int8, :uint32, RustCallStatus.by_ref],
     RustBuffer.by_value
   
+  attach_function :uniffi_cicada_ffi_fn_func_api_version,
+    [RustCallStatus.by_ref],
+    :uint32
+  
+  attach_function :uniffi_cicada_ffi_fn_func_broadcast_query,
+    [RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
+  attach_function :uniffi_cicada_ffi_fn_func_broadcast_result,
+    [RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
+  attach_function :uniffi_cicada_ffi_fn_func_core_version,
+    [RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
   attach_function :uniffi_cicada_ffi_fn_func_dollar_balance,
     [RustBuffer.by_value, RustCallStatus.by_ref],
     RustBuffer.by_value
@@ -1502,12 +1569,32 @@ module UniFFILib
     [RustCallStatus.by_ref],
     RustBuffer.by_value
   
+  attach_function :uniffi_cicada_ffi_fn_func_error_codes,
+    [RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
+  attach_function :uniffi_cicada_ffi_fn_func_holdings_from_responses,
+    [RustBuffer.by_value, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
+  attach_function :uniffi_cicada_ffi_fn_func_holdings_queries,
+    [RustBuffer.by_value, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
   attach_function :uniffi_cicada_ffi_fn_func_parse_usd,
     [RustBuffer.by_value, RustCallStatus.by_ref],
     RustBuffer.by_value
   
   attach_function :uniffi_cicada_ffi_fn_func_plan_send,
     [RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
+  attach_function :uniffi_cicada_ffi_fn_func_prepare_queries,
+    [RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
+  attach_function :uniffi_cicada_ffi_fn_func_prepare_send,
+    [RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, :uint64, RustCallStatus.by_ref],
     RustBuffer.by_value
   
   attach_function :uniffi_cicada_ffi_fn_func_prove_dollar_balance,
@@ -1742,6 +1829,22 @@ module UniFFILib
     [:uint64, RustCallStatus.by_ref],
     :void
   
+  attach_function :uniffi_cicada_ffi_checksum_func_api_version,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_func_broadcast_query,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_func_broadcast_result,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_func_core_version,
+    [],
+    :uint16
+  
   attach_function :uniffi_cicada_ffi_checksum_func_dollar_balance,
     [],
     :uint16
@@ -1750,11 +1853,31 @@ module UniFFILib
     [],
     :uint16
   
+  attach_function :uniffi_cicada_ffi_checksum_func_error_codes,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_func_holdings_from_responses,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_func_holdings_queries,
+    [],
+    :uint16
+  
   attach_function :uniffi_cicada_ffi_checksum_func_parse_usd,
     [],
     :uint16
   
   attach_function :uniffi_cicada_ffi_checksum_func_plan_send,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_func_prepare_queries,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_func_prepare_send,
     [],
     :uint16
   
@@ -2066,6 +2189,54 @@ end
   
   
 
+def self.api_version()
+  result = ::CicadaFfi.rust_call(:uniffi_cicada_ffi_fn_func_api_version,)
+  return result.to_i
+end
+
+
+  
+  
+
+def self.broadcast_query(network, raw)
+    network = ::CicadaFfi::uniffi_utf8(network)
+    
+    
+    raw = ::CicadaFfi::uniffi_bytes(raw)
+    
+    
+  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_broadcast_query,RustBuffer.alloc_from_string(network),RustBuffer.alloc_from_bytes(raw))
+  return result.consume_into_string
+end
+
+
+  
+  
+
+def self.broadcast_result(network, response_json)
+    network = ::CicadaFfi::uniffi_utf8(network)
+    
+    
+    response_json = ::CicadaFfi::uniffi_utf8(response_json)
+    
+    
+  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_broadcast_result,RustBuffer.alloc_from_string(network),RustBuffer.alloc_from_string(response_json))
+  return result.consume_into_string
+end
+
+
+  
+  
+
+def self.core_version()
+  result = ::CicadaFfi.rust_call(:uniffi_cicada_ffi_fn_func_core_version,)
+  return result.consume_into_string
+end
+
+
+  
+  
+
 def self.dollar_balance(holdings_json)
     holdings_json = ::CicadaFfi::uniffi_utf8(holdings_json)
     
@@ -2080,6 +2251,39 @@ end
 
 def self.dollar_tokens()
   result = ::CicadaFfi.rust_call(:uniffi_cicada_ffi_fn_func_dollar_tokens,)
+  return result.consume_into_string
+end
+
+
+  
+  
+
+def self.error_codes()
+  result = ::CicadaFfi.rust_call(:uniffi_cicada_ffi_fn_func_error_codes,)
+  return result.consume_into_Sequencestring
+end
+
+
+  
+  
+
+def self.holdings_from_responses(responses_json)
+    responses_json = ::CicadaFfi::uniffi_utf8(responses_json)
+    
+    
+  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_holdings_from_responses,RustBuffer.alloc_from_string(responses_json))
+  return result.consume_into_string
+end
+
+
+  
+  
+
+def self.holdings_queries(addresses_json)
+    addresses_json = ::CicadaFfi::uniffi_utf8(addresses_json)
+    
+    
+  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_holdings_queries,RustBuffer.alloc_from_string(addresses_json))
   return result.consume_into_string
 end
 
@@ -2113,6 +2317,42 @@ def self.plan_send(holdings_json, rails_json, amount, gas_networks_json)
     
     
   result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_plan_send,RustBuffer.alloc_from_string(holdings_json),RustBuffer.alloc_from_string(rails_json),RustBuffer.alloc_from_string(amount),RustBuffer.alloc_from_string(gas_networks_json))
+  return result.consume_into_string
+end
+
+
+  
+  
+
+def self.prepare_queries(plan_json, addresses_json)
+    plan_json = ::CicadaFfi::uniffi_utf8(plan_json)
+    
+    
+    addresses_json = ::CicadaFfi::uniffi_utf8(addresses_json)
+    
+    
+  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_prepare_queries,RustBuffer.alloc_from_string(plan_json),RustBuffer.alloc_from_string(addresses_json))
+  return result.consume_into_string
+end
+
+
+  
+  
+
+def self.prepare_send(plan_json, addresses_json, responses_json, now)
+    plan_json = ::CicadaFfi::uniffi_utf8(plan_json)
+    
+    
+    addresses_json = ::CicadaFfi::uniffi_utf8(addresses_json)
+    
+    
+    responses_json = ::CicadaFfi::uniffi_utf8(responses_json)
+    
+    
+    now = ::CicadaFfi::uniffi_in_range(now, "u64", 0, 2**64)
+    
+    
+  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_prepare_send,RustBuffer.alloc_from_string(plan_json),RustBuffer.alloc_from_string(addresses_json),RustBuffer.alloc_from_string(responses_json),now)
   return result.consume_into_string
 end
 

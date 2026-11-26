@@ -675,13 +675,31 @@ internal object IntegrityCheckingUniffiLib {
     }
 
     internal fun ensureInitialized() = Unit
+    external fun uniffi_cicada_ffi_checksum_func_api_version(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_func_broadcast_query(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_func_broadcast_result(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_func_core_version(
+    ): Int
     external fun uniffi_cicada_ffi_checksum_func_dollar_balance(
     ): Int
     external fun uniffi_cicada_ffi_checksum_func_dollar_tokens(
     ): Int
+    external fun uniffi_cicada_ffi_checksum_func_error_codes(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_func_holdings_from_responses(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_func_holdings_queries(
+    ): Int
     external fun uniffi_cicada_ffi_checksum_func_parse_usd(
     ): Int
     external fun uniffi_cicada_ffi_checksum_func_plan_send(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_func_prepare_queries(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_func_prepare_send(
     ): Int
     external fun uniffi_cicada_ffi_checksum_func_prove_dollar_balance(
     ): Int
@@ -803,13 +821,31 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_taproot_address(`ptr`: Long,`account`: Int,`change`: Byte,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_api_version(uniffi_out_err: UniffiRustCallStatus, 
+    ): Int
+    external fun uniffi_cicada_ffi_fn_func_broadcast_query(`network`: RustBuffer.ByValue,`raw`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_broadcast_result(`network`: RustBuffer.ByValue,`responseJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_core_version(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_func_dollar_balance(`holdingsJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_func_dollar_tokens(uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_error_codes(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_holdings_from_responses(`responsesJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_holdings_queries(`addressesJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_func_parse_usd(`amount`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_func_plan_send(`holdingsJson`: RustBuffer.ByValue,`railsJson`: RustBuffer.ByValue,`amount`: RustBuffer.ByValue,`gasNetworksJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_prepare_queries(`planJson`: RustBuffer.ByValue,`addressesJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_prepare_send(`planJson`: RustBuffer.ByValue,`addressesJson`: RustBuffer.ByValue,`responsesJson`: RustBuffer.ByValue,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_func_prove_dollar_balance(`token`: RustBuffer.ByValue,`holder`: RustBuffer.ByValue,`headerJson`: RustBuffer.ByValue,`proofJson`: RustBuffer.ByValue,`trustedBlockHash`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -942,16 +978,43 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if ((lib.uniffi_cicada_ffi_checksum_func_api_version() and 0xFFFF) != 20312) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_func_broadcast_query() and 0xFFFF) != 7178) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_func_broadcast_result() and 0xFFFF) != 23908) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_func_core_version() and 0xFFFF) != 42258) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_cicada_ffi_checksum_func_dollar_balance() and 0xFFFF) != 63137) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_func_dollar_tokens() and 0xFFFF) != 1157) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_cicada_ffi_checksum_func_error_codes() and 0xFFFF) != 63522) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_func_holdings_from_responses() and 0xFFFF) != 36302) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_func_holdings_queries() and 0xFFFF) != 33488) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_cicada_ffi_checksum_func_parse_usd() and 0xFFFF) != 7952) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_func_plan_send() and 0xFFFF) != 20534) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_func_prepare_queries() and 0xFFFF) != 55015) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_func_prepare_send() and 0xFFFF) != 52051) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_func_prove_dollar_balance() and 0xFFFF) != 54438) {
@@ -2248,10 +2311,12 @@ sealed class FfiException: kotlin.Exception() {
     
     class Core(
         
+        val `code`: kotlin.String, 
+        
         val `message`: kotlin.String
         ) : FfiException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "code=${ `code` }, message=${ `message` }"
     }
     
     class UnknownChain(
@@ -2289,6 +2354,7 @@ public object FfiConverterTypeFfiError : FfiConverterRustBuffer<FfiException> {
         return when(buf.getInt()) {
             1 -> FfiException.Core(
                 FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
                 )
             2 -> FfiException.UnknownChain(
                 FfiConverterString.read(buf),
@@ -2303,6 +2369,7 @@ public object FfiConverterTypeFfiError : FfiConverterRustBuffer<FfiException> {
             is FfiException.Core -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
+                + FfiConverterString.allocationSize(value.`code`)
                 + FfiConverterString.allocationSize(value.`message`)
             )
             is FfiException.UnknownChain -> (
@@ -2321,6 +2388,7 @@ public object FfiConverterTypeFfiError : FfiConverterRustBuffer<FfiException> {
         when(value) {
             is FfiException.Core -> {
                 buf.putInt(1)
+                FfiConverterString.write(value.`code`, buf)
                 FfiConverterString.write(value.`message`, buf)
                 Unit
             }
@@ -2532,6 +2600,34 @@ public object FfiConverterSequenceUInt: FfiConverterRustBuffer<List<kotlin.UInt>
 /**
  * @suppress
  */
+public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.String>> {
+    override fun read(buf: ByteBuffer): List<kotlin.String> {
+        val len = buf.getInt()
+        return List<kotlin.String>(len) {
+            FfiConverterString.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.String>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterString.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.String>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterString.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeAccount: FfiConverterRustBuffer<List<Account>> {
     override fun read(buf: ByteBuffer): List<Account> {
         val len = buf.getInt()
@@ -2608,7 +2704,53 @@ public object FfiConverterSequenceTypePsbtOutput: FfiConverterRustBuffer<List<Ps
             FfiConverterTypePsbtOutput.write(it, buf)
         }
     }
+} fun `apiVersion`(): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_api_version(
+    
+        _status)
 }
+    )
+    }
+    
+
+    @Throws(FfiException::class) fun `broadcastQuery`(`network`: kotlin.String, `raw`: kotlin.ByteArray): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_broadcast_query(
+    
+        
+        FfiConverterString.lower(`network`),
+        FfiConverterByteArray.lower(`raw`),_status)
+}
+    )
+    }
+    
+
+    @Throws(FfiException::class) fun `broadcastResult`(`network`: kotlin.String, `responseJson`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_broadcast_result(
+    
+        
+        FfiConverterString.lower(`network`),
+        FfiConverterString.lower(`responseJson`),_status)
+}
+    )
+    }
+    
+ fun `coreVersion`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_core_version(
+    
+        _status)
+}
+    )
+    }
+    
+
     @Throws(FfiException::class) fun `dollarBalance`(`holdingsJson`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(
     uniffiRustCallWithError(FfiException) { _status ->
@@ -2626,6 +2768,40 @@ public object FfiConverterSequenceTypePsbtOutput: FfiConverterRustBuffer<List<Ps
     UniffiLib.uniffi_cicada_ffi_fn_func_dollar_tokens(
     
         _status)
+}
+    )
+    }
+    
+ fun `errorCodes`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_error_codes(
+    
+        _status)
+}
+    )
+    }
+    
+
+    @Throws(FfiException::class) fun `holdingsFromResponses`(`responsesJson`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_holdings_from_responses(
+    
+        
+        FfiConverterString.lower(`responsesJson`),_status)
+}
+    )
+    }
+    
+
+    @Throws(FfiException::class) fun `holdingsQueries`(`addressesJson`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_holdings_queries(
+    
+        
+        FfiConverterString.lower(`addressesJson`),_status)
 }
     )
     }
@@ -2653,6 +2829,34 @@ public object FfiConverterSequenceTypePsbtOutput: FfiConverterRustBuffer<List<Ps
         FfiConverterString.lower(`railsJson`),
         FfiConverterString.lower(`amount`),
         FfiConverterString.lower(`gasNetworksJson`),_status)
+}
+    )
+    }
+    
+
+    @Throws(FfiException::class) fun `prepareQueries`(`planJson`: kotlin.String, `addressesJson`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_prepare_queries(
+    
+        
+        FfiConverterString.lower(`planJson`),
+        FfiConverterString.lower(`addressesJson`),_status)
+}
+    )
+    }
+    
+
+    @Throws(FfiException::class) fun `prepareSend`(`planJson`: kotlin.String, `addressesJson`: kotlin.String, `responsesJson`: kotlin.String, `now`: kotlin.ULong): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_prepare_send(
+    
+        
+        FfiConverterString.lower(`planJson`),
+        FfiConverterString.lower(`addressesJson`),
+        FfiConverterString.lower(`responsesJson`),
+        FfiConverterULong.lower(`now`),_status)
 }
     )
     }

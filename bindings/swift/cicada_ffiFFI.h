@@ -358,6 +358,28 @@ RustBuffer uniffi_cicada_ffi_fn_method_walletsession_sign_with_account(uint64_t 
 RustBuffer uniffi_cicada_ffi_fn_method_walletsession_taproot_address(uint64_t ptr, uint32_t account, int8_t change, uint32_t index, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_API_VERSION
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_API_VERSION
+uint32_t uniffi_cicada_ffi_fn_func_api_version(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_BROADCAST_QUERY
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_BROADCAST_QUERY
+RustBuffer uniffi_cicada_ffi_fn_func_broadcast_query(RustBuffer network, RustBuffer raw, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_BROADCAST_RESULT
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_BROADCAST_RESULT
+RustBuffer uniffi_cicada_ffi_fn_func_broadcast_result(RustBuffer network, RustBuffer response_json, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_CORE_VERSION
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_CORE_VERSION
+RustBuffer uniffi_cicada_ffi_fn_func_core_version(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_DOLLAR_BALANCE
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_DOLLAR_BALANCE
 RustBuffer uniffi_cicada_ffi_fn_func_dollar_balance(RustBuffer holdings_json, RustCallStatus *_Nonnull out_status
@@ -369,6 +391,22 @@ RustBuffer uniffi_cicada_ffi_fn_func_dollar_tokens(RustCallStatus *_Nonnull out_
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_ERROR_CODES
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_ERROR_CODES
+RustBuffer uniffi_cicada_ffi_fn_func_error_codes(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_HOLDINGS_FROM_RESPONSES
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_HOLDINGS_FROM_RESPONSES
+RustBuffer uniffi_cicada_ffi_fn_func_holdings_from_responses(RustBuffer responses_json, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_HOLDINGS_QUERIES
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_HOLDINGS_QUERIES
+RustBuffer uniffi_cicada_ffi_fn_func_holdings_queries(RustBuffer addresses_json, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_PARSE_USD
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_PARSE_USD
 RustBuffer uniffi_cicada_ffi_fn_func_parse_usd(RustBuffer amount, RustCallStatus *_Nonnull out_status
@@ -377,6 +415,16 @@ RustBuffer uniffi_cicada_ffi_fn_func_parse_usd(RustBuffer amount, RustCallStatus
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_PLAN_SEND
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_PLAN_SEND
 RustBuffer uniffi_cicada_ffi_fn_func_plan_send(RustBuffer holdings_json, RustBuffer rails_json, RustBuffer amount, RustBuffer gas_networks_json, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_PREPARE_QUERIES
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_PREPARE_QUERIES
+RustBuffer uniffi_cicada_ffi_fn_func_prepare_queries(RustBuffer plan_json, RustBuffer addresses_json, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_PREPARE_SEND
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_PREPARE_SEND
+RustBuffer uniffi_cicada_ffi_fn_func_prepare_send(RustBuffer plan_json, RustBuffer addresses_json, RustBuffer responses_json, uint64_t now, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_PROVE_DOLLAR_BALANCE
@@ -670,6 +718,30 @@ void ffi_cicada_ffi_rust_future_free_void(uint64_t handle
 void ffi_cicada_ffi_rust_future_complete_void(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_API_VERSION
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_API_VERSION
+uint16_t uniffi_cicada_ffi_checksum_func_api_version(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_BROADCAST_QUERY
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_BROADCAST_QUERY
+uint16_t uniffi_cicada_ffi_checksum_func_broadcast_query(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_BROADCAST_RESULT
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_BROADCAST_RESULT
+uint16_t uniffi_cicada_ffi_checksum_func_broadcast_result(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_CORE_VERSION
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_CORE_VERSION
+uint16_t uniffi_cicada_ffi_checksum_func_core_version(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_DOLLAR_BALANCE
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_DOLLAR_BALANCE
 uint16_t uniffi_cicada_ffi_checksum_func_dollar_balance(void
@@ -682,6 +754,24 @@ uint16_t uniffi_cicada_ffi_checksum_func_dollar_tokens(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_ERROR_CODES
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_ERROR_CODES
+uint16_t uniffi_cicada_ffi_checksum_func_error_codes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_HOLDINGS_FROM_RESPONSES
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_HOLDINGS_FROM_RESPONSES
+uint16_t uniffi_cicada_ffi_checksum_func_holdings_from_responses(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_HOLDINGS_QUERIES
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_HOLDINGS_QUERIES
+uint16_t uniffi_cicada_ffi_checksum_func_holdings_queries(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_PARSE_USD
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_PARSE_USD
 uint16_t uniffi_cicada_ffi_checksum_func_parse_usd(void
@@ -691,6 +781,18 @@ uint16_t uniffi_cicada_ffi_checksum_func_parse_usd(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_PLAN_SEND
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_PLAN_SEND
 uint16_t uniffi_cicada_ffi_checksum_func_plan_send(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_PREPARE_QUERIES
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_PREPARE_QUERIES
+uint16_t uniffi_cicada_ffi_checksum_func_prepare_queries(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_PREPARE_SEND
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_PREPARE_SEND
+uint16_t uniffi_cicada_ffi_checksum_func_prepare_send(void
     
 );
 #endif

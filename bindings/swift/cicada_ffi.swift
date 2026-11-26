@@ -1341,7 +1341,7 @@ enum FfiError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
 
     
     
-    case Core(message: String
+    case Core(code: String, message: String
     )
     case UnknownChain(id: String
     )
@@ -1376,6 +1376,7 @@ public struct FfiConverterTypeFfiError: FfiConverterRustBuffer {
 
         
         case 1: return .Core(
+            code: try FfiConverterString.read(from: &buf), 
             message: try FfiConverterString.read(from: &buf)
             )
         case 2: return .UnknownChain(
@@ -1394,8 +1395,9 @@ public struct FfiConverterTypeFfiError: FfiConverterRustBuffer {
 
         
         
-        case let .Core(message):
+        case let .Core(code,message):
             writeInt(&buf, Int32(1))
+            FfiConverterString.write(code, into: &buf)
             FfiConverterString.write(message, into: &buf)
             
         
@@ -1574,6 +1576,31 @@ fileprivate struct FfiConverterSequenceUInt32: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
+    typealias SwiftType = [String]
+
+    public static func write(_ value: [String], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterString.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [String]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeAccount: FfiConverterRustBuffer {
     typealias SwiftType = [Account]
 
@@ -1645,6 +1672,38 @@ fileprivate struct FfiConverterSequenceTypePsbtOutput: FfiConverterRustBuffer {
         return seq
     }
 }
+public func apiVersion() -> UInt32  {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_api_version(uniffiCallStatus
+    )
+})
+}
+public func broadcastQuery(network: String, raw: Data)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_broadcast_query(
+        FfiConverterString.lower(network),
+        FfiConverterData.lower(raw),uniffiCallStatus
+    )
+})
+}
+public func broadcastResult(network: String, responseJson: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_broadcast_result(
+        FfiConverterString.lower(network),
+        FfiConverterString.lower(responseJson),uniffiCallStatus
+    )
+})
+}
+public func coreVersion() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_core_version(uniffiCallStatus
+    )
+})
+}
 public func dollarBalance(holdingsJson: String)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
         uniffiCallStatus in
@@ -1657,6 +1716,29 @@ public func dollarTokens() -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
         uniffiCallStatus in
     uniffi_cicada_ffi_fn_func_dollar_tokens(uniffiCallStatus
+    )
+})
+}
+public func errorCodes() -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_error_codes(uniffiCallStatus
+    )
+})
+}
+public func holdingsFromResponses(responsesJson: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_holdings_from_responses(
+        FfiConverterString.lower(responsesJson),uniffiCallStatus
+    )
+})
+}
+public func holdingsQueries(addressesJson: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_holdings_queries(
+        FfiConverterString.lower(addressesJson),uniffiCallStatus
     )
 })
 }
@@ -1676,6 +1758,26 @@ public func planSend(holdingsJson: String, railsJson: String, amount: String, ga
         FfiConverterString.lower(railsJson),
         FfiConverterString.lower(amount),
         FfiConverterString.lower(gasNetworksJson),uniffiCallStatus
+    )
+})
+}
+public func prepareQueries(planJson: String, addressesJson: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_prepare_queries(
+        FfiConverterString.lower(planJson),
+        FfiConverterString.lower(addressesJson),uniffiCallStatus
+    )
+})
+}
+public func prepareSend(planJson: String, addressesJson: String, responsesJson: String, now: UInt64)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_prepare_send(
+        FfiConverterString.lower(planJson),
+        FfiConverterString.lower(addressesJson),
+        FfiConverterString.lower(responsesJson),
+        FfiConverterUInt64.lower(now),uniffiCallStatus
     )
 })
 }
@@ -1750,16 +1852,43 @@ private let initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
+    if (uniffi_cicada_ffi_checksum_func_api_version() != 20312) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_func_broadcast_query() != 7178) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_func_broadcast_result() != 23908) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_func_core_version() != 42258) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_cicada_ffi_checksum_func_dollar_balance() != 63137) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_cicada_ffi_checksum_func_dollar_tokens() != 1157) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_cicada_ffi_checksum_func_error_codes() != 63522) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_func_holdings_from_responses() != 36302) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_func_holdings_queries() != 33488) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_cicada_ffi_checksum_func_parse_usd() != 7952) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_cicada_ffi_checksum_func_plan_send() != 20534) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_func_prepare_queries() != 55015) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_func_prepare_send() != 52051) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_cicada_ffi_checksum_func_prove_dollar_balance() != 54438) {
