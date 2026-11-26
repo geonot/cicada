@@ -178,7 +178,7 @@ impl Transaction {
         if tx.chain_id == 0 {
             return Err(invalid("chainId 0 would allow cross-chain replay"));
         }
-        if !allow && tx.max_fee().map_or(true, |f| f > MAX_FEE_WEI) {
+        if !allow && tx.max_fee().is_none_or(|f| f > MAX_FEE_WEI) {
             return Err(invalid(format!("max network fee exceeds {MAX_FEE_WEI} wei; set allowHighFee to sign anyway")));
         }
         Ok(tx)

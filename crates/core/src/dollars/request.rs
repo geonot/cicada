@@ -226,12 +226,12 @@ fn recover(digest: &[u8; 32], sig: &[u8]) -> Result<[u8; 20]> {
         return Err(bad());
     }
     let s = Signature::from_slice(&sig[..64]).map_err(|_| bad())?;
-    if s.normalize_s().is_some() {
+    if s.normalize_s() != s {
         return Err(invalid("non-canonical (high-s) signature"));
     }
     let id = RecoveryId::from_byte(sig[64] - 27).ok_or_else(bad)?;
     let key = VerifyingKey::recover_from_prehash(digest, &s, id).map_err(|_| bad())?;
-    let point = key.to_encoded_point(false);
+    let point = key.to_sec1_point(false);
     crate::address::parse_ethereum(&ethereum(point.as_bytes().try_into().map_err(|_| bad())?))
 }
 

@@ -25,9 +25,8 @@ pub fn script(key: &SecpKey) -> Result<Vec<u8>> {
 }
 
 pub fn sign(key: &SecpKey, digest: &[u8; 32]) -> Result<[u8; 64]> {
-    let sig = output_key(key)?
-        .sign_prehash_with_aux_rand(digest, &[0; 32])
-        .map_err(|_| Error::Crypto("schnorr signing failed".into()))?;
+    let sig =
+        output_key(key)?.sign_raw(digest, &[0; 32]).map_err(|_| Error::Crypto("schnorr signing failed".into()))?;
     Ok(sig.to_bytes())
 }
 

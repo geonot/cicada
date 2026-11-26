@@ -4,9 +4,6 @@ all-features = false
 [advisories]
 version = 2
 yanked = "deny"
-ignore = [
-  { id = "RUSTSEC-2026-0387", reason = "crypto-bigint 0.5 via k256 0.13; fix needs k256 0.14 / bip32 0.6 which require Rust 1.85 (task 18-1)" },
-]
 
 [licenses]
 version = 2

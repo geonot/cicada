@@ -1,5 +1,5 @@
 use hmac::{Hmac, Mac};
-use k256::elliptic_curve::sec1::ToEncodedPoint;
+use k256::elliptic_curve::sec1::ToSec1Point;
 use k256::elliptic_curve::PrimeField;
 use k256::{ProjectivePoint, PublicKey, Scalar};
 use sha2::Sha512;
@@ -233,12 +233,12 @@ fn ckd_pub(parent: &[u8; 33], chain_code: &[u8; 32], index: u32) -> Result<([u8;
     let point = PublicKey::from_sec1_bytes(parent).map_err(|_| invalid("invalid parent public key"))?;
     let child = PublicKey::from_affine((ProjectivePoint::GENERATOR * tweak + point.to_projective()).to_affine())
         .map_err(|_| Error::Crypto("child key is the point at infinity".into()))?;
-    Ok((child.to_encoded_point(true).as_bytes().try_into().unwrap(), out[32..].try_into().unwrap()))
+    Ok((child.to_sec1_point(true).as_bytes().try_into().unwrap(), out[32..].try_into().unwrap()))
 }
 
 fn uncompressed(pubkey: &[u8; 33]) -> Result<[u8; 65]> {
     let p = PublicKey::from_sec1_bytes(pubkey).map_err(|_| invalid("invalid public key"))?;
-    Ok(p.to_encoded_point(false).as_bytes().try_into().unwrap())
+    Ok(p.to_sec1_point(false).as_bytes().try_into().unwrap())
 }
 
 fn encode(chain: Chain, kind: ScriptKind, pubkey: &[u8; 33]) -> Result<String> {

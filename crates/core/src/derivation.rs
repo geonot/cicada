@@ -1,7 +1,7 @@
 use bip32::{DerivationPath, XPrv};
 use hmac::{Hmac, Mac};
 use k256::ecdsa::SigningKey;
-use k256::elliptic_curve::sec1::ToEncodedPoint;
+use k256::elliptic_curve::sec1::ToSec1Point;
 use sha2::Sha512;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
@@ -44,7 +44,7 @@ impl SecpKey {
     }
 
     fn public<const N: usize>(&self, compress: bool) -> [u8; N] {
-        let point = self.0.verifying_key().as_affine().to_encoded_point(compress);
+        let point = self.0.verifying_key().as_affine().to_sec1_point(compress);
         point.as_bytes().try_into().expect("sec1 length is fixed by compression")
     }
 }

@@ -323,7 +323,7 @@ pub fn typed_data(typed: &Value, expected_chain: Option<u64>, now: u64) -> Resul
         Ok(None) => r.flag("no-chain-id"),
         Err(_) => return Err(invalid("domain chainId is not a u64")),
     }
-    if r.flags.contains(&"permit") && domain.get("verifyingContract").map_or(true, Value::is_null) {
+    if r.flags.contains(&"permit") && domain.get("verifyingContract").is_none_or(Value::is_null) {
         r.flag("no-verifying-contract");
     }
     Ok(r)

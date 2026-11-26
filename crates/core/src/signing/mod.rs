@@ -123,8 +123,7 @@ pub struct Signature {
 }
 
 pub fn sign_prehash(key: &SecpKey, digest: &[u8; 32]) -> Signature {
-    let (sig, recid) =
-        key.signing_key().sign_prehash_recoverable(digest).expect("RFC 6979 signing of a 32-byte digest cannot fail");
+    let (sig, recid) = key.signing_key().sign_prehash_recoverable(digest);
     let (r, s) = sig.split_bytes();
     Signature { r: r.into(), s: s.into(), recovery_id: recid.to_byte() }
 }
