@@ -1,4 +1,5 @@
 # Changelog
+- **[54]** (2026-11-26 17:13) crates/cli: `cicada` reference client (init/restore/address/balance/request/send) over the sans-IO core and a 60-line ureq transport; verified live against public RPCs; deny allows ISC/CDLA-Permissive-2.0 for rustls
 - **[52]** (2026-11-26 16:53) docs/CLIENT_API.md (versioning, error codes, sans-IO send flow, field contracts); bindings README covers chain access; Swift XCFramework + SwiftPM and Android library build scripts; CI apple/android packaging jobs
 - **[51]** (2026-11-26 16:52) cargo-deny passes: ffi/wasm publish=false, unused licences pruned, RUSTSEC-2026-0387 ignored pending k256 0.14 upgrade (task 18-1)
 - **[50]** (2026-11-26 16:50) Packaging + CI: @cicada/wallet npm package (typed JS wrapper, index.d.ts, runQueries transport, Node smoke test), scripts/bindings.sh, GitHub Actions (fmt/clippy/test, MSRV, wasm+smoke+tsc, bindings and fixture drift, cargo-deny), regenerated bindings

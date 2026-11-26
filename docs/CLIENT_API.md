@@ -13,6 +13,10 @@ HTTP transport and UI.
 The FFI layer passes structured data as JSON strings; `@cicada/wallet` parses them for you. Field
 names below are the JSON names and are identical on every host.
 
+`crates/cli` (`cicada`) is the reference client: `init`, `restore`, `address`, `balance`, `request`,
+`send` in ~450 lines, using only the public core API plus a 60-line HTTP transport
+(`crates/cli/src/transport.rs`). Port that file and `send()` to get a working client on a new host.
+
 ## Versioning
 
 `apiVersion()` / `api_version()` returns `API_VERSION` from `crates/core/src/lib.rs`. It changes only
