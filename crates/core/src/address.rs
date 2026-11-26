@@ -61,6 +61,11 @@ pub fn p2pkh(version: u8, pubkey: &[u8; 33]) -> String {
     base58check(&[&[version][..], &hash160(pubkey)].concat(), Alphabet::BITCOIN)
 }
 
+pub fn p2sh_p2wpkh(version: u8, pubkey: &[u8; 33]) -> String {
+    let redeem = [&[0x00, 0x14][..], &hash160(pubkey)].concat();
+    base58check(&[&[version][..], &hash160(&redeem)].concat(), Alphabet::BITCOIN)
+}
+
 pub fn xrp(pubkey: &[u8; 33]) -> String {
     base58check(&[&[0][..], &hash160(pubkey)].concat(), Alphabet::RIPPLE)
 }

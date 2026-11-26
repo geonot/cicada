@@ -583,6 +583,177 @@ fn typed_data_review_flags_permits() {
 }
 
 #[test]
+fn imported_keys_match_reference_wallets() {
+    let mut w = Wallet::restore(ABANDON, "").unwrap();
+    let k = "0C28FCA386C7A227600B2FE50B7CAE11EC86D3BF1FBE471BE89827E19D72AA1D";
+    let ed = "07".repeat(32);
+    let sol = "99eUso3aSbE9tqGSTXzo3TLfKb9RkMTURrHKQ1K7Zh3StnzFNUx8FKCPPPPpR479qsw5zv2WNBKmgiz7WqgAJfM";
+    for (chain, key, want) in [
+        (
+            Chain::Bitcoin,
+            "KwdMAjGmerYanjeui5SHS7JkmpZvVipYvB2LJGU1ZxJwYvP98617",
+            "bc1qmy63mjadtw8nhzl69ukdepwzsyvv4yex5qlmkd",
+        ),
+        (
+            Chain::Litecoin,
+            "T3TccUZx4EXBZaHnFiP9eTr8igDEZoqSjNvbA56Z8vV74oyAcjTK",
+            "ltc1qmy63mjadtw8nhzl69ukdepwzsyvv4yexsu9lwa",
+        ),
+        (Chain::Dogecoin, "QP2GKa5kuU2i2G3xJMH5KL9NErbVYGxMoRiF5trrJJvHzrJ2Ebp7", "DQwaoUd5AZbkCTYu7VWszb9YVjNEFtT2DQ"),
+        (Chain::BitcoinCash, k, "bitcoincash:qrvn28wt44dc7wutlghjehy9c2q33j5nyctecw50xm"),
+        (Chain::Ethereum, k, "0x29717BF51D8AFcA452459936d395668A576Bce66"),
+        (Chain::Tron, k, "TDkLewmd4x2WsEvaYJNSP6YvnmRrf68hK8"),
+        (Chain::Xrp, k, "rLoVGDgR196TCT4J4uXKSFyAcbdvARXFmK"),
+        (Chain::Solana, sol, "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB"),
+        (
+            Chain::Stellar,
+            "SADQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQP54X",
+            "GDVEU3DD4KOFECV66VIHWEZOYX4ZKR3WV27L464SIIPOU2IUI3JCZA57",
+        ),
+        (
+            Chain::Sui,
+            "suiprivkey1qqrswpc8qurswpc8qurswpc8qurswpc8qurswpc8qurswpc8qurswxzszc4",
+            "0xa0ccc8bcc83f6c628340134f8546a21e0618fd1aaa02432bba454c4a2c2233da",
+        ),
+        (
+            Chain::Aptos,
+            "ed25519-priv-0x0707070707070707070707070707070707070707070707070707070707070707",
+            "0xcc405722b15c00a19d37e51d9a756de1e61b780ad0935f3363bc7fce64edbdad",
+        ),
+        (Chain::Near, &format!("ed25519:{sol}"), "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c"),
+        (Chain::Ton, &ed, "UQAqbua3_0G_7K_jgzhjJceolfT-TONGsY65wUoBUtZinP1w"),
+    ] {
+        let info = w.import_private_key(chain, key, "imported").unwrap_or_else(|e| panic!("{chain:?}: {e}"));
+        assert_eq!((info.address.as_str(), info.kind, info.can_sign), (want, "imported", true), "{chain:?}");
+    }
+    assert!(w
+        .import_private_key(Chain::Bitcoin, "KwdMAjGmerYanjeui5SHS7JkmpZvVipYvB2LJGU1ZxJwYvP98617", "dup")
+        .is_err());
+    for (chain, bad) in [
+        (Chain::Bitcoin, "5HueCGU8rMjxEXxiPuD5BDku4MkFqeZyd4dZ1jvhTVqvbTLvyTJ"),
+        (Chain::Bitcoin, "T3TccUZx4EXBZaHnFiP9eTr8igDEZoqSjNvbA56Z8vV74oyAcjTK"),
+        (Chain::Ethereum, "0x0000000000000000000000000000000000000000000000000000000000000000"),
+        (Chain::Ethereum, "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141"),
+        (Chain::Ethereum, "KwdMAjGmerYanjeui5SHS7JkmpZvVipYvB2LJGU1ZxJwYvP98617"),
+        (Chain::Solana, "99eUso3aSbE9tqGSTXzo3TLfKb9RkMTURrHKQ1K7Zh3StnzFNUx8FKCPPPPpR479qsw5zv2WNBKmgiz7WqgAJfN"),
+        (Chain::Stellar, "GDVEU3DD4KOFECV66VIHWEZOYX4ZKR3WV27L464SIIPOU2IUI3JCZA57"),
+        (Chain::Near, sol),
+        (Chain::Ton, "abc"),
+    ] {
+        assert!(w.import_private_key(chain, bad, "").is_err(), "{chain:?} accepted {bad}");
+    }
+
+    let mut fresh = Wallet::restore(ABANDON, "").unwrap();
+    let evm = fixture("evm.json");
+    let eth = fresh
+        .import_private_key(Chain::Ethereum, "0x1ab42cc412b618bdea3a599e3c9bae199ebf030895b039e9db1e30dafb12b727", "e")
+        .unwrap();
+    let case = &evm["transactions"][0];
+    let signed = fresh.sign_with_account(eth.id, &case["tx"]).unwrap();
+    assert_eq!(format!("0x{}", hex::encode(signed.raw)), case["raw"].as_str().unwrap());
+    let btc =
+        fresh.import_private_key(Chain::Bitcoin, "KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d", "b").unwrap();
+    let utxo = fixture("utxo.json");
+    assert_eq!(
+        hex::encode(fresh.sign_with_account(btc.id, &utxo[0]["tx"]).unwrap().raw),
+        utxo[0]["raw"].as_str().unwrap()
+    );
+    assert!(fresh.sign_with_account(btc.id, &utxo[1]["tx"]).is_err(), "derived indices must not resolve");
+    let s = fresh
+        .import_private_key(
+            Chain::Solana,
+            "27npWoNE4HfmLeQo1TyWcW7NEA28qnsnDK7kcttDQEWrCWnro83HMJ97rMmpvYYZRwDAvG4KRuB7hTBacvwD7bgi",
+            "s",
+        )
+        .unwrap();
+    let account = fixture("account.json");
+    let sol_case = account.as_array().unwrap().iter().find(|c| c["chain"] == "sol" && c["account"] == 0).unwrap();
+    assert_eq!(
+        hex::encode(fresh.sign_with_account(s.id, &sol_case["tx"]).unwrap().raw),
+        sol_case["raw"].as_str().unwrap()
+    );
+}
+
+#[test]
+fn watch_only_accounts_derive_but_never_sign() {
+    let mut w = Wallet::restore(ABANDON, "").unwrap();
+    let zpub = "zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs";
+    let ypub = "ypub6Ww3ibxVfGzLrAH1PNcjyAWenMTbbAosGNB6VvmSEgytSER9azLDWCxoJwW7Ke7icmizBMXrzBx9979FfaHxHcrArf3zbeJJJUZPf663zsP";
+    let xpub = "xpub6BosfCnifzxcFwrSzQiqu2DBVTshkCXacvNsWGYJVVhhawA7d4R5WSWGFNbi8Aw6ZRc1brxMyWMzG3DSSSSoekkudhUd9yLb6qx39T9nMdj";
+    let dgub = "dgub8rUhDtD3YFGZTUphBfpBbzvFxSMKQXYLzg87Me2ta78r2SdVLmypBUkkxrrn9RTnchsyiJSkHZyLWxD13ibBiXtuFWktBoDaGaZjQUBLNLs";
+    let ltc = "zpub6rPo5mF47z5coVm5rvWv7fv181awb7Vckn5Cf3xQXBVKu18kuBHDhNi1Jrb4br6vVD3ZbrnXemEsWJoR18mZwkUdzwD8TQnHDUCGxqZ6swA";
+    let eth = "xpub6DCoCpSuQZB2jawqnGMEPS63ePKWkwWPH4TU45Q7LPXWuNd8TMtVxRrgjtEshuqpK3mdhaWHPFsBngh5GFZaM6si3yZdUsT8ddYM3PwnATt";
+    let bch = "xpub6ByHsPNSQXTWZ7PLESMY2FufyYWtLXagSUpMQq7Un96SiThZH2iJB1X7pwviH1WtKVeDP6K8d6xxFzzoaFzF3s8BKCZx8oEDdDkNnp4owAZ";
+    let z = w.add_watch_only(Chain::Bitcoin, zpub, "cold").unwrap();
+    assert_eq!((z.address.as_str(), z.can_sign), ("bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu", false));
+    for i in 0..3 {
+        assert_eq!(w.account_address(z.id, false, i).unwrap(), w.address(Chain::Bitcoin, 0, i).unwrap());
+    }
+    let y = w.add_watch_only(Chain::Bitcoin, ypub, "").unwrap();
+    assert_eq!(y.address, "37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf");
+    assert_eq!(w.account_address(y.id, true, 2).unwrap(), "3Grd7y95JEDTSh9uiVF5q7z2qGzmkP19CV");
+    let x = w.add_watch_only(Chain::Bitcoin, xpub, "").unwrap();
+    assert_eq!(w.account_address(x.id, false, 5).unwrap(), "19a7HGg32ecPQo49rDeM2NSFJHPqrwSJto");
+    assert_eq!(w.add_watch_only(Chain::Dogecoin, dgub, "").unwrap().address, w.address(Chain::Dogecoin, 0, 0).unwrap());
+    assert_eq!(w.add_watch_only(Chain::Litecoin, ltc, "").unwrap().address, w.address(Chain::Litecoin, 0, 0).unwrap());
+    assert_eq!(w.add_watch_only(Chain::Ethereum, eth, "").unwrap().address, w.address(Chain::Ethereum, 0, 0).unwrap());
+    assert_eq!(
+        w.add_watch_only(Chain::BitcoinCash, bch, "").unwrap().address,
+        w.address(Chain::BitcoinCash, 0, 0).unwrap()
+    );
+    let a = w.add_watch_only(Chain::Solana, "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB", "").unwrap();
+    assert_eq!(a.kind, "watch-address");
+    assert!(w.account_address(a.id, false, 1).is_err());
+    let x_addr = w.add_watch_only(Chain::Xrp, "XVMFQQBMhdouRqhPMuawgBMN1AVFTofPAdRsXG5RkPtUPNQ", "").unwrap();
+    assert_eq!(x_addr.address, "rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v3");
+
+    let utxo = fixture("utxo.json");
+    assert!(w.sign_with_account(z.id, &utxo[0]["tx"]).is_err());
+    for (chain, bad) in [
+        (Chain::Bitcoin, "xpub661MyMwAqRbcFkPHucMnrGNzDwb6teAX1RbKQmqtEF8kK3Z7LZ59qafCjB9eCRLiTVG3uxBxgKvRgbubRhqSKXnGGb1aoaqLrpMBDrVxga8"),
+        (Chain::Bitcoin, "xprv9xpXFhFpqdQK3TmytPBqXtGSwS3DLjojFhTGht8gwAAii8py5X6pxeBnQ6ehJiyJ6nDjWGJfZ95WxByFXVkDxHXrqu53WCRGypk2ttuqncb"),
+        (Chain::Ethereum, zpub),
+        (Chain::Dogecoin, ltc),
+        (Chain::Bitcoin, "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyv"),
+        (Chain::Solana, zpub),
+    ] {
+        assert!(w.add_watch_only(chain, bad, "").is_err(), "{chain:?} accepted {bad}");
+    }
+    assert!(w
+        .add_watch_only(Chain::Bitcoin, "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu", "x".repeat(65).as_str())
+        .is_err());
+    assert!(w.add_watch_only(Chain::Bitcoin, "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu", "a\nb").is_err());
+}
+
+#[test]
+fn extra_accounts_survive_the_vault_and_old_vaults_open() {
+    let fast = KdfParams { m_cost: 8, t_cost: 1, p_cost: 1 };
+    let mut w = Wallet::restore(ABANDON, "TREZOR").unwrap();
+    let old = w.seal("pw", fast).unwrap();
+    let i = w.import_private_key(Chain::Ethereum, &"11".repeat(32), "hot \"wallet\" ✓").unwrap();
+    let z = w
+        .add_watch_only(
+            Chain::Bitcoin,
+            "zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs",
+            "cold",
+        )
+        .unwrap();
+    w.add_watch_only(Chain::Ton, "EQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-U9d", "").unwrap();
+    w.remove_account(z.id).unwrap();
+    assert!(w.remove_account(z.id).is_err());
+    let before = w.accounts().unwrap();
+    let (back, _) = Wallet::open(&w.seal("pw", fast).unwrap(), "pw").unwrap();
+    assert_eq!(back.accounts().unwrap(), before);
+    assert_eq!(back.accounts().unwrap()[0].label, "hot \"wallet\" ✓");
+    assert_eq!(back.address(Chain::Ethereum, 0, 0).unwrap(), "0x9c32F71D4DB8Fb9e1A58B0a80dF79935e7256FA6");
+    let tx = &fixture("evm.json")["transactions"][0]["tx"];
+    assert_eq!(back.sign_with_account(i.id, tx).unwrap(), w.sign_with_account(i.id, tx).unwrap());
+    let (legacy, _) = Wallet::open(&old, "pw").unwrap();
+    assert!(legacy.accounts().unwrap().is_empty());
+    assert_eq!(legacy.address(Chain::Ethereum, 0, 0).unwrap(), "0x9c32F71D4DB8Fb9e1A58B0a80dF79935e7256FA6");
+}
+
+#[test]
 fn bip86_taproot_addresses() {
     let w = Wallet::restore(ABANDON, "").unwrap();
     for (account, change, index, want) in [

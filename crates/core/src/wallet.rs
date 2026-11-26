@@ -1,6 +1,7 @@
 use serde_json::Value;
 use zeroize::Zeroizing;
 
+use crate::accounts::{self, AccountInfo, Entry, Extra};
 use crate::derivation::{derive, derive_secp, Key, SecpKey};
 use crate::error::{Error, Result};
 use crate::seed::{Mnemonic, Seed};
@@ -14,6 +15,7 @@ pub struct Wallet {
     seed: Seed,
     phrase: Zeroizing<String>,
     passphrase: Zeroizing<String>,
+    extras: Vec<Entry>,
 }
 
 impl Wallet {
@@ -28,8 +30,13 @@ impl Wallet {
     pub fn open(blob: &[u8], vault_passphrase: &str) -> Result<(Self, KdfParams)> {
         let (secret, params) = vault::open(blob, vault_passphrase)?;
         let text = std::str::from_utf8(&secret).map_err(|_| Error::VaultCorrupt)?;
-        let (phrase, passphrase) = text.split_once('\0').ok_or(Error::VaultCorrupt)?;
-        Ok((Self::restore(phrase, passphrase)?, params))
+        let mut parts = text.splitn(3, '\0');
+        let (phrase, passphrase) = (parts.next().unwrap_or_default(), parts.next().ok_or(Error::VaultCorrupt)?);
+        let mut wallet = Self::restore(phrase, passphrase)?;
+        if let Some(extras) = parts.next() {
+            wallet.extras = accounts::deserialize(extras)?;
+        }
+        Ok((wallet, params))
     }
 
     fn from_mnemonic(m: &Mnemonic, passphrase: &str) -> Self {
@@ -37,12 +44,70 @@ impl Wallet {
             seed: Seed::from_mnemonic(m, passphrase),
             phrase: m.phrase(),
             passphrase: Zeroizing::new(passphrase.into()),
+            extras: vec![],
         }
     }
 
     pub fn seal(&self, vault_passphrase: &str, params: KdfParams) -> Result<Vec<u8>> {
-        let secret = Zeroizing::new(format!("{}\0{}", *self.phrase, *self.passphrase));
+        let secret =
+            Zeroizing::new(format!("{}\0{}\0{}", *self.phrase, *self.passphrase, *accounts::serialize(&self.extras)));
         vault::seal(secret.as_bytes(), vault_passphrase, params)
+    }
+
+    fn add(&mut self, chain: Chain, label: &str, extra: Extra) -> Result<AccountInfo> {
+        let label = accounts::label(label)?;
+        let entry = Entry { id: self.extras.iter().map(|e| e.id + 1).max().unwrap_or(1), chain, label, extra };
+        let address = entry.address(false, 0)?;
+        if self.extras.iter().any(|e| e.chain == chain && e.address(false, 0).ok().as_deref() == Some(&address)) {
+            return Err(Error::Invalid(format!("{address} is already an account in this wallet")));
+        }
+        let info = entry.info()?;
+        self.extras.push(entry);
+        Ok(info)
+    }
+
+    pub fn import_private_key(&mut self, chain: Chain, key: &str, label: &str) -> Result<AccountInfo> {
+        let raw = accounts::parse_private_key(chain, key)?;
+        self.add(chain, label, Extra::Imported(raw))
+    }
+
+    pub fn add_watch_only(&mut self, chain: Chain, address_or_xpub: &str, label: &str) -> Result<AccountInfo> {
+        let extra = accounts::watch(chain, address_or_xpub)?;
+        self.add(chain, label, extra)
+    }
+
+    pub fn accounts(&self) -> Result<Vec<AccountInfo>> {
+        self.extras.iter().map(Entry::info).collect()
+    }
+
+    pub fn remove_account(&mut self, id: u32) -> Result<()> {
+        let before = self.extras.len();
+        self.extras.retain(|e| e.id != id);
+        match self.extras.len() < before {
+            true => Ok(()),
+            false => Err(Error::Invalid(format!("no account {id}"))),
+        }
+    }
+
+    fn entry(&self, id: u32) -> Result<&Entry> {
+        self.extras.iter().find(|e| e.id == id).ok_or_else(|| Error::Invalid(format!("no account {id}")))
+    }
+
+    pub fn account_address(&self, id: u32, change: bool, index: u32) -> Result<String> {
+        self.entry(id)?.address(change, index)
+    }
+
+    pub fn sign_with_account(&self, id: u32, tx: &Value) -> Result<Signed> {
+        let entry = self.entry(id)?;
+        let Extra::Imported(raw) = &entry.extra else {
+            return Err(Error::Invalid("watch-only accounts cannot sign".into()));
+        };
+        let chain = entry.chain;
+        let utxo_key = |taproot: bool, change: bool, index: u32| match (taproot, change, index) {
+            (false, false, 0) => SecpKey::from_bytes(raw.as_ref()),
+            _ => Err(Error::Invalid("imported accounts have a single address: no taproot or derived indices".into())),
+        };
+        sign_with(chain, &accounts::key(chain, raw)?, tx, &utxo_key)
     }
 
     pub fn phrase(&self) -> &str {
@@ -60,33 +125,16 @@ impl Wallet {
 
     pub fn sign_transaction(&self, chain: Chain, tx: &Value, account: u32, index: u32) -> Result<Signed> {
         let key = derive(&self.seed, chain, account, index)?;
-        match (chain, &key) {
-            (Chain::Bitcoin | Chain::Litecoin | Chain::BitcoinCash | Chain::Dogecoin, _) => {
-                let key = |taproot: bool, change: bool, index: u32| {
-                    let path = match taproot {
-                        true => chain
-                            .taproot_path(account, change, index)
-                            .ok_or_else(|| Error::Invalid("taproot is bitcoin-only".into()))?,
-                        false => chain.branch_path(account, change, index),
-                    };
-                    derive_secp(&self.seed, &path)
-                };
-                utxo::Transaction::from_json(chain, tx, &key)?.sign(&key)
-            }
-            (Chain::Ethereum, Key::Secp(k)) => {
-                let sender = address::parse_ethereum(&address::ethereum(&k.public_uncompressed()))?;
-                Ok(evm::Transaction::from_request(tx, &sender)?.sign(k))
-            }
-            (Chain::Tron, Key::Secp(k)) => tron::sign(tx, k),
-            (Chain::Xrp, Key::Secp(k)) => xrp::sign(tx, k),
-            (Chain::Solana, Key::Ed(k)) => solana::sign(tx, k),
-            (Chain::Stellar, Key::Ed(k)) => stellar::sign(tx, k),
-            (Chain::Sui, Key::Ed(k)) => sui::sign(tx, k),
-            (Chain::Aptos, Key::Ed(k)) => aptos::sign(tx, k),
-            (Chain::Near, Key::Ed(k)) => near::sign(tx, k),
-            (Chain::Ton, Key::Ed(k)) => ton::sign(tx, k),
-            _ => unreachable!("Chain::curve and derive agree"),
-        }
+        let utxo_key = |taproot: bool, change: bool, index: u32| {
+            let path = match taproot {
+                true => chain
+                    .taproot_path(account, change, index)
+                    .ok_or_else(|| Error::Invalid("taproot is bitcoin-only".into()))?,
+                false => chain.branch_path(account, change, index),
+            };
+            derive_secp(&self.seed, &path)
+        };
+        sign_with(chain, &key, tx, &utxo_key)
     }
 
     pub fn sign_psbt(&self, psbt: &[u8]) -> Result<psbt::SignedPsbt> {
@@ -126,6 +174,27 @@ impl Wallet {
             Key::Secp(k) => Ok(k),
             Key::Ed(_) => unreachable!("ethereum is secp256k1"),
         }
+    }
+}
+
+fn sign_with(chain: Chain, key: &Key, tx: &Value, utxo_key: &utxo::KeyFn) -> Result<Signed> {
+    match (chain, key) {
+        (Chain::Bitcoin | Chain::Litecoin | Chain::BitcoinCash | Chain::Dogecoin, _) => {
+            utxo::Transaction::from_json(chain, tx, utxo_key)?.sign(utxo_key)
+        }
+        (Chain::Ethereum, Key::Secp(k)) => {
+            let sender = address::parse_ethereum(&address::ethereum(&k.public_uncompressed()))?;
+            Ok(evm::Transaction::from_request(tx, &sender)?.sign(k))
+        }
+        (Chain::Tron, Key::Secp(k)) => tron::sign(tx, k),
+        (Chain::Xrp, Key::Secp(k)) => xrp::sign(tx, k),
+        (Chain::Solana, Key::Ed(k)) => solana::sign(tx, k),
+        (Chain::Stellar, Key::Ed(k)) => stellar::sign(tx, k),
+        (Chain::Sui, Key::Ed(k)) => sui::sign(tx, k),
+        (Chain::Aptos, Key::Ed(k)) => aptos::sign(tx, k),
+        (Chain::Near, Key::Ed(k)) => near::sign(tx, k),
+        (Chain::Ton, Key::Ed(k)) => ton::sign(tx, k),
+        _ => Err(Error::Crypto(format!("{chain:?} key is on the wrong curve"))),
     }
 }
 

@@ -1,3 +1,4 @@
+pub mod accounts;
 pub mod address;
 pub mod derivation;
 pub mod error;
