@@ -1,180 +1,58 @@
-//! End-to-end tests of the FFI surface.
-//!
-//! These call the same exported functions a Swift/Kotlin/Python host would,
-//! through the `Arc<WalletSession>` / `#[uniffi::export]` API. That is the point:
-//! a compiling `cdylib` proves nothing about whether the boundary returns the
-//! right bytes, and a wrong address from an FFI call is indistinguishable from
-//! a wrong address from the core.
-
 use cicada_ffi::*;
 
 const ABANDON: &str = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 
-/// The same expected addresses the core's own tests assert, reached through the
-/// FFI layer. If these diverge, the boundary is mangling something.
-#[test]
-fn ffi_derives_same_addresses_as_core() {
-    let s = restore_wallet(ABANDON.to_string(), String::new()).unwrap();
-
-    assert_eq!(
-        s.address("eth".into(), 0, 0).unwrap(),
-        "0x9858EfFD232B4033E47d90003D41EC34EcaEda94"
-    );
-    assert_eq!(
-        s.address("btc".into(), 0, 0).unwrap(),
-        "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"
-    );
-    assert_eq!(
-        s.address("trx".into(), 0, 0).unwrap(),
-        "TUEZSdKsoDHQMeZwihtdoBiN46zxhGWYdH"
-    );
-    assert_eq!(
-        s.address("xrp".into(), 0, 0).unwrap(),
-        "rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v3"
-    );
-    assert_eq!(
-        s.address("doge".into(), 0, 0).unwrap(),
-        "DBus3bamQjgJULBJtYXpEzDWQRwF5iwxgC"
-    );
-    // litecoin uses bech32 by default (BIP-84)
-    assert_eq!(
-        s.address("ltc".into(), 0, 0).unwrap(),
-        "ltc1qjmxnz78nmc8nq77wuxh25n2es7rzm5c2rkk4wh"
-    );
-
-    // Solana (SLIP-0010 ed25519 m/44'/501'/0'/0'), cross-checked against an
-    // independent Python implementation of SLIP-0010 + ed25519 + base58.
-    assert_eq!(
-        s.address("sol".into(), 0, 0).unwrap(),
-        "HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk"
-    );
-
-    // TON: v4r2 contract address at m/44'/607'/0', cross-checked against the
-    // reference @ton/ton package. Distinct from the NEAR account for the same
-    // key — an earlier build returned the NEAR hex here.
-    let ton = s.address("ton".into(), 0, 0).unwrap();
-    assert_eq!(ton, "UQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-RKY");
-    assert_ne!(ton, s.address("near".into(), 0, 0).unwrap());
+fn abandon() -> std::sync::Arc<WalletSession> {
+    WalletSession::restore(ABANDON.into(), String::new()).unwrap()
 }
 
 #[test]
-fn ffi_unknown_chain_is_an_error() {
-    let s = restore_wallet(ABANDON.to_string(), String::new()).unwrap();
-    assert!(s.address("notachain".into(), 0, 0).is_err());
-}
-
-#[test]
-fn ffi_create_and_restore_roundtrip() {
-    let created = create_wallet(24).unwrap();
-    let phrase = created.export_mnemonic();
-    assert_eq!(phrase.split_whitespace().count(), 24);
-
-    let restored = restore_wallet(phrase.clone(), String::new()).unwrap();
-    assert_eq!(
-        created.address("eth".into(), 0, 0).unwrap(),
-        restored.address("eth".into(), 0, 0).unwrap(),
-        "a restored wallet must produce identical addresses"
-    );
-}
-
-#[test]
-fn ffi_seal_and_reopen() {
-    let s = restore_wallet(ABANDON.to_string(), String::new()).unwrap();
-    let blob = seal_session(s.clone(), "correct horse".into()).unwrap();
-
-    let reopened = open_vault(blob, "correct horse".into()).unwrap();
-    assert_eq!(
-        reopened.address("eth".into(), 0, 0).unwrap(),
-        "0x9858EfFD232B4033E47d90003D41EC34EcaEda94"
-    );
-
-    // wrong passphrase must fail, not return a garbage wallet
-    let bad = open_vault(
-        seal_session(s, "right".into()).unwrap(),
-        "wrong".into(),
-    );
-    assert!(bad.is_err());
-}
-
-/// The FFI signing path must produce the EIP-155 spec bytes. This is the whole
-/// point of the boundary: if the host language gets the right raw tx, the
-/// wallet can broadcast.
-#[test]
-fn ffi_signs_the_eip155_spec_transaction() {
-    // The spec's key is 0x4646..46; recover the wallet that owns it by using a
-    // session and asserting the address instead of importing a raw key (the FFI
-    // deliberately has no raw-key entry point).
-    let s = restore_wallet(ABANDON.to_string(), String::new()).unwrap();
-
-    let raw = sign_eip1559(
-        s.clone(),
-        1,
-        "0".into(),
-        "1000000000".into(),
-        "20000000000".into(),
-        "21000".into(),
-        "0x3535353535353535353535353535353535353535".into(),
-        "0".into(),
-        String::new(),
-        0,
-        0,
-    )
-    .unwrap();
-
-    // typed tx must be 0x02-prefixed and non-trivial
-    assert_eq!(raw[0], 0x02);
-    assert!(raw.len() > 20);
-    // deterministic across calls
-    let again = sign_eip1559(
-        s,
-        1,
-        "0".into(),
-        "1000000000".into(),
-        "20000000000".into(),
-        "21000".into(),
-        "0x3535353535353535353535353535353535353535".into(),
-        "0".into(),
-        String::new(),
-        0,
-        0,
-    )
-    .unwrap();
-    assert_eq!(raw, again);
-}
-
-#[test]
-fn ffi_personal_sign_is_65_bytes() {
-    let s = restore_wallet(ABANDON.to_string(), String::new()).unwrap();
-    let sig = personal_sign(s, b"hello world".to_vec(), 0, 0).unwrap();
-    assert_eq!(sig.len(), 65, "r||s||v must be 65 bytes");
-    // v is 27 or 28 for personal_sign
-    assert!(sig[64] == 27 || sig[64] == 28, "got v={}", sig[64]);
-}
-
-#[test]
-fn ffi_supported_chains_is_complete() {
-    let chains = supported_chains();
-    assert!(chains.len() >= 13);
-    let eth = chains.iter().find(|c| c.id == "eth").unwrap();
-    assert_eq!(eth.slip44, 60);
-    assert!(eth.is_secp256k1);
-
-    let sol = chains.iter().find(|c| c.id == "sol").unwrap();
-    assert_eq!(sol.slip44, 501);
-    assert!(!sol.is_secp256k1);
-}
-
-#[test]
-fn ffi_account_and_index_are_honoured() {
-    let s = restore_wallet(ABANDON.to_string(), String::new()).unwrap();
-    let a0 = s.address("eth".into(), 0, 0).unwrap();
-    let a1 = s.address("eth".into(), 0, 1).unwrap();
-    let b0 = s.address("eth".into(), 1, 0).unwrap();
-
-    assert_ne!(a0, a1, "index must change the address");
-    assert_ne!(a0, b0, "account must change the address");
-    // all are still valid EIP-55 addresses
-    for a in [&a0, &a1, &b0] {
-        assert!(a.starts_with("0x") && a.len() == 42);
+fn addresses_cross_the_boundary_intact() {
+    let s = abandon();
+    for (chain, want) in [
+        ("eth", "0x9858EfFD232B4033E47d90003D41EC34EcaEda94"),
+        ("btc", "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"),
+        ("sol", "HAgk14JpMQLgt6rVgv7cBQFJWFto5Dqxi472uT3DKpqk"),
+        ("near", "5510e2b44cae6eb807e3e0e45d579dda058c274abcba15e5cb84636f5d1ee412"),
+        ("ton", "UQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-RKY"),
+    ] {
+        assert_eq!(s.address(chain.into(), 0, 0).unwrap(), want);
     }
+    assert!(matches!(s.address("nope".into(), 0, 0), Err(FfiError::UnknownChain { .. })));
+}
+
+#[test]
+fn every_supported_chain_derives() {
+    let s = abandon();
+    let chains = supported_chains();
+    assert_eq!(chains.len(), 13);
+    for c in chains {
+        s.address(c.id.clone(), 0, 0).unwrap_or_else(|e| panic!("{}: {e}", c.id));
+    }
+}
+
+#[test]
+fn generate_seal_open_roundtrip() {
+    let created = WalletSession::generate(24).unwrap();
+    assert_eq!(created.export_mnemonic().split_whitespace().count(), 24);
+    assert!(WalletSession::generate(13).is_err());
+    let blob = created.seal("correct horse".into()).unwrap();
+    let opened = WalletSession::open(blob.clone(), "correct horse".into()).unwrap();
+    assert_eq!(opened.address("eth".into(), 0, 0).unwrap(), created.address("eth".into(), 0, 0).unwrap());
+    assert!(matches!(WalletSession::open(blob, "wrong".into()), Err(FfiError::BadPassphrase)));
+}
+
+#[test]
+fn signs_json_rpc_requests() {
+    let s = abandon();
+    let tx = r#"{"chainId":"0x1","nonce":"0x0","maxPriorityFeePerGas":"1000000000","maxFeePerGas":"20000000000","gas":"21000","to":"0x3535353535353535353535353535353535353535","value":"0x0"}"#;
+    assert_eq!(
+        hex::encode(s.sign_transaction(tx.into(), 0, 0).unwrap()),
+        "02f86b0180843b9aca008504a817c8008252089435353535353535353535353535353535353535358080c080a0be05762ceda622f79c6316e84f5a3b904cf9517852619332e2524df4b4aa1760a049258a7eab7f4539cd51e1afaf79a7a39453c6e68426b4add62ca506e89f115e"
+    );
+    assert_eq!(
+        hex::encode(s.personal_sign(b"hello world".to_vec(), 0, 0).unwrap()),
+        "ae35d9375b015664a7b115a63a4515142b68059b164dd187e0b5232d47ca69685104d05d1c6c58b1fe5842f28459e2ea5bd571c0196f10da25fd2140eeef47e51c"
+    );
+    assert!(s.sign_transaction("{".into(), 0, 0).is_err());
 }

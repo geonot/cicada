@@ -175,7 +175,6 @@ end
     
     
     
-    
   end
 
   def self.alloc_from_TypeChainInfo(v)
@@ -278,10 +277,6 @@ class RustBufferStream
     unpack_from 4, 'L>'
   end
 
-  def read_u64
-    unpack_from 8, 'Q>'
-  end
-
   def read_bool
     v = unpack_from 1, 'c'
 
@@ -319,7 +314,6 @@ class RustBufferStream
   def read_TypeChainInfo
     ChainInfo.new(
       id: read_string,
-      name: read_string,
       slip44: read_u32,
       is_secp256k1: read_bool
     )
@@ -419,11 +413,6 @@ class RustBufferBuilder
     pack_into(4, 'L>', v)
   end
 
-  def write_u64(v)
-    v = ::CicadaFfi::uniffi_in_range(v, "u64", 0, 2**64)
-    pack_into(8, 'Q>', v)
-  end
-
   def write_bool(v)
     pack_into(1, 'c', v ? 1 : 0)
   end
@@ -451,7 +440,6 @@ class RustBufferBuilder
 
   def write_TypeChainInfo(v)
     self.write_string(v.id)
-    self.write_string(v.name)
     self.write_u32(v.slip44)
     self.write_bool(v.is_secp256k1)
   end
@@ -821,6 +809,18 @@ module UniFFILib
     [:uint64, RustCallStatus.by_ref],
     :void
   
+  attach_function :uniffi_cicada_ffi_fn_constructor_walletsession_generate,
+    [:uint32, RustCallStatus.by_ref],
+    :uint64
+  
+  attach_function :uniffi_cicada_ffi_fn_constructor_walletsession_open,
+    [RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
+    :uint64
+  
+  attach_function :uniffi_cicada_ffi_fn_constructor_walletsession_restore,
+    [RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
+    :uint64
+  
   attach_function :uniffi_cicada_ffi_fn_method_walletsession_address,
     [:uint64, RustBuffer.by_value, :uint32, :uint32, RustCallStatus.by_ref],
     RustBuffer.by_value
@@ -829,32 +829,20 @@ module UniFFILib
     [:uint64, RustCallStatus.by_ref],
     RustBuffer.by_value
   
-  attach_function :uniffi_cicada_ffi_fn_func_create_wallet,
-    [:uint32, RustCallStatus.by_ref],
-    :uint64
-  
-  attach_function :uniffi_cicada_ffi_fn_func_open_vault,
-    [RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
-    :uint64
-  
-  attach_function :uniffi_cicada_ffi_fn_func_personal_sign,
+  attach_function :uniffi_cicada_ffi_fn_method_walletsession_personal_sign,
     [:uint64, RustBuffer.by_value, :uint32, :uint32, RustCallStatus.by_ref],
     RustBuffer.by_value
   
-  attach_function :uniffi_cicada_ffi_fn_func_restore_wallet,
-    [RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
-    :uint64
-  
-  attach_function :uniffi_cicada_ffi_fn_func_seal_session,
+  attach_function :uniffi_cicada_ffi_fn_method_walletsession_seal,
     [:uint64, RustBuffer.by_value, RustCallStatus.by_ref],
     RustBuffer.by_value
   
-  attach_function :uniffi_cicada_ffi_fn_func_sign_eip1559,
-    [:uint64, :uint64, RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, :uint32, :uint32, RustCallStatus.by_ref],
+  attach_function :uniffi_cicada_ffi_fn_method_walletsession_sign_transaction,
+    [:uint64, RustBuffer.by_value, :uint32, :uint32, RustCallStatus.by_ref],
     RustBuffer.by_value
   
-  attach_function :uniffi_cicada_ffi_fn_func_sign_legacy,
-    [:uint64, :uint64, RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, :uint32, :uint32, RustCallStatus.by_ref],
+  attach_function :uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data,
+    [:uint64, RustBuffer.by_value, :uint32, :uint32, RustCallStatus.by_ref],
     RustBuffer.by_value
   
   attach_function :uniffi_cicada_ffi_fn_func_supported_chains,
@@ -1069,34 +1057,6 @@ module UniFFILib
     [:uint64, RustCallStatus.by_ref],
     :void
   
-  attach_function :uniffi_cicada_ffi_checksum_func_create_wallet,
-    [],
-    :uint16
-  
-  attach_function :uniffi_cicada_ffi_checksum_func_open_vault,
-    [],
-    :uint16
-  
-  attach_function :uniffi_cicada_ffi_checksum_func_personal_sign,
-    [],
-    :uint16
-  
-  attach_function :uniffi_cicada_ffi_checksum_func_restore_wallet,
-    [],
-    :uint16
-  
-  attach_function :uniffi_cicada_ffi_checksum_func_seal_session,
-    [],
-    :uint16
-  
-  attach_function :uniffi_cicada_ffi_checksum_func_sign_eip1559,
-    [],
-    :uint16
-  
-  attach_function :uniffi_cicada_ffi_checksum_func_sign_legacy,
-    [],
-    :uint16
-  
   attach_function :uniffi_cicada_ffi_checksum_func_supported_chains,
     [],
     :uint16
@@ -1106,6 +1066,34 @@ module UniFFILib
     :uint16
   
   attach_function :uniffi_cicada_ffi_checksum_method_walletsession_export_mnemonic,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_method_walletsession_personal_sign,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_method_walletsession_seal,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_constructor_walletsession_generate,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_constructor_walletsession_open,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_constructor_walletsession_restore,
     [],
     :uint16
   
@@ -1123,20 +1111,16 @@ end
   
   # Record type ChainInfo
 class ChainInfo
-  attr_reader :id, :name, :slip44, :is_secp256k1
+  attr_reader :id, :slip44, :is_secp256k1
 
-  def initialize(id:, name:, slip44:, is_secp256k1:)
+  def initialize(id:, slip44:, is_secp256k1:)
     @id = id
-    @name = name
     @slip44 = slip44
     @is_secp256k1 = is_secp256k1
   end
 
   def ==(other)
     if @id != other.id
-      return false
-    end
-    if @name != other.name
       return false
     end
     if @slip44 != other.slip44
@@ -1151,165 +1135,6 @@ class ChainInfo
   
 end
   
-
-  
-  
-
-def self.create_wallet(word_count)
-    word_count = ::CicadaFfi::uniffi_in_range(word_count, "u32", 0, 2**32)
-    
-    
-  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_create_wallet,word_count)
-  return WalletSession.uniffi_lift(result)
-end
-
-
-  
-  
-
-def self.open_vault(blob, passphrase)
-    blob = ::CicadaFfi::uniffi_bytes(blob)
-    
-    
-    passphrase = ::CicadaFfi::uniffi_utf8(passphrase)
-    
-    
-  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_open_vault,RustBuffer.alloc_from_bytes(blob),RustBuffer.alloc_from_string(passphrase))
-  return WalletSession.uniffi_lift(result)
-end
-
-
-  
-  
-
-def self.personal_sign(session, message, account, index)
-    session = session
-    (WalletSession.uniffi_check_lower session)
-    
-    message = ::CicadaFfi::uniffi_bytes(message)
-    
-    
-    account = ::CicadaFfi::uniffi_in_range(account, "u32", 0, 2**32)
-    
-    
-    index = ::CicadaFfi::uniffi_in_range(index, "u32", 0, 2**32)
-    
-    
-  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_personal_sign,(WalletSession.uniffi_lower session),RustBuffer.alloc_from_bytes(message),account,index)
-  return result.consume_into_bytes
-end
-
-
-  
-  
-
-def self.restore_wallet(phrase, passphrase)
-    phrase = ::CicadaFfi::uniffi_utf8(phrase)
-    
-    
-    passphrase = ::CicadaFfi::uniffi_utf8(passphrase)
-    
-    
-  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_restore_wallet,RustBuffer.alloc_from_string(phrase),RustBuffer.alloc_from_string(passphrase))
-  return WalletSession.uniffi_lift(result)
-end
-
-
-  
-  
-
-def self.seal_session(session, passphrase)
-    session = session
-    (WalletSession.uniffi_check_lower session)
-    
-    passphrase = ::CicadaFfi::uniffi_utf8(passphrase)
-    
-    
-  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_seal_session,(WalletSession.uniffi_lower session),RustBuffer.alloc_from_string(passphrase))
-  return result.consume_into_bytes
-end
-
-
-  
-  
-
-def self.sign_eip1559(session, chain_id, nonce, max_priority_fee_per_gas, max_fee_per_gas, gas_limit, to, value, data_hex, account, index)
-    session = session
-    (WalletSession.uniffi_check_lower session)
-    
-    chain_id = ::CicadaFfi::uniffi_in_range(chain_id, "u64", 0, 2**64)
-    
-    
-    nonce = ::CicadaFfi::uniffi_utf8(nonce)
-    
-    
-    max_priority_fee_per_gas = ::CicadaFfi::uniffi_utf8(max_priority_fee_per_gas)
-    
-    
-    max_fee_per_gas = ::CicadaFfi::uniffi_utf8(max_fee_per_gas)
-    
-    
-    gas_limit = ::CicadaFfi::uniffi_utf8(gas_limit)
-    
-    
-    to = ::CicadaFfi::uniffi_utf8(to)
-    
-    
-    value = ::CicadaFfi::uniffi_utf8(value)
-    
-    
-    data_hex = ::CicadaFfi::uniffi_utf8(data_hex)
-    
-    
-    account = ::CicadaFfi::uniffi_in_range(account, "u32", 0, 2**32)
-    
-    
-    index = ::CicadaFfi::uniffi_in_range(index, "u32", 0, 2**32)
-    
-    
-  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_sign_eip1559,(WalletSession.uniffi_lower session),chain_id,RustBuffer.alloc_from_string(nonce),RustBuffer.alloc_from_string(max_priority_fee_per_gas),RustBuffer.alloc_from_string(max_fee_per_gas),RustBuffer.alloc_from_string(gas_limit),RustBuffer.alloc_from_string(to),RustBuffer.alloc_from_string(value),RustBuffer.alloc_from_string(data_hex),account,index)
-  return result.consume_into_bytes
-end
-
-
-  
-  
-
-def self.sign_legacy(session, chain_id, nonce, gas_price, gas_limit, to, value, data_hex, account, index)
-    session = session
-    (WalletSession.uniffi_check_lower session)
-    
-    chain_id = ::CicadaFfi::uniffi_in_range(chain_id, "u64", 0, 2**64)
-    
-    
-    nonce = ::CicadaFfi::uniffi_utf8(nonce)
-    
-    
-    gas_price = ::CicadaFfi::uniffi_utf8(gas_price)
-    
-    
-    gas_limit = ::CicadaFfi::uniffi_utf8(gas_limit)
-    
-    
-    to = ::CicadaFfi::uniffi_utf8(to)
-    
-    
-    value = ::CicadaFfi::uniffi_utf8(value)
-    
-    
-    data_hex = ::CicadaFfi::uniffi_utf8(data_hex)
-    
-    
-    account = ::CicadaFfi::uniffi_in_range(account, "u32", 0, 2**32)
-    
-    
-    index = ::CicadaFfi::uniffi_in_range(index, "u32", 0, 2**32)
-    
-    
-  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_sign_legacy,(WalletSession.uniffi_lower session),chain_id,RustBuffer.alloc_from_string(nonce),RustBuffer.alloc_from_string(gas_price),RustBuffer.alloc_from_string(gas_limit),RustBuffer.alloc_from_string(to),RustBuffer.alloc_from_string(value),RustBuffer.alloc_from_string(data_hex),account,index)
-  return result.consume_into_bytes
-end
-
 
   
   
@@ -1370,6 +1195,37 @@ end
   end
 
   
+  def self.generate(words)
+        words = ::CicadaFfi::uniffi_in_range(words, "u32", 0, 2**32)
+        
+    # Call the (fallible) function before creating any half-baked object instances.
+    # Lightly yucky way to bypass the usual "initialize" logic
+    # and just create a new instance with the required handle.
+    return uniffi_allocate(::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_constructor_walletsession_generate,words))
+  end
+  
+  def self.open(vault, passphrase)
+        vault = ::CicadaFfi::uniffi_bytes(vault)
+        
+        passphrase = ::CicadaFfi::uniffi_utf8(passphrase)
+        
+    # Call the (fallible) function before creating any half-baked object instances.
+    # Lightly yucky way to bypass the usual "initialize" logic
+    # and just create a new instance with the required handle.
+    return uniffi_allocate(::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_constructor_walletsession_open,RustBuffer.alloc_from_bytes(vault),RustBuffer.alloc_from_string(passphrase)))
+  end
+  
+  def self.restore(phrase, passphrase)
+        phrase = ::CicadaFfi::uniffi_utf8(phrase)
+        
+        passphrase = ::CicadaFfi::uniffi_utf8(passphrase)
+        
+    # Call the (fallible) function before creating any half-baked object instances.
+    # Lightly yucky way to bypass the usual "initialize" logic
+    # and just create a new instance with the required handle.
+    return uniffi_allocate(::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_constructor_walletsession_restore,RustBuffer.alloc_from_string(phrase),RustBuffer.alloc_from_string(passphrase)))
+  end
+  
 
   def address(chain, account, index)
         chain = ::CicadaFfi::uniffi_utf8(chain)
@@ -1384,6 +1240,42 @@ end
   def export_mnemonic()
     result = ::CicadaFfi.rust_call(:uniffi_cicada_ffi_fn_method_walletsession_export_mnemonic,uniffi_clone_handle(),)
     return result.consume_into_string
+  end
+  def personal_sign(message, account, index)
+        message = ::CicadaFfi::uniffi_bytes(message)
+        
+        account = ::CicadaFfi::uniffi_in_range(account, "u32", 0, 2**32)
+        
+        index = ::CicadaFfi::uniffi_in_range(index, "u32", 0, 2**32)
+        
+    result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_personal_sign,uniffi_clone_handle(),RustBuffer.alloc_from_bytes(message),account,index)
+    return result.consume_into_bytes
+  end
+  def seal(passphrase)
+        passphrase = ::CicadaFfi::uniffi_utf8(passphrase)
+        
+    result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_seal,uniffi_clone_handle(),RustBuffer.alloc_from_string(passphrase))
+    return result.consume_into_bytes
+  end
+  def sign_transaction(tx_json, account, index)
+        tx_json = ::CicadaFfi::uniffi_utf8(tx_json)
+        
+        account = ::CicadaFfi::uniffi_in_range(account, "u32", 0, 2**32)
+        
+        index = ::CicadaFfi::uniffi_in_range(index, "u32", 0, 2**32)
+        
+    result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_sign_transaction,uniffi_clone_handle(),RustBuffer.alloc_from_string(tx_json),account,index)
+    return result.consume_into_bytes
+  end
+  def sign_typed_data(typed_json, account, index)
+        typed_json = ::CicadaFfi::uniffi_utf8(typed_json)
+        
+        account = ::CicadaFfi::uniffi_in_range(account, "u32", 0, 2**32)
+        
+        index = ::CicadaFfi::uniffi_in_range(index, "u32", 0, 2**32)
+        
+    result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data,uniffi_clone_handle(),RustBuffer.alloc_from_string(typed_json),account,index)
+    return result.consume_into_bytes
   end
   
 end

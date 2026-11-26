@@ -1,186 +1,52 @@
 # Bindings
 
-Two FFI surfaces over the same `cicada-core`, for different hosts.
+Generated output. Never edit by hand; if a binding needs a change, the core API is wrong.
 
-```
-                    ┌──────────────────────┐
-                    │   crates/core        │  one implementation of
-                    │  keys · addresses ·  │  every key/address/signing
-                    │  signing · vault     │  operation
-                    └──────────┬───────────┘
-                               │
-             ┌─────────────────┴─────────────────┐
-             │                                   │
-   ┌─────────▼──────────┐            ┌───────────▼──────────┐
-   │   crates/ffi       │            │   crates/wasm        │
-   │   UniFFI           │            │   wasm-bindgen       │
-   └─────────┬──────────┘            └───────────┬──────────┘
-             │                                   │
-   ┌─────────┴──────────┐                    ┌───▼─────────────┐
-   │ Swift  (iOS/macOS) │                    │ MV3 extension   │
-   │ Kotlin (Android)   │                    │ service worker  │
-   │ Python (tooling)   │                    │                 │
-   └────────────────────┘                    └─────────────────┘
-```
+| Host | Crate | Object |
+|---|---|---|
+| Swift, Kotlin, Python, Ruby | `crates/ffi` (UniFFI) | `WalletSession` |
+| MV3 extension service worker | `crates/wasm` (wasm-bindgen) | `WasmWallet` |
+| Tauri desktop/mobile | none — links `cicada_core::Wallet` directly | `Wallet` |
 
-The Tauri desktop/iOS/Android apps do **not** go through either: they link
-`cicada-core` directly as a Rust dependency and call it in-process. The FFI
-surfaces exist for hosts that cannot link Rust.
+All three wrap the same `cicada_core::Wallet`, so they share one surface:
 
----
+| Operation | UniFFI | WASM |
+|---|---|---|
+| new / restore / unlock | `generate(words)`, `restore(phrase, passphrase)`, `open(vault, passphrase)` | same |
+| lock | `seal(passphrase) -> bytes` (Argon2id OWASP) | `seal` (Argon2id mobile) |
+| backup | `export_mnemonic()` | `mnemonic()` |
+| address | `address(chain_id, account, index)` | same |
+| EVM tx | `sign_transaction(tx_json, account, index) -> raw` | `signTransaction` |
+| EIP-191 | `personal_sign(message, account, index) -> r‖s‖v` | `personalSign` |
+| EIP-712 | `sign_typed_data(typed_json, account, index) -> r‖s‖v` | `signTypedData` |
+| chains | `supported_chains()` | `supportedChains()` |
 
-## crates/ffi — UniFFI
+Transactions and typed data cross the boundary as the JSON-RPC objects dapps already send
+(`eth_sendTransaction` params, `eth_signTypedData_v4` payload). Numbers may be JSON numbers,
+decimal strings or `0x` hex; anything lossy, negative, out of range or ambiguous is rejected
+rather than coerced. The typed-data hash is computed in Rust, never trusted from the caller.
 
-Build:
+No raw private key crosses either boundary in either direction. The vault stores the BIP-39
+passphrase alongside the phrase, so a passphrase wallet reopens to the same addresses.
+
+## Regenerate
 
 ```sh
 cargo build -p cicada-ffi --release
-```
-
-That produces `libcicada_ffi.{so,dylib,dll}` plus a static lib for iOS.
-
-Generate host bindings with the crate's own bindgen binary (no external CLI
-version to drift out of sync):
-
-```sh
-cargo run -p cicada-ffi --bin uniffi-bindgen -- \
-    generate --library target/release/libcicada_ffi.so \
-    --language kotlin --out-dir bindings/kotlin
-```
-
-Swap `--language` for `swift`, `python` or `ruby`.
-
-### API surface
-
-| Call | Purpose |
-|---|---|
-| `supported_chains() -> [ChainInfo]` | Enumerate derivable chains |
-| `create_wallet(word_count) -> WalletSession` | New mnemonic (12/15/18/21/24) |
-| `restore_wallet(phrase, passphrase) -> WalletSession` | Restore from seed |
-| `session.address(chain, account, index)` | Derive an address |
-| `session.export_mnemonic()` | Explicit backup only |
-| `sign_eip1559(...)` / `sign_legacy(...)` | EVM transactions |
-| `personal_sign(session, message, ...)` | EIP-191 |
-| `seal_session(session, passphrase) -> bytes` | Encrypt to a vault blob |
-| `open_vault(blob, passphrase) -> WalletSession` | Unlock a vault blob |
-
-### Rules the surface enforces
-
-- **No raw private key crosses the boundary, in either direction.** Keys are
-  derived inside the core from the held seed. There is deliberately no
-  `import_private_key`, because a host-language string holding a key is a key
-  that cannot be reliably zeroized.
-- `export_mnemonic` is the single exception and exists because a wallet with no
-  backup path is not a wallet. Gate it behind re-authentication in the UI.
-- Unknown chain ids are an **error**, never a default. A silent fallback to
-  Ethereum is a wrong-chain send, which is unrecoverable.
-- Integers arrive as decimal strings, not `u64`/`u128`: Kotlin's `Long` is
-  signed 64-bit and JS numbers lose precision above 2^53, so wei values must
-  travel as strings.
-
-### Verified
-
-`crates/ffi/tests/ffi_e2e.rs` calls the real exported functions and asserts the
-same addresses the core tests assert — ETH, BTC, LTC, TRX, XRP, DOGE, SOL — plus
-vault round-trip, wrong-passphrase rejection, and the EIP-1559 signing path.
-8 tests, all passing. The generated Python module was also loaded and executed
-against `libcicada_ffi.so`, producing identical addresses.
-
----
-
-## crates/wasm — wasm-bindgen
-
-Build:
-
-```sh
-cargo build -p cicada-wasm --target wasm32-unknown-unknown --release
-```
-
-Then run the bindgen CLI **matching the `wasm-bindgen` crate version**:
-
-```sh
-wasm-bindgen --target web \
-    --out-dir apps/extension/pkg \
-    target/wasm32-unknown-unknown/release/cicada_wasm.wasm
-```
-
-### Why this is not just "the same API in JS"
-
-Two browser realities drove the design:
-
-1. **MV3 service workers are terminated after ~30 s idle** (Chrome). A session
-   must never be assumed to persist in worker global scope. The `WasmWallet`
-   object is therefore cheap to rebuild: the JS side keeps the *sealed* vault
-   and re-opens it per interaction, rather than holding an unlocked wallet in
-   memory across an idle gap.
-2. **`getrandom` cannot find entropy on `wasm32-unknown-unknown`.** It is wired
-   to `crypto.getRandomValues` via the `js` feature in `Cargo.toml`. Without
-   that the crate panics the first time a mnemonic is generated — a failure
-   that only appears in the browser, never in `cargo test`.
-
-### Loading in the service worker
-
-```js
-import init, { WasmWallet, supported_chain_ids } from './pkg/cicada_wasm.js';
-
-await init();                       // instantiate the module once per worker
-
-// Unlock per interaction, not once per session:
-const vault = await getSealedVault();          // Uint8Array from chrome.storage
-const wallet = WasmWallet.open(vault, passphrase);
-
-const address = wallet.address('eth', 0, 0);
-const rawTx   = wallet.sign_eip1559(
-  1, '0', '1000000000', '20000000000', '21000',
-  '0x3535...3535', '0', '', 0, 0,
-);
-wallet.free();                     // free the WASM object explicitly
-```
-
-`wasm-bindgen` objects are not garbage-collected by JS; call `.free()`.
-
-### Verified
-
-The wasm32 build compiles, and the export table was parsed from the binary —
-all wallet methods present (`wasmwallet_create`, `_restore`, `_address`,
-`_seal`, `_open`, `_personal_sign`, `_sign_digest`, `_sign_eip1559`,
-`_sign_legacy`, plus `supported_chain_ids` and `version`). Names are
-hash-mangled by wasm-bindgen, which is expected.
-
----
-
-## Tauri (desktop, iOS, Android) — no binding layer
-
-Tauri apps are Rust, so they use `cicada-core` directly:
-
-```rust
-use cicada_core::{Chain, derivation, address};
-
-#[tauri::command]
-fn derive_address(account: u32, chain_id: String) -> Result<String, String> {
-    let c = Chain::from_id(&chain_id).ok_or("unknown chain")?;
-    let key = derivation::derive_secp(&seed, &c.address_path(account, 0))
-        .map_err(|e| e.to_string())?;
-    Ok(address::ethereum(&key))
-}
-```
-
-Described in `docs/ARCHITECTURE.md` §3.3.
-
----
-
-## Regenerating everything
-
-```sh
-cargo build -p cicada-ffi --release
-for lang in kotlin swift python ruby; do
-  cargo run -p cicada-ffi --bin uniffi-bindgen -- \
-    generate --library target/release/libcicada_ffi.so \
-    --language $lang --out-dir bindings/$lang
+cargo build -p cicada-ffi --features cli --bin uniffi-bindgen
+for l in python kotlin swift ruby; do
+  ./target/debug/uniffi-bindgen generate --library target/release/libcicada_ffi.so --language $l --out-dir bindings/$l
 done
 
 cargo build -p cicada-wasm --target wasm32-unknown-unknown --release
+~/.cargo/bin/wasm-bindgen --target web --out-dir bindings/wasm target/wasm32-unknown-unknown/release/cicada_wasm.wasm
 ```
 
-`bindings/` is generated output. If a human has to edit it, the core API is
-wrong.
+`profile.release` must not set `strip = true`: it removes the UniFFI metadata bindgen reads.
+Strip the packaged app instead.
+
+## Browser notes
+
+MV3 service workers die after ~30 s idle: keep the sealed vault in `chrome.storage`, `open` per
+interaction, and call `.free()` when done. `getrandom` uses `crypto.getRandomValues` via its `js`
+feature; without it the first `generate` panics in the browser and never in `cargo test`.

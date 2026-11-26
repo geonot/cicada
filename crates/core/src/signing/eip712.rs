@@ -1,416 +1,207 @@
-//! EIP-712 typed structured data hashing and signing.
-//!
-//! Typed data is the highest-risk thing a wallet signs: a dapp can present a
-//! readable "message" while the hash commits to something else entirely. The
-//! only real defence is to compute the hash exactly as the spec says and show
-//! the *typed* structure to the user, so this module implements the spec
-//! faithfully rather than approximating it.
-//!
-//! Pipeline:
-//!   typeHash   = keccak256(encodeType(primaryType))
-//!   structHash = keccak256(typeHash || encodeData(primaryType, value))
-//!   signHash   = keccak256("\x19\x01" || domainSeparator || structHash)
-//!
-//! `encodeType` lists the primary type first, then every dependency in
-//! alphabetical order — the ordering is part of the standard, not a nicety.
+use std::collections::{BTreeMap, BTreeSet};
 
-use std::collections::BTreeMap;
+use serde_json::Value;
 
-use sha3::{Digest, Keccak256};
+use crate::address::parse_ethereum;
+use crate::error::{invalid, Result};
+use crate::hash::keccak256;
+use crate::num;
 
-use crate::derivation::SecpKey;
-use crate::error::{Error, Result};
-use crate::signing::evm::sign_hash;
-use crate::signing::EcdsaSignature;
+type Types = BTreeMap<String, Vec<(String, String)>>;
 
-pub fn keccak256(data: &[u8]) -> [u8; 32] {
-    let mut h = Keccak256::new();
-    h.update(data);
-    h.finalize().into()
-}
+const DOMAIN_FIELDS: [(&str, &str); 5] = [
+    ("name", "string"),
+    ("version", "string"),
+    ("chainId", "uint256"),
+    ("verifyingContract", "address"),
+    ("salt", "bytes32"),
+];
 
-/// A field declaration inside a struct type.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Field {
-    pub name: String,
-    /// EIP-712 type string, e.g. "string", "address", "uint256", "Person", "Person[]".
-    pub ty: String,
-}
-
-/// All struct types by name.
-pub type Types = BTreeMap<String, Vec<Field>>;
-
-/// A value to hash. Shapes must match the declared type.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Value {
-    Str(String),
-    Bytes(Vec<u8>),
-    Addr([u8; 20]),
-    Bool(bool),
-    /// Left-aligned `bytesN` value, already validated to be <= 32 bytes.
-    FixedBytes(Vec<u8>),
-    /// 32-byte big-endian unsigned integer.
-    Uint([u8; 32]),
-    /// 32-byte two's-complement signed integer.
-    Int([u8; 32]),
-    Struct(Vec<Value>),
-    Array(Vec<Value>),
-}
-
-/// Strip array suffixes to find the underlying struct type, if any.
-fn base_type(ty: &str) -> &str {
-    let mut t = ty;
-    while let Some(stripped) = t.strip_suffix("[]") {
-        t = stripped;
+pub fn digest(typed: &Value) -> Result<[u8; 32]> {
+    let get = |k: &str| typed.get(k).ok_or_else(|| invalid(format!("typed data is missing {k}")));
+    let (domain, primary) =
+        (get("domain")?, get("primaryType")?.as_str().ok_or_else(|| invalid("primaryType must be a string"))?);
+    let mut types = parse_types(get("types")?)?;
+    types.entry("EIP712Domain".into()).or_insert_with(|| {
+        DOMAIN_FIELDS
+            .iter()
+            .filter(|(n, _)| domain.get(n).is_some())
+            .map(|(n, t)| (n.to_string(), t.to_string()))
+            .collect()
+    });
+    let enc = Encoder(&types);
+    let mut pre = [&[0x19, 0x01][..], &enc.hash_struct("EIP712Domain", domain)?].concat();
+    if primary != "EIP712Domain" {
+        pre.extend(enc.hash_struct(primary, get("message")?)?);
     }
-    t
+    Ok(keccak256(&pre))
 }
 
-fn is_array(ty: &str) -> bool {
-    ty.ends_with("[]")
+pub fn encode_type(typed: &Value, primary: &str) -> Result<String> {
+    Encoder(&parse_types(typed.get("types").unwrap_or(&Value::Null))?).encode_type(primary)
 }
 
-fn is_dynamic(ty: &str) -> bool {
-    ty == "string" || ty == "bytes"
-}
-
-/// Collect the transitive dependency set of a type, excluding primitives.
-fn dependencies(ty: &str, types: &Types, found: &mut Vec<String>) {
-    let base = base_type(ty);
-    if is_dynamic(base) || base.starts_with("uint") || base.starts_with("int")
-        || base == "address" || base == "bool" || base.starts_with("bytes")
-    {
-        return;
-    }
-    if found.iter().any(|f| f == base) {
-        return;
-    }
-    if let Some(fields) = types.get(base) {
-        found.push(base.to_string());
-        for f in fields {
-            dependencies(&f.ty, types, found);
-        }
-    }
-}
-
-/// `encodeType`: primary type first, then dependencies sorted alphabetically.
-pub fn encode_type(types: &Types, primary: &str) -> Result<String> {
-    let fields = types
-        .get(primary)
-        .ok_or_else(|| Error::Crypto(format!("unknown primary type {primary}")))?;
-
-    let mut deps = Vec::new();
-    for f in fields {
-        dependencies(&f.ty, types, &mut deps);
-    }
-    deps.retain(|d| d != primary);
-    deps.sort();
-
-    let mut out = String::new();
-    out.push_str(&render(primary, fields));
-    for d in deps {
-        if let Some(df) = types.get(&d) {
-            out.push_str(&render(&d, df));
-        }
-    }
-    Ok(out)
-}
-
-fn render(name: &str, fields: &[Field]) -> String {
-    let inner = fields
+fn parse_types(v: &Value) -> Result<Types> {
+    let bad = || invalid("types must map names to [{name, type}]");
+    v.as_object()
+        .ok_or_else(bad)?
         .iter()
-        .map(|f| format!("{} {}", f.ty, f.name))
-        .collect::<Vec<_>>()
-        .join(",");
-    format!("{name}({inner})")
+        .map(|(name, fields)| {
+            let fields = fields.as_array().ok_or_else(bad)?.iter().map(|f| {
+                let s = |k| f.get(k).and_then(Value::as_str).map(str::to_owned).ok_or_else(bad);
+                Ok((s("name")?, s("type")?))
+            });
+            Ok((name.clone(), fields.collect::<Result<_>>()?))
+        })
+        .collect()
 }
 
-pub fn type_hash(types: &Types, primary: &str) -> Result<[u8; 32]> {
-    Ok(keccak256(encode_type(types, primary)?.as_bytes()))
-}
+struct Encoder<'a>(&'a Types);
 
-/// EIP-712 encodes fixed-width values into 32 bytes, but the alignment
-/// depends on the type, and getting it backwards silently produces a
-/// different hash:
-///   * `address` (20 bytes) is **right-aligned** — left-padded with 12 zeros.
-///   * `bytesN` is **left-aligned** — right-padded with zeros.
-fn pad_left(v: &[u8]) -> [u8; 32] {
-    let mut out = [0u8; 32];
-    let n = v.len().min(32);
-    out[32 - n..].copy_from_slice(&v[v.len() - n..]);
-    out
-}
-
-fn pad_right(v: &[u8]) -> [u8; 32] {
-    let mut out = [0u8; 32];
-    let n = v.len().min(32);
-    out[..n].copy_from_slice(&v[..n]);
-    out
-}
-
-/// Encode a single value's 32-byte contribution.
-fn encode_value(types: &Types, ty: &str, value: &Value) -> Result<[u8; 32]> {
-    if is_array(ty) {
-        let inner_ty = ty.strip_suffix("[]").unwrap();
-        let items = match value {
-            Value::Array(items) => items,
-            _ => return Err(Error::Crypto(format!("expected array for {ty}"))),
-        };
-        // Array encoding is keccak256 of the concatenated element encodings.
-        let mut buf = Vec::with_capacity(items.len() * 32);
-        for item in items {
-            buf.extend_from_slice(&encode_value(types, inner_ty, item)?);
+impl Encoder<'_> {
+    fn encode_type(&self, primary: &str) -> Result<String> {
+        if !self.0.contains_key(primary) {
+            return Err(invalid(format!("unknown type {primary}")));
         }
-        return Ok(keccak256(&buf));
+        let mut deps = BTreeSet::new();
+        self.dependencies(primary, &mut deps);
+        deps.remove(primary);
+        Ok(std::iter::once(primary)
+            .chain(deps.iter().map(String::as_str))
+            .map(|t| {
+                let fields: Vec<_> = self.0[t].iter().map(|(n, ty)| format!("{ty} {n}")).collect();
+                format!("{t}({})", fields.join(","))
+            })
+            .collect())
     }
 
-    match ty {
-        "string" => match value {
-            Value::Str(s) => Ok(keccak256(s.as_bytes())),
-            _ => Err(Error::Crypto("expected string".into())),
-        },
-        "bytes" => match value {
-            Value::Bytes(b) => Ok(keccak256(b)),
-            _ => Err(Error::Crypto("expected bytes".into())),
-        },
-        "bool" => match value {
-            Value::Bool(b) => {
-                let mut out = [0u8; 32];
-                out[31] = *b as u8;
-                Ok(out)
+    fn dependencies(&self, ty: &str, out: &mut BTreeSet<String>) {
+        let base = ty.split('[').next().unwrap_or(ty);
+        if let Some(fields) = self.0.get(base) {
+            if out.insert(base.to_owned()) {
+                fields.iter().for_each(|(_, t)| self.dependencies(t, out));
             }
-            _ => Err(Error::Crypto("expected bool".into())),
-        },
-        "address" => match value {
-            Value::Addr(a) => Ok(pad_left(a)),
-            _ => Err(Error::Crypto("expected address".into())),
-        },
-        t if t.starts_with("bytes") => match value {
-            Value::FixedBytes(b) => Ok(pad_right(b)),
-            _ => Err(Error::Crypto(format!("expected {t}"))),
-        },
-        t if t.starts_with("uint") => match value {
-            Value::Uint(v) => Ok(*v),
-            _ => Err(Error::Crypto(format!("expected {t}"))),
-        },
-        t if t.starts_with("int") => match value {
-            Value::Int(v) => Ok(*v),
-            _ => Err(Error::Crypto(format!("expected {t}"))),
-        },
-        // Nested struct -> its own struct hash.
-        _ => hash_struct(types, ty, value),
+        }
+    }
+
+    fn hash_struct(&self, ty: &str, v: &Value) -> Result<[u8; 32]> {
+        let mut buf = keccak256(self.encode_type(ty)?.as_bytes()).to_vec();
+        for (name, field_ty) in &self.0[ty] {
+            let value = v.get(name).ok_or_else(|| invalid(format!("{ty} is missing {name}")))?;
+            buf.extend(self.encode(field_ty, value)?);
+        }
+        Ok(keccak256(&buf))
+    }
+
+    fn encode(&self, ty: &str, v: &Value) -> Result<[u8; 32]> {
+        let bad = || invalid(format!("{v} is not a valid {ty}"));
+        if let Some(open) = ty.strip_suffix(']') {
+            let (inner, len) = open.rsplit_once('[').ok_or_else(bad)?;
+            let items = v.as_array().ok_or_else(bad)?;
+            if !len.is_empty() && len.parse() != Ok(items.len()) {
+                return Err(bad());
+            }
+            let encoded = items.iter().map(|i| self.encode(inner, i)).collect::<Result<Vec<_>>>()?;
+            return Ok(keccak256(&encoded.concat()));
+        }
+        if self.0.contains_key(ty) {
+            return self.hash_struct(ty, v);
+        }
+        let text = || v.as_str().ok_or_else(bad);
+        let width =
+            |prefix| ty.strip_prefix(prefix).and_then(|n: &str| n.parse::<usize>().ok().filter(|w| n == w.to_string()));
+        let int_width = |p| width(p).filter(|w| w % 8 == 0 && (8..=256).contains(w));
+        Ok(match ty {
+            "string" => keccak256(text()?.as_bytes()),
+            "bytes" => keccak256(&num::hex_bytes(text()?)?),
+            "bool" => right_align(&[v.as_bool().ok_or_else(bad)? as u8]),
+            "address" => right_align(&parse_ethereum(text()?)?),
+            _ => match (width("bytes").filter(|w| (1..=32).contains(w)), int_width("uint"), int_width("int")) {
+                (Some(n), _, _) => {
+                    let b = num::hex_bytes(text()?)?;
+                    if b.len() != n {
+                        return Err(bad());
+                    }
+                    let mut w = [0u8; 32];
+                    w[..n].copy_from_slice(&b);
+                    w
+                }
+                (_, Some(n), _) => num::uint(v, n)?,
+                (_, _, Some(n)) => num::int(v, n)?,
+                _ => return Err(invalid(format!("unknown type {ty}"))),
+            },
+        })
     }
 }
 
-/// `hashStruct`: keccak256(typeHash || encodeData(...)).
-pub fn hash_struct(types: &Types, primary: &str, value: &Value) -> Result<[u8; 32]> {
-    let fields = types
-        .get(primary)
-        .ok_or_else(|| Error::Crypto(format!("unknown type {primary}")))?;
-    let values = match value {
-        Value::Struct(v) => v,
-        _ => return Err(Error::Crypto(format!("expected struct for {primary}"))),
-    };
-    if values.len() != fields.len() {
-        return Err(Error::Crypto(format!(
-            "{primary}: expected {} fields, got {}",
-            fields.len(),
-            values.len()
-        )));
-    }
-
-    let mut buf = Vec::with_capacity(32 + fields.len() * 32);
-    buf.extend_from_slice(&type_hash(types, primary)?);
-    for (f, v) in fields.iter().zip(values) {
-        buf.extend_from_slice(&encode_value(types, &f.ty, v)?);
-    }
-    Ok(keccak256(&buf))
-}
-
-/// Domain separator for an EIP712Domain struct.
-pub fn domain_separator(types: &Types, domain: &Value) -> Result<[u8; 32]> {
-    hash_struct(types, "EIP712Domain", domain)
-}
-
-/// The final digest that gets signed.
-pub fn sign_hash_712(domain_sep: &[u8; 32], message_hash: &[u8; 32]) -> [u8; 32] {
-    let mut buf = Vec::with_capacity(66);
-    buf.extend_from_slice(&[0x19, 0x01]);
-    buf.extend_from_slice(domain_sep);
-    buf.extend_from_slice(message_hash);
-    keccak256(&buf)
-}
-
-/// Sign typed data end to end.
-pub fn sign_typed_data(
-    types: &Types,
-    primary: &str,
-    domain: &Value,
-    message: &Value,
-    key: &SecpKey,
-) -> Result<EcdsaSignature> {
-    let ds = domain_separator(types, domain)?;
-    let mh = hash_struct(types, primary, message)?;
-    let digest = sign_hash_712(&ds, &mh);
-    sign_hash(&digest, key)
+fn right_align(b: &[u8]) -> [u8; 32] {
+    let mut w = [0u8; 32];
+    w[32 - b.len()..].copy_from_slice(b);
+    w
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
-    /// The canonical example from the EIP-712 specification's Example.js,
-    /// with every intermediate hash pinned.
-    fn mail_types() -> Types {
-        let mut t = Types::new();
-        t.insert(
-            "EIP712Domain".into(),
-            vec![
-                Field { name: "name".into(), ty: "string".into() },
-                Field { name: "version".into(), ty: "string".into() },
-                Field { name: "chainId".into(), ty: "uint256".into() },
-                Field { name: "verifyingContract".into(), ty: "address".into() },
-            ],
-        );
-        t.insert(
-            "Person".into(),
-            vec![
-                Field { name: "name".into(), ty: "string".into() },
-                Field { name: "wallet".into(), ty: "address".into() },
-            ],
-        );
-        t.insert(
-            "Mail".into(),
-            vec![
-                Field { name: "from".into(), ty: "Person".into() },
-                Field { name: "to".into(), ty: "Person".into() },
-                Field { name: "contents".into(), ty: "string".into() },
-            ],
-        );
-        t
-    }
-
-    fn addr(hexs: &str) -> Value {
-        let b = hex::decode(hexs.trim_start_matches("0x")).unwrap();
-        let mut a = [0u8; 20];
-        a.copy_from_slice(&b);
-        Value::Addr(a)
+    fn mail() -> Value {
+        json!({
+            "types": {
+                "EIP712Domain": [{"name":"name","type":"string"},{"name":"version","type":"string"},{"name":"chainId","type":"uint256"},{"name":"verifyingContract","type":"address"}],
+                "Person": [{"name":"name","type":"string"},{"name":"wallet","type":"address"}],
+                "Mail": [{"name":"from","type":"Person"},{"name":"to","type":"Person"},{"name":"contents","type":"string"}]
+            },
+            "primaryType": "Mail",
+            "domain": {"name":"Ether Mail","version":"1","chainId":1,"verifyingContract":"0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC"},
+            "message": {"from":{"name":"Cow","wallet":"0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826"},"to":{"name":"Bob","wallet":"0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB"},"contents":"Hello, Bob!"}
+        })
     }
 
     #[test]
-    fn spec_encode_type() {
-        let t = mail_types();
+    fn spec_example() {
+        let m = mail();
         assert_eq!(
-            encode_type(&t, "Mail").unwrap(),
+            encode_type(&m, "Mail").unwrap(),
             "Mail(Person from,Person to,string contents)Person(string name,address wallet)"
         );
-    }
-
-    #[test]
-    fn spec_type_hash() {
-        let t = mail_types();
         assert_eq!(
-            hex::encode(type_hash(&t, "Mail").unwrap()),
-            "a0cedeb2dc280ba39b857546d74f5549c3a1d7bdc2dd96bf881f76108e23dac2"
-        );
-    }
-
-    #[test]
-    fn spec_struct_hash_mail() {
-        let t = mail_types();
-        let mail = Value::Struct(vec![
-            Value::Struct(vec![
-                Value::Str("Cow".into()),
-                addr("0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826"),
-            ]),
-            Value::Struct(vec![
-                Value::Str("Bob".into()),
-                addr("0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB"),
-            ]),
-            Value::Str("Hello, Bob!".into()),
-        ]);
-        assert_eq!(
-            hex::encode(hash_struct(&t, "Mail", &mail).unwrap()),
-            "c52c0ee5d84264471806290a3f2c4cecfc5490626bf912d01f240d7a274b371e"
-        );
-    }
-
-    #[test]
-    fn spec_domain_separator() {
-        let t = mail_types();
-        let mut chain = [0u8; 32];
-        chain[31] = 1;
-        let domain = Value::Struct(vec![
-            Value::Str("Ether Mail".into()),
-            Value::Str("1".into()),
-            Value::Uint(chain),
-            addr("0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC"),
-        ]);
-        assert_eq!(
-            hex::encode(domain_separator(&t, &domain).unwrap()),
-            "f2cee375fa42b42143804025fc449deafd50cc031ca257e0b194a650a912090f"
-        );
-    }
-
-    #[test]
-    fn spec_full_sign_hash_and_signature() {
-        let t = mail_types();
-        let mut chain = [0u8; 32];
-        chain[31] = 1;
-        let domain = Value::Struct(vec![
-            Value::Str("Ether Mail".into()),
-            Value::Str("1".into()),
-            Value::Uint(chain),
-            addr("0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC"),
-        ]);
-        let mail = Value::Struct(vec![
-            Value::Struct(vec![
-                Value::Str("Cow".into()),
-                addr("0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826"),
-            ]),
-            Value::Struct(vec![
-                Value::Str("Bob".into()),
-                addr("0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB"),
-            ]),
-            Value::Str("Hello, Bob!".into()),
-        ]);
-
-        let ds = domain_separator(&t, &domain).unwrap();
-        let mh = hash_struct(&t, "Mail", &mail).unwrap();
-        let digest = sign_hash_712(&ds, &mh);
-        assert_eq!(
-            hex::encode(digest),
+            hex::encode(digest(&m).unwrap()),
             "be609aee343fb3c4b28e1df9e632fca64fcfaede20f02e86244efddf30957bd2"
         );
-
-        // the example's key is keccak256("cow")
-        let priv_bytes = keccak256(b"cow");
-        let key = SecpKey {
-            secret: k256::SecretKey::from_slice(&priv_bytes).unwrap(),
-            chain_code: [0u8; 32],
-        };
-        let sig = sign_hash(&digest, &key).unwrap();
-        assert_eq!(sig.recovery_id, 1, "spec expects v = 28");
-        assert_eq!(
-            hex::encode(sig.r),
-            "4355c47d63924e8a72e509b65029052eb6c299d53a04e167c5775fd466751c9d"
-        );
-        assert_eq!(
-            hex::encode(sig.s),
-            "07299936d304c153f6443dfa05f40ff007d72911b6f72307f996231605b91562"
-        );
     }
 
     #[test]
-    fn rejects_unknown_primary_type() {
-        let t = mail_types();
-        assert!(encode_type(&t, "Nope").is_err());
+    fn domain_type_is_inferred_when_absent() {
+        let mut m = mail();
+        m["types"].as_object_mut().unwrap().remove("EIP712Domain");
+        assert_eq!(digest(&m).unwrap(), digest(&mail()).unwrap());
     }
 
     #[test]
-    fn rejects_field_count_mismatch() {
-        let t = mail_types();
-        let bad = Value::Struct(vec![Value::Str("only one".into())]);
-        assert!(hash_struct(&t, "Mail", &bad).is_err());
+    fn rejects_malformed_values() {
+        let mut cases = vec![];
+        for (path, v) in [
+            ("/message/contents", json!(5)),
+            ("/message/from/wallet", json!("0x1234")),
+            ("/domain/chainId", json!("-1")),
+            ("/message/to", json!("Bob")),
+        ] {
+            let mut m = mail();
+            *m.pointer_mut(path).unwrap() = v;
+            cases.push(m);
+        }
+        let mut missing = mail();
+        missing["message"].as_object_mut().unwrap().remove("contents");
+        cases.push(missing);
+        let mut unknown = mail();
+        unknown["primaryType"] = json!("Nope");
+        cases.push(unknown);
+        let mut bad_type = mail();
+        bad_type["types"]["Mail"][2]["type"] = json!("uint7");
+        cases.push(bad_type);
+        for c in cases {
+            assert!(digest(&c).is_err(), "{c}");
+        }
     }
 }

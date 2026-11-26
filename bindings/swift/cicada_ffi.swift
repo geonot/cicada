@@ -481,22 +481,6 @@ fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterUInt64: FfiConverterPrimitive {
-    typealias FfiType = UInt64
-    typealias SwiftType = UInt64
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt64 {
-        return try lift(readInt(&buf))
-    }
-
-    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
-        writeInt(&buf, lower(value))
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
 fileprivate struct FfiConverterBool : FfiConverter {
     typealias FfiType = Int8
     typealias SwiftType = Bool
@@ -585,39 +569,21 @@ fileprivate struct FfiConverterData: FfiConverterRustBuffer {
 
 
 
-/**
- * An unlocked wallet. Holds the seed (and, for backup, the phrase) in core
- * memory; exposes only addresses and signatures to the caller.
- *
- * Both fields wipe themselves on drop. The phrase is kept as `Zeroizing`
- * rather than `String` because a plain `String` leaves the mnemonic in the
- * allocator after the session is freed — and a wallet that leaves the phrase
- * in freed memory is a wallet that hands it to the next allocation.
- */
 public protocol WalletSessionProtocol: AnyObject, Sendable {
     
-    /**
-     * Derive an address for `chain` at (`account`, `index`).
-     */
     func address(chain: String, account: UInt32, index: UInt32) throws  -> String
     
-    /**
-     * The mnemonic, for explicit user backup only. Callers must gate this
-     * behind re-authentication; it exists because a wallet without a backup
-     * path is not a wallet, not because it is a normal operation.
-     */
     func exportMnemonic()  -> String
     
+    func personalSign(message: Data, account: UInt32, index: UInt32) throws  -> Data
+    
+    func seal(passphrase: String) throws  -> Data
+    
+    func signTransaction(txJson: String, account: UInt32, index: UInt32) throws  -> Data
+    
+    func signTypedData(typedJson: String, account: UInt32, index: UInt32) throws  -> Data
+    
 }
-/**
- * An unlocked wallet. Holds the seed (and, for backup, the phrase) in core
- * memory; exposes only addresses and signatures to the caller.
- *
- * Both fields wipe themselves on drop. The phrase is kept as `Zeroizing`
- * rather than `String` because a plain `String` leaves the mnemonic in the
- * allocator after the session is freed — and a wallet that leaves the phrase
- * in freed memory is a wallet that hands it to the next allocation.
- */
 open class WalletSession: WalletSessionProtocol, @unchecked Sendable {
     fileprivate let handle: UInt64
 
@@ -669,11 +635,37 @@ open class WalletSession: WalletSessionProtocol, @unchecked Sendable {
     }
 
     
+public static func generate(words: UInt32)throws  -> WalletSession  {
+    return try  FfiConverterTypeWalletSession_lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_constructor_walletsession_generate(
+        FfiConverterUInt32.lower(words),uniffiCallStatus
+    )
+})
+}
+    
+public static func `open`(vault: Data, passphrase: String)throws  -> WalletSession  {
+    return try  FfiConverterTypeWalletSession_lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_constructor_walletsession_open(
+        FfiConverterData.lower(vault),
+        FfiConverterString.lower(passphrase),uniffiCallStatus
+    )
+})
+}
+    
+public static func restore(phrase: String, passphrase: String)throws  -> WalletSession  {
+    return try  FfiConverterTypeWalletSession_lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_constructor_walletsession_restore(
+        FfiConverterString.lower(phrase),
+        FfiConverterString.lower(passphrase),uniffiCallStatus
+    )
+})
+}
+    
 
     
-    /**
-     * Derive an address for `chain` at (`account`, `index`).
-     */
 open func address(chain: String, account: UInt32, index: UInt32)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
         uniffiCallStatus in
@@ -686,16 +678,57 @@ open func address(chain: String, account: UInt32, index: UInt32)throws  -> Strin
 })
 }
     
-    /**
-     * The mnemonic, for explicit user backup only. Callers must gate this
-     * behind re-authentication; it exists because a wallet without a backup
-     * path is not a wallet, not because it is a normal operation.
-     */
 open func exportMnemonic() -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
         uniffiCallStatus in
     uniffi_cicada_ffi_fn_method_walletsession_export_mnemonic(
             self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+open func personalSign(message: Data, account: UInt32, index: UInt32)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_method_walletsession_personal_sign(
+            self.uniffiCloneHandle(),
+        FfiConverterData.lower(message),
+        FfiConverterUInt32.lower(account),
+        FfiConverterUInt32.lower(index),uniffiCallStatus
+    )
+})
+}
+    
+open func seal(passphrase: String)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_method_walletsession_seal(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(passphrase),uniffiCallStatus
+    )
+})
+}
+    
+open func signTransaction(txJson: String, account: UInt32, index: UInt32)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_method_walletsession_sign_transaction(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(txJson),
+        FfiConverterUInt32.lower(account),
+        FfiConverterUInt32.lower(index),uniffiCallStatus
+    )
+})
+}
+    
+open func signTypedData(typedJson: String, account: UInt32, index: UInt32)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(typedJson),
+        FfiConverterUInt32.lower(account),
+        FfiConverterUInt32.lower(index),uniffiCallStatus
     )
 })
 }
@@ -748,21 +781,15 @@ public func FfiConverterTypeWalletSession_lower(_ value: WalletSession) -> UInt6
 
 
 
-/**
- * A chain the core can derive for, as a plain record so host languages can
- * enumerate options without hardcoding a switch statement.
- */
 public struct ChainInfo: Equatable, Hashable {
     public var id: String
-    public var name: String
     public var slip44: UInt32
     public var isSecp256k1: Bool
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(id: String, name: String, slip44: UInt32, isSecp256k1: Bool) {
+    public init(id: String, slip44: UInt32, isSecp256k1: Bool) {
         self.id = id
-        self.name = name
         self.slip44 = slip44
         self.isSecp256k1 = isSecp256k1
     }
@@ -784,7 +811,6 @@ public struct FfiConverterTypeChainInfo: FfiConverterRustBuffer {
         return
             try ChainInfo(
                 id: FfiConverterString.read(from: &buf), 
-                name: FfiConverterString.read(from: &buf), 
                 slip44: FfiConverterUInt32.read(from: &buf), 
                 isSecp256k1: FfiConverterBool.read(from: &buf)
         )
@@ -792,7 +818,6 @@ public struct FfiConverterTypeChainInfo: FfiConverterRustBuffer {
 
     public static func write(_ value: ChainInfo, into buf: inout [UInt8]) {
         FfiConverterString.write(value.id, into: &buf)
-        FfiConverterString.write(value.name, into: &buf)
         FfiConverterUInt32.write(value.slip44, into: &buf)
         FfiConverterBool.write(value.isSecp256k1, into: &buf)
     }
@@ -928,116 +953,6 @@ fileprivate struct FfiConverterSequenceTypeChainInfo: FfiConverterRustBuffer {
         return seq
     }
 }
-/**
- * UDL-free constructor helpers.
- */
-public func createWallet(wordCount: UInt32)throws  -> WalletSession  {
-    return try  FfiConverterTypeWalletSession_lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_cicada_ffi_fn_func_create_wallet(
-        FfiConverterUInt32.lower(wordCount),uniffiCallStatus
-    )
-})
-}
-/**
- * Open a vault blob and return an unlocked session.
- */
-public func openVault(blob: Data, passphrase: String)throws  -> WalletSession  {
-    return try  FfiConverterTypeWalletSession_lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_cicada_ffi_fn_func_open_vault(
-        FfiConverterData.lower(blob),
-        FfiConverterString.lower(passphrase),uniffiCallStatus
-    )
-})
-}
-/**
- * `personal_sign` (EIP-191) over an arbitrary message.
- */
-public func personalSign(session: WalletSession, message: Data, account: UInt32, index: UInt32)throws  -> Data  {
-    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_cicada_ffi_fn_func_personal_sign(
-        FfiConverterTypeWalletSession_lower(session),
-        FfiConverterData.lower(message),
-        FfiConverterUInt32.lower(account),
-        FfiConverterUInt32.lower(index),uniffiCallStatus
-    )
-})
-}
-/**
- * Restore from an existing phrase.
- */
-public func restoreWallet(phrase: String, passphrase: String)throws  -> WalletSession  {
-    return try  FfiConverterTypeWalletSession_lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_cicada_ffi_fn_func_restore_wallet(
-        FfiConverterString.lower(phrase),
-        FfiConverterString.lower(passphrase),uniffiCallStatus
-    )
-})
-}
-/**
- * Seal the session's mnemonic into an encrypted vault blob.
- */
-public func sealSession(session: WalletSession, passphrase: String)throws  -> Data  {
-    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_cicada_ffi_fn_func_seal_session(
-        FfiConverterTypeWalletSession_lower(session),
-        FfiConverterString.lower(passphrase),uniffiCallStatus
-    )
-})
-}
-/**
- * Sign an EIP-1559 transaction. Returns raw bytes to broadcast.
- *
- * The many parameters mirror the transaction fields deliberately: a struct
- * crossing the FFI boundary would have to be duplicated in every host
- * language, so scalars travel directly. Wei values arrive as decimal strings
- * because Kotlin's `Long` is signed and JS numbers lose precision above 2^53.
- */
-public func signEip1559(session: WalletSession, chainId: UInt64, nonce: String, maxPriorityFeePerGas: String, maxFeePerGas: String, gasLimit: String, to: String, value: String, dataHex: String, account: UInt32, index: UInt32)throws  -> Data  {
-    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_cicada_ffi_fn_func_sign_eip1559(
-        FfiConverterTypeWalletSession_lower(session),
-        FfiConverterUInt64.lower(chainId),
-        FfiConverterString.lower(nonce),
-        FfiConverterString.lower(maxPriorityFeePerGas),
-        FfiConverterString.lower(maxFeePerGas),
-        FfiConverterString.lower(gasLimit),
-        FfiConverterString.lower(to),
-        FfiConverterString.lower(value),
-        FfiConverterString.lower(dataHex),
-        FfiConverterUInt32.lower(account),
-        FfiConverterUInt32.lower(index),uniffiCallStatus
-    )
-})
-}
-/**
- * Sign a legacy EIP-155 transaction.
- */
-public func signLegacy(session: WalletSession, chainId: UInt64, nonce: String, gasPrice: String, gasLimit: String, to: String, value: String, dataHex: String, account: UInt32, index: UInt32)throws  -> Data  {
-    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
-        uniffiCallStatus in
-    uniffi_cicada_ffi_fn_func_sign_legacy(
-        FfiConverterTypeWalletSession_lower(session),
-        FfiConverterUInt64.lower(chainId),
-        FfiConverterString.lower(nonce),
-        FfiConverterString.lower(gasPrice),
-        FfiConverterString.lower(gasLimit),
-        FfiConverterString.lower(to),
-        FfiConverterString.lower(value),
-        FfiConverterString.lower(dataHex),
-        FfiConverterUInt32.lower(account),
-        FfiConverterUInt32.lower(index),uniffiCallStatus
-    )
-})
-}
-/**
- * Every chain this build can derive keys for.
- */
 public func supportedChains() -> [ChainInfo]  {
     return try!  FfiConverterSequenceTypeChainInfo.lift(try! rustCall() {
         uniffiCallStatus in
@@ -1061,34 +976,34 @@ private let initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
-    if (uniffi_cicada_ffi_checksum_func_create_wallet() != 59622) {
+    if (uniffi_cicada_ffi_checksum_func_supported_chains() != 34854) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_cicada_ffi_checksum_func_open_vault() != 8925) {
+    if (uniffi_cicada_ffi_checksum_method_walletsession_address() != 19630) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_cicada_ffi_checksum_func_personal_sign() != 61307) {
+    if (uniffi_cicada_ffi_checksum_method_walletsession_export_mnemonic() != 31346) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_cicada_ffi_checksum_func_restore_wallet() != 50543) {
+    if (uniffi_cicada_ffi_checksum_method_walletsession_personal_sign() != 64801) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_cicada_ffi_checksum_func_seal_session() != 33103) {
+    if (uniffi_cicada_ffi_checksum_method_walletsession_seal() != 36651) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_cicada_ffi_checksum_func_sign_eip1559() != 1957) {
+    if (uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction() != 53655) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_cicada_ffi_checksum_func_sign_legacy() != 32954) {
+    if (uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data() != 13198) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_cicada_ffi_checksum_func_supported_chains() != 53102) {
+    if (uniffi_cicada_ffi_checksum_constructor_walletsession_generate() != 39708) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_cicada_ffi_checksum_method_walletsession_address() != 44159) {
+    if (uniffi_cicada_ffi_checksum_constructor_walletsession_open() != 40287) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_cicada_ffi_checksum_method_walletsession_export_mnemonic() != 53356) {
+    if (uniffi_cicada_ffi_checksum_constructor_walletsession_restore() != 17284) {
         return InitializationResult.apiChecksumMismatch
     }
 

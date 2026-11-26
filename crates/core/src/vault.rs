@@ -1,48 +1,19 @@
-//! Encrypted vault: the on-disk (or on-device) form of the mnemonic.
-//!
-//! Format (all integers little-endian):
-//!
-//! ```text
-//! magic       8 bytes   b"CICADA01"
-//! version     u16       format version (currently 1)
-//! m_cost      u32       Argon2id memory in KiB
-//! t_cost      u32       Argon2id iterations
-//! p_cost      u32       Argon2id parallelism
-//! salt        16 bytes  random, per vault
-//! nonce       24 bytes  random, per seal
-//! ciphertext  ..        XChaCha20-Poly1305(mnemonic_phrase || 0x00 * pad)
-//! tag         16 bytes  (included in ciphertext by the AEAD)
-//! ```
-//!
-//! Storing the KDF parameters in the header is what makes the vault
-//! *upgradable*: a future build can raise the cost on the next successful
-//! unlock without invalidating existing vaults. Changing the passphrase or the
-//! cost re-seals with a fresh salt and nonce.
-
 use argon2::{Algorithm, Argon2, Params, Version};
-use chacha20poly1305::aead::{Aead, KeyInit};
+use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{XChaCha20Poly1305, XNonce};
 use rand::RngCore;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::Zeroizing;
 
 use crate::error::{Error, Result};
 
 const MAGIC: &[u8; 8] = b"CICADA01";
-const VERSION: u16 = 1;
-const SALT_LEN: usize = 16;
-const NONCE_LEN: usize = 24;
+const VERSION: u16 = 2;
+const SALT: std::ops::Range<usize> = 22..38;
+const NONCE: std::ops::Range<usize> = 38..62;
+const HEADER: usize = NONCE.end;
+const TAG: usize = 16;
 
-/// OWASP-recommended Argon2id minimums, in KiB / iterations / lanes.
-pub const OWASP_M_COST: u32 = 47_104; // 46 MiB
-pub const OWASP_T_COST: u32 = 1;
-pub const OWASP_P_COST: u32 = 1;
-
-/// Constrained-device profile (mobile, low-memory).
-pub const MOBILE_M_COST: u32 = 19_456; // 19 MiB
-pub const MOBILE_T_COST: u32 = 2;
-pub const MOBILE_P_COST: u32 = 1;
-
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct KdfParams {
     pub m_cost: u32,
     pub t_cost: u32,
@@ -50,159 +21,101 @@ pub struct KdfParams {
 }
 
 impl KdfParams {
-    pub fn owasp() -> Self {
-        KdfParams { m_cost: OWASP_M_COST, t_cost: OWASP_T_COST, p_cost: OWASP_P_COST }
-    }
-    pub fn mobile() -> Self {
-        KdfParams { m_cost: MOBILE_M_COST, t_cost: MOBILE_T_COST, p_cost: MOBILE_P_COST }
+    pub const OWASP: KdfParams = KdfParams { m_cost: 47_104, t_cost: 1, p_cost: 1 };
+    pub const MOBILE: KdfParams = KdfParams { m_cost: 19_456, t_cost: 2, p_cost: 1 };
+
+    fn bounded(self) -> bool {
+        self.m_cost <= 1 << 20 && self.t_cost <= 64 && self.p_cost <= 16
     }
 }
 
-/// Derived 32-byte vault key. Wiped on drop.
-#[derive(Zeroize, ZeroizeOnDrop)]
-struct VaultKey([u8; 32]);
-
-fn derive_key(passphrase: &str, salt: &[u8], params: KdfParams) -> Result<VaultKey> {
-    let p = Params::new(params.m_cost, params.t_cost, params.p_cost, Some(32))
-        .map_err(|e| Error::Crypto(format!("argon2 params: {e}")))?;
-    let argon = Argon2::new(Algorithm::Argon2id, Version::V0x13, p);
-    let mut out = [0u8; 32];
-    argon
-        .hash_password_into(passphrase.as_bytes(), salt, &mut out)
-        .map_err(|e| Error::Crypto(format!("argon2: {e}")))?;
-    Ok(VaultKey(out))
-}
-
-/// Seal a secret (the mnemonic phrase) under a passphrase.
 pub fn seal(secret: &[u8], passphrase: &str, params: KdfParams) -> Result<Vec<u8>> {
-    let mut rng = rand::thread_rng();
-    let mut salt = [0u8; SALT_LEN];
-    let mut nonce = [0u8; NONCE_LEN];
-    rng.fill_bytes(&mut salt);
-    rng.fill_bytes(&mut nonce);
-
-    let key = derive_key(passphrase, &salt, params)?;
-    let cipher = XChaCha20Poly1305::new((&key.0).into());
-    let ciphertext = cipher
-        .encrypt(XNonce::from_slice(&nonce), secret)
-        .map_err(|_| Error::Crypto("seal failed".into()))?;
-
-    let mut out = Vec::with_capacity(8 + 2 + 12 + SALT_LEN + NONCE_LEN + ciphertext.len());
+    let mut out = Vec::with_capacity(HEADER + secret.len() + TAG);
     out.extend_from_slice(MAGIC);
     out.extend_from_slice(&VERSION.to_le_bytes());
-    out.extend_from_slice(&params.m_cost.to_le_bytes());
-    out.extend_from_slice(&params.t_cost.to_le_bytes());
-    out.extend_from_slice(&params.p_cost.to_le_bytes());
-    out.extend_from_slice(&salt);
-    out.extend_from_slice(&nonce);
-    out.extend_from_slice(&ciphertext);
+    for v in [params.m_cost, params.t_cost, params.p_cost] {
+        out.extend_from_slice(&v.to_le_bytes());
+    }
+    out.resize(HEADER, 0);
+    rand::thread_rng().fill_bytes(&mut out[SALT.start..]);
+    let ct = cipher(passphrase, &out, params)?
+        .encrypt(XNonce::from_slice(&out[NONCE]), Payload { msg: secret, aad: &out })
+        .map_err(|_| Error::Crypto("seal failed".into()))?;
+    out.extend_from_slice(&ct);
     Ok(out)
 }
 
-/// Open a sealed vault. Returns the secret and the KDF params it was sealed with.
-pub fn open(vault: &[u8], passphrase: &str) -> Result<(ZeroizingSecret, KdfParams)> {
-    if vault.len() < 8 + 2 + 12 + SALT_LEN + NONCE_LEN {
+pub fn open(blob: &[u8], passphrase: &str) -> Result<(Zeroizing<Vec<u8>>, KdfParams)> {
+    if blob.len() < HEADER + TAG || &blob[..8] != MAGIC {
         return Err(Error::VaultCorrupt);
     }
-    if &vault[..8] != MAGIC {
-        return Err(Error::VaultCorrupt);
-    }
-    let version = u16::from_le_bytes([vault[8], vault[9]]);
-    if version > VERSION {
+    let version = u16::from_le_bytes([blob[8], blob[9]]);
+    if version != VERSION {
         return Err(Error::VaultVersion(version));
     }
-    let mut off = 10;
-    let m_cost = u32::from_le_bytes(vault[off..off + 4].try_into().unwrap());
-    off += 4;
-    let t_cost = u32::from_le_bytes(vault[off..off + 4].try_into().unwrap());
-    off += 4;
-    let p_cost = u32::from_le_bytes(vault[off..off + 4].try_into().unwrap());
-    off += 4;
-    let salt = &vault[off..off + SALT_LEN];
-    off += SALT_LEN;
-    let nonce = &vault[off..off + NONCE_LEN];
-    off += NONCE_LEN;
-    let ciphertext = &vault[off..];
-
-    let params = KdfParams { m_cost, t_cost, p_cost };
-    let key = derive_key(passphrase, salt, params)?;
-    let cipher = XChaCha20Poly1305::new((&key.0).into());
-    let plaintext = cipher
-        .decrypt(XNonce::from_slice(nonce), ciphertext)
+    let word = |i: usize| u32::from_le_bytes(blob[i..i + 4].try_into().unwrap());
+    let params = KdfParams { m_cost: word(10), t_cost: word(14), p_cost: word(18) };
+    if !params.bounded() {
+        return Err(Error::VaultCorrupt);
+    }
+    let (header, ct) = blob.split_at(HEADER);
+    let pt = cipher(passphrase, header, params)?
+        .decrypt(XNonce::from_slice(&header[NONCE]), Payload { msg: ct, aad: header })
         .map_err(|_| Error::BadPassphrase)?;
-
-    Ok((ZeroizingSecret(plaintext), params))
+    Ok((Zeroizing::new(pt), params))
 }
 
-/// Re-seal with new parameters (used to upgrade the KDF on unlock).
-pub fn reseal(secret: &[u8], passphrase: &str, params: KdfParams) -> Result<Vec<u8>> {
-    seal(secret, passphrase, params)
-}
-
-/// A secret byte buffer that wipes itself on drop.
-pub struct ZeroizingSecret(Vec<u8>);
-
-impl Drop for ZeroizingSecret {
-    fn drop(&mut self) {
-        self.0.zeroize();
-    }
-}
-
-impl ZeroizingSecret {
-    pub fn as_bytes(&self) -> &[u8] {
-        &self.0
-    }
-    pub fn as_str(&self) -> Result<&str> {
-        std::str::from_utf8(&self.0).map_err(|_| Error::VaultCorrupt)
-    }
-}
-
-impl std::fmt::Debug for ZeroizingSecret {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("ZeroizingSecret(<redacted>)")
-    }
+fn cipher(passphrase: &str, header: &[u8], p: KdfParams) -> Result<XChaCha20Poly1305> {
+    let params = Params::new(p.m_cost, p.t_cost, p.p_cost, Some(32))
+        .map_err(|e| Error::Crypto(format!("argon2 params: {e}")))?;
+    let mut key = Zeroizing::new([0u8; 32]);
+    Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
+        .hash_password_into(passphrase.as_bytes(), &header[SALT], key.as_mut())
+        .map_err(|e| Error::Crypto(format!("argon2: {e}")))?;
+    Ok(XChaCha20Poly1305::new(key.as_ref().into()))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    // Use the cheap mobile profile in tests so the suite runs fast.
+    const FAST: KdfParams = KdfParams { m_cost: 8, t_cost: 1, p_cost: 1 };
+
     #[test]
-    fn roundtrip_with_correct_passphrase() {
-        let secret = b"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
-        let vault = seal(secret, "correct horse", KdfParams::mobile()).unwrap();
-        let (out, params) = open(&vault, "correct horse").unwrap();
-        assert_eq!(out.as_bytes(), secret);
-        assert_eq!(params.m_cost, MOBILE_M_COST);
+    fn roundtrip_returns_secret_and_params() {
+        let blob = seal(b"secret", "pw", FAST).unwrap();
+        let (out, params) = open(&blob, "pw").unwrap();
+        assert_eq!((out.as_slice(), params), (&b"secret"[..], FAST));
     }
 
     #[test]
     fn wrong_passphrase_is_rejected() {
-        let vault = seal(b"secret", "right", KdfParams::mobile()).unwrap();
-        assert!(matches!(open(&vault, "wrong"), Err(Error::BadPassphrase)));
+        let blob = seal(b"secret", "right", FAST).unwrap();
+        assert!(matches!(open(&blob, "wrong"), Err(Error::BadPassphrase)));
     }
 
     #[test]
-    fn tampering_is_detected() {
-        let mut vault = seal(b"secret", "pw", KdfParams::mobile()).unwrap();
-        let last = vault.len() - 1;
-        vault[last] ^= 0xff;
-        assert!(open(&vault, "pw").is_err());
+    fn every_byte_is_authenticated() {
+        let blob = seal(b"secret", "pw", FAST).unwrap();
+        for i in 0..blob.len() {
+            let mut t = blob.clone();
+            t[i] ^= 1;
+            assert!(open(&t, "pw").is_err(), "byte {i} is malleable");
+        }
     }
 
     #[test]
-    fn params_survive_roundtrip_for_upgrade_path() {
-        let vault = seal(b"x", "pw", KdfParams::owasp()).unwrap();
-        let (_, params) = open(&vault, "pw").unwrap();
-        assert_eq!(params.m_cost, OWASP_M_COST);
-        // an upgrade re-seals at the same or higher cost
-        let upgraded = reseal(b"x", "pw", KdfParams::owasp()).unwrap();
-        assert!(open(&upgraded, "pw").is_ok());
+    fn hostile_kdf_params_are_refused_before_allocating() {
+        let mut blob = seal(b"secret", "pw", FAST).unwrap();
+        blob[10..14].copy_from_slice(&u32::MAX.to_le_bytes());
+        assert!(matches!(open(&blob, "pw"), Err(Error::VaultCorrupt)));
     }
 
     #[test]
-    fn truncated_vault_is_corrupt() {
+    fn malformed_blobs() {
         assert!(matches!(open(b"short", "pw"), Err(Error::VaultCorrupt)));
+        let mut blob = seal(b"x", "pw", FAST).unwrap();
+        blob[8] = 1;
+        assert!(matches!(open(&blob, "pw"), Err(Error::VaultVersion(1))));
     }
 }

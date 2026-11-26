@@ -156,6 +156,7 @@ dependencies = [
  "rand_core",
  "serde",
  "unicode-normalization",
+ "zeroize",
 ]
 
 [[package]]
@@ -306,7 +307,6 @@ dependencies = [
  "serde_json",
  "sha2",
  "sha3",
- "subtle",
  "thiserror 1.0.69",
  "zeroize",
 ]
@@ -317,6 +317,7 @@ version = "0.1.0"
 dependencies = [
  "cicada-core",
  "hex",
+ "serde_json",
  "thiserror 1.0.69",
  "uniffi",
  "zeroize",
@@ -328,10 +329,8 @@ version = "0.1.0"
 dependencies = [
  "cicada-core",
  "getrandom 0.2.17",
- "hex",
- "js-sys",
+ "serde_json",
  "wasm-bindgen",
- "zeroize",
 ]
 
 [[package]]
@@ -503,7 +502,6 @@ checksum = "70e796c081cee67dc755e1a36a0a172b897fab85fc3f6bc48307991f64e4eca9"
 dependencies = [
  "curve25519-dalek",
  "ed25519",
- "rand_core",
  "serde",
  "sha2",
  "subtle",

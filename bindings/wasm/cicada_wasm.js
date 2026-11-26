@@ -1,11 +1,5 @@
 /* @ts-self-types="./cicada_wasm.d.ts" */
 
-/**
- * A wallet session held for the lifetime of one JS object.
- *
- * The extension should drop this as soon as the user's interaction completes;
- * it is cheap to re-create from the sealed vault on the next message.
- */
 export class WasmWallet {
     static __wrap(ptr) {
         const obj = Object.create(WasmWallet.prototype);
@@ -24,7 +18,6 @@ export class WasmWallet {
         wasm.__wbg_wasmwallet_free(ptr, 0);
     }
     /**
-     * Derive an address for a chain id at (account, index).
      * @param {string} chain
      * @param {number} account
      * @param {number} index
@@ -53,20 +46,17 @@ export class WasmWallet {
         }
     }
     /**
-     * Generate a fresh wallet. Returns the object; inspect `mnemonic()` for
-     * the backup phrase the user must record.
-     * @param {number} word_count
+     * @param {number} words
      * @returns {WasmWallet}
      */
-    static create(word_count) {
-        const ret = wasm.wasmwallet_create(word_count);
+    static generate(words) {
+        const ret = wasm.wasmwallet_generate(words);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }
         return WasmWallet.__wrap(ret[0]);
     }
     /**
-     * The mnemonic, for the explicit backup screen only.
      * @returns {string}
      */
     mnemonic() {
@@ -82,16 +72,14 @@ export class WasmWallet {
         }
     }
     /**
-     * Open a sealed blob. Static constructor; the JS side re-opens per
-     * interaction rather than holding a session in a worker that may die.
-     * @param {Uint8Array | number[]} blob
+     * @param {Uint8Array | number[]} vault
      * @param {string} passphrase
      * @returns {WasmWallet}
      */
-    static open(blob, passphrase) {
+    static open(vault, passphrase) {
         let ptr0, len0, ptr1, len1;
         try {
-            ptr0 = passArray8ToWasm0(blob, wasm.__wbindgen_malloc);
+            ptr0 = passArray8ToWasm0(vault, wasm.__wbindgen_malloc);
             len0 = WASM_VECTOR_LEN;
             ptr1 = passStringToWasm0(passphrase, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
             len1 = WASM_VECTOR_LEN;
@@ -107,37 +95,25 @@ export class WasmWallet {
         return WasmWallet.__wrap(ret[0]);
     }
     /**
-     * EIP-191 `personal_sign`. Returns 65 bytes r||s||v as hex, which is what
-     * JSON-RPC `eth_sign`-style callers expect.
      * @param {Uint8Array | number[]} message
      * @param {number} account
      * @param {number} index
-     * @returns {string}
+     * @returns {Uint8Array}
      */
-    personal_sign(message, account, index) {
-        let deferred5_0;
-        let deferred5_1;
-        try {
-            const val2 = +account;
-            const val3 = +index;
-            const ptr0 = passArray8ToWasm0(message, wasm.__wbindgen_malloc);
-            const len0 = WASM_VECTOR_LEN;
-            const ret = wasm.wasmwallet_personal_sign(this.__wbg_ptr, ptr0, len0, val2, val3);
-            var ptr4 = ret[0];
-            var len4 = ret[1];
-            if (ret[3]) {
-                ptr4 = 0; len4 = 0;
-                throw takeFromExternrefTable0(ret[2]);
-            }
-            deferred5_0 = ptr4;
-            deferred5_1 = len4;
-            return getStringFromWasm0(ptr4, len4);
-        } finally {
-            wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+    personalSign(message, account, index) {
+        const val2 = +account;
+        const val3 = +index;
+        const ptr0 = passArray8ToWasm0(message, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.wasmwallet_personalSign(this.__wbg_ptr, ptr0, len0, val2, val3);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
         }
+        var v4 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v4;
     }
     /**
-     * Restore from an existing phrase and optional BIP-39 passphrase.
      * @param {string} phrase
      * @param {string} passphrase
      * @returns {WasmWallet}
@@ -161,7 +137,6 @@ export class WasmWallet {
         return WasmWallet.__wrap(ret[0]);
     }
     /**
-     * Seal this wallet into an encrypted blob (Argon2id + XChaCha20-Poly1305).
      * @param {string} passphrase
      * @returns {Uint8Array}
      */
@@ -177,184 +152,57 @@ export class WasmWallet {
         return v2;
     }
     /**
-     * EIP-712: sign a caller-supplied digest. The *hashing* of typed data is
-     * done in JS by the provider shim (it needs the full type tree), so this
-     * only ever sees a 32-byte digest.
-     * @param {string} digest_hex
+     * @param {string} tx_json
      * @param {number} account
      * @param {number} index
-     * @returns {string}
+     * @returns {Uint8Array}
      */
-    sign_digest(digest_hex, account, index) {
-        let deferred5_0;
-        let deferred5_1;
-        try {
-            const val2 = +account;
-            const val3 = +index;
-            const ptr0 = passStringToWasm0(digest_hex, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-            const len0 = WASM_VECTOR_LEN;
-            const ret = wasm.wasmwallet_sign_digest(this.__wbg_ptr, ptr0, len0, val2, val3);
-            var ptr4 = ret[0];
-            var len4 = ret[1];
-            if (ret[3]) {
-                ptr4 = 0; len4 = 0;
-                throw takeFromExternrefTable0(ret[2]);
-            }
-            deferred5_0 = ptr4;
-            deferred5_1 = len4;
-            return getStringFromWasm0(ptr4, len4);
-        } finally {
-            wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+    signTransaction(tx_json, account, index) {
+        const val2 = +account;
+        const val3 = +index;
+        const ptr0 = passStringToWasm0(tx_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.wasmwallet_signTransaction(this.__wbg_ptr, ptr0, len0, val2, val3);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
         }
+        var v4 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v4;
     }
     /**
-     * Sign an EIP-1559 transaction; returns raw bytes as hex.
-     *
-     * Every numeric argument is a decimal string. That is not stylistic:
-     * wasm-bindgen maps `u64` to JS `BigInt`, so a caller writing the natural
-     * `sign_eip1559(1, ...)` throws `Cannot convert 1 to a BigInt`. Strings
-     * keep the JS API uniform and avoid the 2^53 precision cliff entirely.
-     * @param {string} chain_id
-     * @param {string} nonce
-     * @param {string} max_priority_fee_per_gas
-     * @param {string} max_fee_per_gas
-     * @param {string} gas_limit
-     * @param {string} to
-     * @param {string} value
-     * @param {string} data_hex
+     * @param {string} typed_json
      * @param {number} account
      * @param {number} index
-     * @returns {string}
+     * @returns {Uint8Array}
      */
-    sign_eip1559(chain_id, nonce, max_priority_fee_per_gas, max_fee_per_gas, gas_limit, to, value, data_hex, account, index) {
-        let deferred12_0;
-        let deferred12_1;
-        try {
-            const val9 = +account;
-            const val10 = +index;
-            let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5, ptr6, len6, ptr7, len7;
-            try {
-                ptr0 = passStringToWasm0(chain_id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-                len0 = WASM_VECTOR_LEN;
-                ptr1 = passStringToWasm0(nonce, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-                len1 = WASM_VECTOR_LEN;
-                ptr2 = passStringToWasm0(max_priority_fee_per_gas, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-                len2 = WASM_VECTOR_LEN;
-                ptr3 = passStringToWasm0(max_fee_per_gas, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-                len3 = WASM_VECTOR_LEN;
-                ptr4 = passStringToWasm0(gas_limit, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-                len4 = WASM_VECTOR_LEN;
-                ptr5 = passStringToWasm0(to, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-                len5 = WASM_VECTOR_LEN;
-                ptr6 = passStringToWasm0(value, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-                len6 = WASM_VECTOR_LEN;
-                ptr7 = passStringToWasm0(data_hex, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-                len7 = WASM_VECTOR_LEN;
-            } catch (e) {
-                if (ptr7) { wasm.__wbindgen_free(ptr7, len7 * 1, 1); }
-                if (ptr6) { wasm.__wbindgen_free(ptr6, len6 * 1, 1); }
-                if (ptr5) { wasm.__wbindgen_free(ptr5, len5 * 1, 1); }
-                if (ptr4) { wasm.__wbindgen_free(ptr4, len4 * 1, 1); }
-                if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 1, 1); }
-                if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
-                if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
-                if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
-                throw e;
-            }
-            const ret = wasm.wasmwallet_sign_eip1559(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5, ptr6, len6, ptr7, len7, val9, val10);
-            var ptr11 = ret[0];
-            var len11 = ret[1];
-            if (ret[3]) {
-                ptr11 = 0; len11 = 0;
-                throw takeFromExternrefTable0(ret[2]);
-            }
-            deferred12_0 = ptr11;
-            deferred12_1 = len11;
-            return getStringFromWasm0(ptr11, len11);
-        } finally {
-            wasm.__wbindgen_free(deferred12_0, deferred12_1, 1);
+    signTypedData(typed_json, account, index) {
+        const val2 = +account;
+        const val3 = +index;
+        const ptr0 = passStringToWasm0(typed_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.wasmwallet_signTypedData(this.__wbg_ptr, ptr0, len0, val2, val3);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
         }
-    }
-    /**
-     * Sign a legacy EIP-155 transaction; returns raw bytes as hex.
-     * @param {string} chain_id
-     * @param {string} nonce
-     * @param {string} gas_price
-     * @param {string} gas_limit
-     * @param {string} to
-     * @param {string} value
-     * @param {string} data_hex
-     * @param {number} account
-     * @param {number} index
-     * @returns {string}
-     */
-    sign_legacy(chain_id, nonce, gas_price, gas_limit, to, value, data_hex, account, index) {
-        let deferred11_0;
-        let deferred11_1;
-        try {
-            const val8 = +account;
-            const val9 = +index;
-            let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5, ptr6, len6;
-            try {
-                ptr0 = passStringToWasm0(chain_id, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-                len0 = WASM_VECTOR_LEN;
-                ptr1 = passStringToWasm0(nonce, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-                len1 = WASM_VECTOR_LEN;
-                ptr2 = passStringToWasm0(gas_price, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-                len2 = WASM_VECTOR_LEN;
-                ptr3 = passStringToWasm0(gas_limit, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-                len3 = WASM_VECTOR_LEN;
-                ptr4 = passStringToWasm0(to, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-                len4 = WASM_VECTOR_LEN;
-                ptr5 = passStringToWasm0(value, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-                len5 = WASM_VECTOR_LEN;
-                ptr6 = passStringToWasm0(data_hex, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-                len6 = WASM_VECTOR_LEN;
-            } catch (e) {
-                if (ptr6) { wasm.__wbindgen_free(ptr6, len6 * 1, 1); }
-                if (ptr5) { wasm.__wbindgen_free(ptr5, len5 * 1, 1); }
-                if (ptr4) { wasm.__wbindgen_free(ptr4, len4 * 1, 1); }
-                if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 1, 1); }
-                if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
-                if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
-                if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
-                throw e;
-            }
-            const ret = wasm.wasmwallet_sign_legacy(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5, ptr6, len6, val8, val9);
-            var ptr10 = ret[0];
-            var len10 = ret[1];
-            if (ret[3]) {
-                ptr10 = 0; len10 = 0;
-                throw takeFromExternrefTable0(ret[2]);
-            }
-            deferred11_0 = ptr10;
-            deferred11_1 = len10;
-            return getStringFromWasm0(ptr10, len10);
-        } finally {
-            wasm.__wbindgen_free(deferred11_0, deferred11_1, 1);
-        }
+        var v4 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v4;
     }
 }
 if (Symbol.dispose) WasmWallet.prototype[Symbol.dispose] = WasmWallet.prototype.free;
 
 /**
- * The chain ids this build can derive for.
- *
- * Returns a real `Vec<String>` (a JS array), not a hand-built JSON string —
- * hand-built JSON in an FFI surface is a parsing bug waiting to happen and
- * forces every caller to `JSON.parse` something the binding layer could have
- * typed for them.
  * @returns {string[]}
  */
-export function supported_chain_ids() {
-    const ret = wasm.supported_chain_ids();
+export function supportedChains() {
+    const ret = wasm.supportedChains();
     var v1 = getArrayJsValueFromWasm0(ret[0], ret[1]);
     wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
     return v1;
 }
 
 /**
- * Library version, useful for cache-busting the extension bundle.
  * @returns {string}
  */
 export function version() {
@@ -372,6 +220,10 @@ export function version() {
 function __wbg_get_imports() {
     const import0 = {
         __proto__: null,
+        __wbg_Error_208446807d0d1e30: function(arg0, arg1) {
+            const ret = Error(getStringFromWasm0(arg0, arg1));
+            return ret;
+        },
         __wbg___wbindgen_is_function_741ff2bb612836f5: function(arg0) {
             const ret = typeof(arg0) === 'function';
             return ret;

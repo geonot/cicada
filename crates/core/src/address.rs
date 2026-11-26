@@ -1,567 +1,263 @@
-//! Address derivation and encoding, one function per chain family.
-//!
-//! Each encoder is a pure function of a public key and chain parameters, so it
-//! can be tested against published vectors without any network access.
+use bs58::Alphabet;
 
-use k256::elliptic_curve::sec1::ToEncodedPoint;
-use ripemd::Ripemd160;
-use sha2::{Digest, Sha256};
-use sha3::Keccak256;
-
-use crate::derivation::{EdKey, SecpKey};
+use crate::derivation::Key;
 use crate::error::{Error, Result};
+use crate::hash::{dsha256, hash160, keccak256, sha256};
+use crate::Chain;
 
-fn sha256(data: &[u8]) -> [u8; 32] {
-    let mut h = Sha256::new();
-    h.update(data);
-    h.finalize().into()
+pub fn encode(chain: Chain, key: &Key) -> Result<String> {
+    Ok(match (chain, key) {
+        (Chain::Bitcoin, Key::Secp(k)) => segwit_v0("bc", &k.public_compressed())?,
+        (Chain::Litecoin, Key::Secp(k)) => segwit_v0("ltc", &k.public_compressed())?,
+        (Chain::BitcoinCash, Key::Secp(k)) => bitcoin_cash(&k.public_compressed()),
+        (Chain::Dogecoin, Key::Secp(k)) => p2pkh(0x1e, &k.public_compressed()),
+        (Chain::Ethereum, Key::Secp(k)) => ethereum(&k.public_uncompressed()),
+        (Chain::Tron, Key::Secp(k)) => tron(&k.public_uncompressed()),
+        (Chain::Xrp, Key::Secp(k)) => xrp(&k.public_compressed()),
+        (Chain::Solana, Key::Ed(k)) => solana(&k.public()),
+        (Chain::Stellar, Key::Ed(k)) => stellar(&k.public()),
+        (Chain::Sui, Key::Ed(k)) => sui(&k.public()),
+        (Chain::Aptos, Key::Ed(k)) => aptos(&k.public()),
+        (Chain::Near, Key::Ed(k)) => near(&k.public()),
+        (Chain::Ton, Key::Ed(k)) => ton(&k.public(), false, false),
+        _ => return Err(Error::Crypto(format!("{chain:?} key is on the wrong curve"))),
+    })
 }
 
-fn hash160(data: &[u8]) -> [u8; 20] {
-    let s = sha256(data);
-    let mut h = Ripemd160::new();
-    h.update(s);
-    h.finalize().into()
+pub fn ethereum(pubkey: &[u8; 65]) -> String {
+    eip55(&keccak256(&pubkey[1..])[12..].try_into().unwrap())
 }
 
-fn keccak256(data: &[u8]) -> [u8; 32] {
-    let mut h = Keccak256::new();
-    h.update(data);
-    h.finalize().into()
+pub fn eip55(addr: &[u8; 20]) -> String {
+    let lower = hex::encode(addr);
+    let hash = keccak256(lower.as_bytes());
+    let mixed: String = lower
+        .char_indices()
+        .map(|(i, c)| match hash[i / 2] >> (4 * (1 - i % 2)) & 8 {
+            0 => c,
+            _ => c.to_ascii_uppercase(),
+        })
+        .collect();
+    format!("0x{mixed}")
 }
 
-/// Uncompressed 65-byte public key (0x04 || X || Y) for EVM/Tron hashing.
-fn uncompressed(secret: &k256::SecretKey) -> [u8; 65] {
-    let point = secret.public_key().to_encoded_point(false);
-    let mut out = [0u8; 65];
-    out.copy_from_slice(point.as_bytes());
-    out
-}
-
-/// Compressed 33-byte public key for Bitcoin-family addresses.
-fn compressed(secret: &k256::SecretKey) -> [u8; 33] {
-    let point = secret.public_key().to_encoded_point(true);
-    let mut out = [0u8; 33];
-    out.copy_from_slice(point.as_bytes());
-    out
-}
-
-fn base58check(payload: &[u8]) -> String {
-    let checksum = sha256(&sha256(payload));
-    let mut data = payload.to_vec();
-    data.extend_from_slice(&checksum[..4]);
-    bs58::encode(data).into_string()
-}
-
-/// EIP-55 mixed-case checksum encoding.
-fn eip55(addr_lower: &str) -> String {
-    let hex = addr_lower.trim_start_matches("0x").to_ascii_lowercase();
-    let hash = keccak256(hex.as_bytes());
-    let mut out = String::with_capacity(42);
-    out.push_str("0x");
-    for (i, ch) in hex.chars().enumerate() {
-        let nibble = (hash[i / 2] >> (if i % 2 == 0 { 4 } else { 0 })) & 0x0f;
-        if ch.is_ascii_alphabetic() && nibble >= 8 {
-            out.push(ch.to_ascii_uppercase());
-        } else {
-            out.push(ch);
-        }
+pub fn parse_ethereum(s: &str) -> Result<[u8; 20]> {
+    let bad = |why: &str| Error::InvalidAddress(format!("{why}: {s}"));
+    let digits = s.strip_prefix("0x").ok_or_else(|| bad("missing 0x"))?;
+    let addr: [u8; 20] =
+        hex::decode(digits).ok().and_then(|b| b.try_into().ok()).ok_or_else(|| bad("not 20 bytes of hex"))?;
+    let mixed = digits.bytes().any(|b| b.is_ascii_uppercase()) && digits.bytes().any(|b| b.is_ascii_lowercase());
+    if mixed && eip55(&addr) != s {
+        return Err(bad("EIP-55 checksum mismatch"));
     }
-    out
+    Ok(addr)
 }
 
-/// Ethereum address: keccak256(uncompressed_pubkey[1..])[12..], EIP-55.
-pub fn ethereum(key: &SecpKey) -> String {
-    let pubkey = uncompressed(&key.secret);
-    let hash = keccak256(&pubkey[1..]);
-    let addr = hex::encode(&hash[12..]);
-    eip55(&addr)
+pub fn tron(pubkey: &[u8; 65]) -> String {
+    base58check(&[&[0x41], &keccak256(&pubkey[1..])[12..]].concat(), Alphabet::BITCOIN)
 }
 
-/// Tron address: 0x41 || keccak256(pubkey[1..])[12..], base58check.
-pub fn tron(key: &SecpKey) -> String {
-    let pubkey = uncompressed(&key.secret);
-    let hash = keccak256(&pubkey[1..]);
-    let mut payload = Vec::with_capacity(21);
-    payload.push(0x41);
-    payload.extend_from_slice(&hash[12..]);
-    base58check(&payload)
+pub fn p2pkh(version: u8, pubkey: &[u8; 33]) -> String {
+    base58check(&[&[version][..], &hash160(pubkey)].concat(), Alphabet::BITCOIN)
 }
 
-/// Bitcoin P2PKH (legacy, 1...).
-pub fn bitcoin_p2pkh(key: &SecpKey) -> String {
-    let mut payload = Vec::with_capacity(21);
-    payload.push(0x00);
-    payload.extend_from_slice(&hash160(&compressed(&key.secret)));
-    base58check(&payload)
+pub fn xrp(pubkey: &[u8; 33]) -> String {
+    base58check(&[&[0][..], &hash160(pubkey)].concat(), Alphabet::RIPPLE)
 }
 
-/// Litecoin P2PKH (L...).
-pub fn litecoin_p2pkh(key: &SecpKey) -> String {
-    let mut payload = Vec::with_capacity(21);
-    payload.push(0x30);
-    payload.extend_from_slice(&hash160(&compressed(&key.secret)));
-    base58check(&payload)
+pub fn segwit_v0(hrp: &str, pubkey: &[u8; 33]) -> Result<String> {
+    let hrp = bech32::Hrp::parse(hrp).map_err(|e| Error::InvalidAddress(e.to_string()))?;
+    bech32::segwit::encode_v0(hrp, &hash160(pubkey)).map_err(|e| Error::InvalidAddress(e.to_string()))
 }
 
-/// Dogecoin P2PKH (D...).
-pub fn dogecoin_p2pkh(key: &SecpKey) -> String {
-    let mut payload = Vec::with_capacity(21);
-    payload.push(0x1e);
-    payload.extend_from_slice(&hash160(&compressed(&key.secret)));
-    base58check(&payload)
+pub fn bitcoin_cash(pubkey: &[u8; 33]) -> String {
+    cashaddr("bitcoincash", 0, &hash160(pubkey)).expect("20-byte hash is a valid cashaddr size")
 }
 
-/// Native segwit (P2WPKH) bech32 address for Bitcoin (hrp "bc") or Litecoin ("ltc").
-pub fn segwit_v0(key: &SecpKey, hrp: &str) -> Result<String> {
-    let h160 = hash160(&compressed(&key.secret));
-    let h = bech32::Hrp::parse(hrp).map_err(|e| Error::AddressEncoding(e.to_string()))?;
-    bech32::segwit::encode_v0(h, &h160).map_err(|e| Error::AddressEncoding(e.to_string()))
+pub fn cashaddr(prefix: &str, kind: u8, hash: &[u8]) -> Result<String> {
+    const SIZES: [usize; 8] = [20, 24, 28, 32, 40, 48, 56, 64];
+    let size = SIZES
+        .iter()
+        .position(|n| *n == hash.len())
+        .ok_or_else(|| Error::InvalidAddress(format!("cashaddr hash of {} bytes", hash.len())))?;
+    let payload = regroup(&[&[(kind & 0x0f) << 3 | size as u8][..], hash].concat(), 5);
+    let checksum_input: Vec<u8> =
+        prefix.bytes().map(|b| b & 0x1f).chain([0]).chain(payload.iter().copied()).chain([0; 8]).collect();
+    let poly = cashaddr_polymod(&checksum_input) ^ 1;
+    let checksum = (0..8).map(|i| (poly >> (5 * (7 - i)) & 0x1f) as u8);
+    let body: String = payload
+        .iter()
+        .copied()
+        .chain(checksum)
+        .map(|v| b"qpzry9x8gf2tvdw0s3jn54khce6mua7l"[v as usize] as char)
+        .collect();
+    Ok(format!("{prefix}:{body}"))
 }
 
-/// XRP Ledger classic address (r...), using the XRPL base58 alphabet.
-pub fn xrp(key: &SecpKey) -> Result<String> {
-    const ALPHABET: &[u8; 58] = b"rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz";
-    let mut payload = Vec::with_capacity(25);
-    payload.push(0x00); // account id version
-    payload.extend_from_slice(&hash160(&compressed(&key.secret)));
-    let checksum = sha256(&sha256(&payload));
-    payload.extend_from_slice(&checksum[..4]);
-    let alphabet = bs58::Alphabet::new(ALPHABET)
-        .map_err(|_| Error::AddressEncoding("bad xrpl alphabet".into()))?;
-    Ok(bs58::encode(payload).with_alphabet(&alphabet).into_string())
-}
-
-/// Bitcoin Cash cashaddr (bitcoincash:q...) for P2PKH.
-pub fn bitcoin_cash(key: &SecpKey) -> Result<String> {
-    let h160 = hash160(&compressed(&key.secret));
-    cashaddr_encode("bitcoincash", 0, &h160)
-}
-
-const CASHADDR_CHARSET: &[u8; 32] = b"qpzry9x8gf2tvdw0s3jn54khce6mua7l";
-
-/// cashaddr hash-size code (bits 0..2 of the version byte).
-fn cashaddr_size_code(len: usize) -> Option<u8> {
-    match len {
-        20 => Some(0),
-        24 => Some(1),
-        28 => Some(2),
-        32 => Some(3),
-        40 => Some(4),
-        48 => Some(5),
-        64 => Some(6),
-        _ => None,
-    }
-}
-
-/// cashaddr encoder. `addr_type`: 0 = P2PKH, 1 = P2SH.
-fn cashaddr_encode(prefix: &str, addr_type: u8, hash: &[u8]) -> Result<String> {
-    let size_code = cashaddr_size_code(hash.len()).ok_or_else(|| {
-        Error::AddressEncoding(format!("invalid cashaddr hash length {}", hash.len()))
-    })?;
-
-    // version byte: bits 6..3 = type, bits 2..0 = hash size
-    let version = ((addr_type & 0x0f) << 3) | (size_code & 0x07);
-    let mut data = vec![version];
-    data.extend_from_slice(hash);
-
-    // 8-bit -> 5-bit regrouping
-    let mut converted = Vec::new();
-    let mut acc: u32 = 0;
-    let mut bits: u32 = 0;
-    for byte in &data {
-        acc = (acc << 8) | (*byte as u32);
-        bits += 8;
-        while bits >= 5 {
-            bits -= 5;
-            converted.push(((acc >> bits) & 0x1f) as u8);
-        }
-    }
-    if bits > 0 {
-        converted.push(((acc << (5 - bits)) & 0x1f) as u8);
-    }
-
-    // checksum: polymod over prefix || 0 || data || 8 zero bytes, then ^1
-    let mut values: Vec<u8> = prefix.bytes().map(|b| b & 0x1f).collect();
-    values.push(0);
-    values.extend_from_slice(&converted);
-    values.extend_from_slice(&[0u8; 8]);
-    let poly = cashaddr_polymod(&values) ^ 1;
-
-    let mut checksum = [0u8; 8];
-    for (i, item) in checksum.iter_mut().enumerate() {
-        *item = ((poly >> (5 * (7 - i))) & 0x1f) as u8;
-    }
-
-    let mut out = String::with_capacity(prefix.len() + 1 + converted.len() + 8);
-    out.push_str(prefix);
-    out.push(':');
-    for v in converted.iter().chain(checksum.iter()) {
-        out.push(CASHADDR_CHARSET[*v as usize] as char);
-    }
-    Ok(out)
-}
-
-/// The BCH 40-bit checksum generator step. Returns the raw register; the
-/// caller applies the trailing `^ 1` exactly once (applying it twice is a
-/// classic cashaddr bug that yields valid-looking but wrong addresses).
 fn cashaddr_polymod(values: &[u8]) -> u64 {
-    const GEN: [u64; 5] = [
-        0x98f2bc8e61,
-        0x79b76d99e2,
-        0xf33e5fb3c4,
-        0xae2eabe2a8,
-        0x1e4f43e470,
-    ];
-    // The register is 40 bits wide, so it must live in u64; a u32 accumulator
-    // silently truncates and produces wrong addresses.
-    let mut chk: u64 = 1;
-    for v in values {
+    const GEN: [u64; 5] = [0x98f2bc8e61, 0x79b76d99e2, 0xf33e5fb3c4, 0xae2eabe2a8, 0x1e4f43e470];
+    values.iter().fold(1u64, |chk, v| {
         let top = chk >> 35;
-        chk = ((chk & 0x07_ffff_ffff) << 5) ^ (*v as u64);
-        for (i, g) in GEN.iter().enumerate() {
-            if (top >> i) & 1 == 1 {
-                chk ^= g;
-            }
-        }
-    }
-    chk
+        let chk = (chk & 0x07_ffff_ffff) << 5 ^ u64::from(*v);
+        GEN.iter().enumerate().filter(|(i, _)| top >> i & 1 == 1).fold(chk, |c, (_, g)| c ^ g)
+    })
 }
 
-/// Solana address: base58 of the 32-byte ed25519 public key.
-pub fn solana(key: &EdKey) -> String {
-    let sk = ed25519_dalek::SigningKey::from_bytes(&key.secret);
-    bs58::encode(sk.verifying_key().to_bytes()).into_string()
+pub fn solana(pubkey: &[u8; 32]) -> String {
+    bs58::encode(pubkey).into_string()
 }
 
-/// Stellar address: strkey base32 with version byte and CRC16-XModem.
-pub fn stellar(key: &EdKey) -> String {
-    let sk = ed25519_dalek::SigningKey::from_bytes(&key.secret);
-    let pubkey = sk.verifying_key().to_bytes();
-    let mut payload = Vec::with_capacity(35);
-    payload.push(6 << 3); // version byte for ed25519 public key (G...)
-    payload.extend_from_slice(&pubkey);
-    let crc = crc16_xmodem(&payload);
-    payload.extend_from_slice(&crc.to_le_bytes());
-    base32_encode(&payload)
+pub fn stellar(pubkey: &[u8; 32]) -> String {
+    let payload = [&[6 << 3][..], pubkey].concat();
+    let crc = crc16_xmodem(&payload).to_le_bytes();
+    alphabet(&[payload, crc.to_vec()].concat(), 5, b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567")
+}
+
+pub fn sui(pubkey: &[u8; 32]) -> String {
+    use blake2::digest::{consts::U32, Digest};
+    format!("0x{}", hex::encode(blake2::Blake2b::<U32>::new().chain_update([0]).chain_update(pubkey).finalize()))
+}
+
+pub fn aptos(pubkey: &[u8; 32]) -> String {
+    use sha3::{Digest, Sha3_256};
+    format!("0x{}", hex::encode(Sha3_256::new().chain_update(pubkey).chain_update([0]).finalize()))
+}
+
+pub fn near(pubkey: &[u8; 32]) -> String {
+    hex::encode(pubkey)
+}
+
+const TON_V4R2_CODE_HASH: [u8; 32] = [
+    0xfe, 0xb5, 0xff, 0x68, 0x20, 0xe2, 0xff, 0x0d, 0x94, 0x83, 0xe7, 0xe0, 0xd6, 0x2c, 0x81, 0x7d, 0x84, 0x67, 0x89,
+    0xfb, 0x4a, 0xe5, 0x80, 0xc8, 0x78, 0x86, 0x6d, 0x95, 0x9d, 0xab, 0xd5, 0xc0,
+];
+const TON_V4R2_CODE_DEPTH: u8 = 7;
+const TON_V4R2_WALLET_ID: u32 = 698_983_191;
+
+pub fn ton(pubkey: &[u8; 32], bounceable: bool, testnet: bool) -> String {
+    let tag = 0x11 | (!bounceable as u8) << 6 | (testnet as u8) << 7;
+    let raw = [&[tag, 0][..], &ton_account_id(pubkey)].concat();
+    let crc = crc16_xmodem(&raw).to_be_bytes();
+    alphabet(&[raw, crc.to_vec()].concat(), 6, b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_")
+}
+
+pub fn ton_raw(pubkey: &[u8; 32]) -> String {
+    format!("0:{}", hex::encode(ton_account_id(pubkey)))
+}
+
+fn ton_account_id(pubkey: &[u8; 32]) -> [u8; 32] {
+    let mut data = [0u8; 43];
+    data[..2].copy_from_slice(&[0x00, 0x51]);
+    data[6..10].copy_from_slice(&TON_V4R2_WALLET_ID.to_be_bytes());
+    data[10..42].copy_from_slice(pubkey);
+    data[42] = 0x40;
+    let mut init = [0u8; 71];
+    init[..7].copy_from_slice(&[0x02, 0x01, 0x34, 0, TON_V4R2_CODE_DEPTH, 0, 0]);
+    init[7..39].copy_from_slice(&TON_V4R2_CODE_HASH);
+    init[39..].copy_from_slice(&sha256(&data));
+    sha256(&init)
+}
+
+fn base58check(payload: &[u8], alphabet: &Alphabet) -> String {
+    bs58::encode([payload, &dsha256(payload)[..4]].concat()).with_alphabet(alphabet).into_string()
 }
 
 fn crc16_xmodem(data: &[u8]) -> u16 {
-    let mut crc: u16 = 0;
-    for byte in data {
-        crc ^= (*byte as u16) << 8;
-        for _ in 0..8 {
-            if crc & 0x8000 != 0 {
-                crc = (crc << 1) ^ 0x1021;
-            } else {
-                crc <<= 1;
-            }
-        }
-    }
-    crc
+    data.iter().fold(0u16, |crc, b| {
+        (0..8).fold(crc ^ u16::from(*b) << 8, |c, _| if c & 0x8000 != 0 { c << 1 ^ 0x1021 } else { c << 1 })
+    })
 }
 
-fn base32_encode(data: &[u8]) -> String {
-    const A: &[u8; 32] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-    let mut out = String::new();
-    let mut acc: u32 = 0;
-    let mut bits = 0;
-    for byte in data {
-        acc = (acc << 8) | (*byte as u32);
-        bits += 8;
-        while bits >= 5 {
-            bits -= 5;
-            out.push(A[((acc >> bits) & 0x1f) as usize] as char);
+fn regroup(data: &[u8], bits: u32) -> Vec<u8> {
+    let mask = (1u32 << bits) - 1;
+    let (mut acc, mut n, mut out) = (0u32, 0u32, Vec::with_capacity((data.len() * 8).div_ceil(bits as usize)));
+    for b in data {
+        acc = (acc << 8 | u32::from(*b)) & 0xffff;
+        n += 8;
+        while n >= bits {
+            n -= bits;
+            out.push((acc >> n & mask) as u8);
         }
     }
-    if bits > 0 {
-        out.push(A[((acc << (5 - bits)) & 0x1f) as usize] as char);
+    if n > 0 {
+        out.push((acc << (bits - n) & mask) as u8);
     }
     out
 }
 
-/// Sui address: blake2b256(0x00 || pubkey), hex with 0x.
-pub fn sui(key: &EdKey) -> String {
-    use blake2::digest::consts::U32;
-    use blake2::{Blake2b, Digest as _};
-    let sk = ed25519_dalek::SigningKey::from_bytes(&key.secret);
-    let pubkey = sk.verifying_key().to_bytes();
-    let mut h = Blake2b::<U32>::new();
-    h.update([0x00u8]); // ed25519 flag
-    h.update(pubkey);
-    let digest = h.finalize();
-    format!("0x{}", hex::encode(digest))
-}
-
-/// Aptos address: sha3-256(pubkey || 0x00), hex with 0x.
-pub fn aptos(key: &EdKey) -> String {
-    use sha3::Sha3_256;
-    let sk = ed25519_dalek::SigningKey::from_bytes(&key.secret);
-    let pubkey = sk.verifying_key().to_bytes();
-    let mut h = Sha3_256::new();
-    h.update(pubkey);
-    h.update([0x00u8]); // ed25519 scheme
-    let digest = h.finalize();
-    format!("0x{}", hex::encode(digest))
-}
-
-/// NEAR implicit account: hex of the 32-byte ed25519 public key.
-pub fn near(key: &EdKey) -> String {
-    let sk = ed25519_dalek::SigningKey::from_bytes(&key.secret);
-    hex::encode(sk.verifying_key().to_bytes())
-}
-
-// ------------------------------------------------------------------ TON ----
-
-/// Hash of the published wallet v4r2 code cell (`feb5ff68…dabd5c0`), and its
-/// merkle depth. The code cell is 80 data bits plus one reference, so its hash
-/// is a constant of the contract rather than something to recompute without a
-/// full BOC parser.
-const TON_V4R2_CODE_HASH: [u8; 32] = [
-    0xfe, 0xb5, 0xff, 0x68, 0x20, 0xe2, 0xff, 0x0d, 0x94, 0x83, 0xe7, 0xe0, 0xd6, 0x2c, 0x81, 0x7d,
-    0x84, 0x67, 0x89, 0xfb, 0x4a, 0xe5, 0x80, 0xc8, 0x78, 0x86, 0x6d, 0x95, 0x9d, 0xab, 0xd5, 0xc0,
-];
-
-const TON_V4R2_CODE_DEPTH: u8 = 7;
-
-/// v4r2's `wallet_id` is this base plus the workchain, so mainnet basechain
-/// wallets sign with 698983191. The seed alone does not determine an address —
-/// the contract version and wallet id do.
-const TON_V4R2_WALLET_ID_BASE: u32 = 698_983_191;
-
-/// Workchain 0 (basechain), the only one that holds user accounts.
-const TON_WORKCHAIN: i8 = 0;
-
-/// Serialise a cell for hashing: descriptors, padded data bits, then per
-/// reference its 2-byte big-endian depth and 32-byte hash.
-fn ton_cell_repr(bit_len: usize, bits: &[u8], refs: &[(u8, [u8; 32])]) -> Vec<u8> {
-    let mut repr = Vec::with_capacity(2 + bits.len() + 34 * refs.len());
-    repr.push(refs.len() as u8); // refs descriptor: count, level 0, ordinary
-    repr.push((bit_len.div_ceil(8) + bit_len / 8) as u8); // bits descriptor
-    repr.extend_from_slice(bits);
-    for (depth, _) in refs {
-        repr.push(0);
-        repr.push(*depth);
-    }
-    for (_, hash) in refs {
-        repr.extend_from_slice(hash);
-    }
-    repr
-}
-
-/// Account id (the 32-byte hash in a TON address) of the v4r2 wallet contract
-/// that holds `pubkey` on the basechain.
-fn ton_v4r2_account_id(pubkey: &[u8; 32]) -> [u8; 32] {
-    // data cell: seqno 0, wallet id, public key, empty plugins dict.
-    // 4 + 4 + 32 bytes of fields, then one '0' dict bit whose terminator '1'
-    // lands in bit 321, making the padded final byte 0x40.
-    let mut data = [0u8; 41];
-    data[4..8].copy_from_slice(&(TON_V4R2_WALLET_ID_BASE + TON_WORKCHAIN as u32).to_be_bytes());
-    data[8..40].copy_from_slice(pubkey);
-    data[40] = 0x40;
-
-    let data_hash = sha256(&ton_cell_repr(321, &data, &[]));
-
-    // state init: no split depth, no special, code, data, empty libraries.
-    // The five presence bits plus terminator are 0x34.
-    sha256(&ton_cell_repr(
-        5,
-        &[0x34],
-        &[
-            (TON_V4R2_CODE_DEPTH, TON_V4R2_CODE_HASH),
-            (0, data_hash),
-        ],
-    ))
-}
-
-/// Base64url (RFC 4648 §5) without padding, as TON addresses are written.
-fn base64url_nopad(data: &[u8]) -> String {
-    const ALPHABET: &[u8; 64] =
-        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
-    for chunk in data.chunks(3) {
-        let b = [
-            chunk[0],
-            chunk.get(1).copied().unwrap_or(0),
-            chunk.get(2).copied().unwrap_or(0),
-        ];
-        let n = ((b[0] as u32) << 16) | ((b[1] as u32) << 8) | b[2] as u32;
-        let chars = [
-            ALPHABET[((n >> 18) & 0x3f) as usize],
-            ALPHABET[((n >> 12) & 0x3f) as usize],
-            ALPHABET[((n >> 6) & 0x3f) as usize],
-            ALPHABET[(n & 0x3f) as usize],
-        ];
-        let keep = match chunk.len() {
-            1 => 2,
-            2 => 3,
-            _ => 4,
-        };
-        for c in &chars[..keep] {
-            out.push(*c as char);
-        }
-    }
-    out
-}
-
-/// 36-byte user-friendly address: flags, workchain, account id, CRC16-XModem.
-fn ton_friendly(account_id: &[u8; 32], bounceable: bool, testnet: bool) -> String {
-    let mut raw = Vec::with_capacity(36);
-    let mut tag = if bounceable { 0x11u8 } else { 0x51u8 };
-    if testnet {
-        tag |= 0x80;
-    }
-    raw.push(tag);
-    raw.push(TON_WORKCHAIN as u8);
-    raw.extend_from_slice(account_id);
-    let crc = crc16_xmodem(&raw);
-    raw.extend_from_slice(&crc.to_be_bytes());
-    base64url_nopad(&raw)
-}
-
-/// TON v4r2 address, mainnet, **non-bounceable** (`UQ…`): the form wallets show
-/// for receiving, because a transfer to it can never bounce back and destroy the
-/// funds if the account is not deployed yet.
-///
-/// Seed compatibility caveat: TON-native wallets (Tonkeeper, TON Space) do not
-/// use SLIP-0010 — they derive from a 24-word TON mnemonic via PBKDF2 with the
-/// salt `TON default seed`. A BIP-39 seed therefore restores to the *same*
-/// addresses as Ledger's TON app (which does use `m/44'/607'/acc'`), not to a
-/// Tonkeeper seed phrase. Both are self-consistent; they are different seeds.
-pub fn ton(key: &EdKey) -> String {
-    let sk = ed25519_dalek::SigningKey::from_bytes(&key.secret);
-    ton_friendly(&ton_v4r2_account_id(&sk.verifying_key().to_bytes()), false, false)
-}
-
-/// Bounceable (`EQ…`) form. Contracts must be given this one: a bounceable
-/// transfer to an undeployed account returns the funds instead of stranding them.
-pub fn ton_bounceable(key: &EdKey) -> String {
-    let sk = ed25519_dalek::SigningKey::from_bytes(&key.secret);
-    ton_friendly(&ton_v4r2_account_id(&sk.verifying_key().to_bytes()), true, false)
-}
-
-/// Raw form (`0:<64 hex>`), which is what indexers and explorers key on.
-pub fn ton_raw(key: &EdKey) -> String {
-    let sk = ed25519_dalek::SigningKey::from_bytes(&key.secret);
-    format!(
-        "{}:{}",
-        TON_WORKCHAIN,
-        hex::encode(ton_v4r2_account_id(&sk.verifying_key().to_bytes()))
-    )
+fn alphabet(data: &[u8], bits: u32, chars: &[u8]) -> String {
+    regroup(data, bits).into_iter().map(|v| chars[v as usize] as char).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    // Vectors copied verbatim from the BCH cashaddr specification's "Larger
-    // Test Vectors" table. They cover every payload size the spec lists
-    // (20..40 bytes) across multiple address types and prefixes, which is what
-    // exercises the 5-bit regrouping and the 40-bit polymod register.
-    //
-    // Only rows actually read from the spec are included. Inventing a vector
-    // from memory would make this test assert a bug instead of catching one.
     #[test]
     fn cashaddr_spec_vectors() {
-        let vectors: &[(&str, u8, &str, &str)] = &[
-            // 20-byte payload, type 0, bitcoincash
+        let h20 = "F5BF48B397DAE70BE82B3CCA4793F8EB2B6CDAC9";
+        let h24 = "7ADBF6C17084BC86C1706827B41A56F5CA32865925E946EA";
+        let h28 = "3A84F9CF51AAE98A3BB3A78BF16A6183790B18719126325BFC0C075B";
+        let h32 = "3173EF6623C6B48FFD1A3DCC0CC6489B0A07BB47A37F47CFEF4FE69DE825C060";
+        let h40 = "C07138323E00FA4FC122D3B85B9628EA810B3F381706385E289B0B25631197D194B5C238BEB136FB";
+        for (hash, kind, prefix, want) in [
+            (h20, 0, "bitcoincash", "bitcoincash:qr6m7j9njldwwzlg9v7v53unlr4jkmx6eylep8ekg2"),
+            (h20, 1, "bchtest", "bchtest:pr6m7j9njldwwzlg9v7v53unlr4jkmx6eyvwc0uz5t"),
+            (h20, 1, "pref", "pref:pr6m7j9njldwwzlg9v7v53unlr4jkmx6ey65nvtks5"),
+            (h20, 15, "prefix", "prefix:0r6m7j9njldwwzlg9v7v53unlr4jkmx6ey3qnjwsrf"),
+            (h24, 0, "bitcoincash", "bitcoincash:q9adhakpwzztepkpwp5z0dq62m6u5v5xtyj7j3h2ws4mr9g0"),
+            (h24, 15, "prefix", "prefix:09adhakpwzztepkpwp5z0dq62m6u5v5xtyj7j3h2p29kc2lp"),
+            (h28, 0, "bitcoincash", "bitcoincash:qgagf7w02x4wnz3mkwnchut2vxphjzccwxgjvvjmlsxqwkcw59jxxuz"),
+            (h28, 1, "pref", "pref:pgagf7w02x4wnz3mkwnchut2vxphjzccwxgjvvjmlsxqwkcrsr6gzkn"),
+            (h28, 15, "prefix", "prefix:0gagf7w02x4wnz3mkwnchut2vxphjzccwxgjvvjmlsxqwkc5djw8s9g"),
+            (h32, 0, "bitcoincash", "bitcoincash:qvch8mmxy0rtfrlarg7ucrxxfzds5pamg73h7370aa87d80gyhqxq5nlegake"),
+            (h32, 15, "prefix", "prefix:0vch8mmxy0rtfrlarg7ucrxxfzds5pamg73h7370aa87d80gyhqxqsh6jgp6w"),
             (
-                "F5BF48B397DAE70BE82B3CCA4793F8EB2B6CDAC9",
-                0,
-                "bitcoincash",
-                "bitcoincash:qr6m7j9njldwwzlg9v7v53unlr4jkmx6eylep8ekg2",
-            ),
-            // 20-byte payload, type 1, bchtest
-            (
-                "F5BF48B397DAE70BE82B3CCA4793F8EB2B6CDAC9",
-                1,
-                "bchtest",
-                "bchtest:pr6m7j9njldwwzlg9v7v53unlr4jkmx6eyvwc0uz5t",
-            ),
-            // 20-byte payload, type 1, arbitrary prefix
-            (
-                "F5BF48B397DAE70BE82B3CCA4793F8EB2B6CDAC9",
-                1,
-                "pref",
-                "pref:pr6m7j9njldwwzlg9v7v53unlr4jkmx6ey65nvtks5",
-            ),
-            // 20-byte payload, type 15
-            (
-                "F5BF48B397DAE70BE82B3CCA4793F8EB2B6CDAC9",
-                15,
-                "prefix",
-                "prefix:0r6m7j9njldwwzlg9v7v53unlr4jkmx6ey3qnjwsrf",
-            ),
-            // 24-byte payload
-            (
-                "7ADBF6C17084BC86C1706827B41A56F5CA32865925E946EA",
-                0,
-                "bitcoincash",
-                "bitcoincash:q9adhakpwzztepkpwp5z0dq62m6u5v5xtyj7j3h2ws4mr9g0",
-            ),
-            (
-                "7ADBF6C17084BC86C1706827B41A56F5CA32865925E946EA",
-                15,
-                "prefix",
-                "prefix:09adhakpwzztepkpwp5z0dq62m6u5v5xtyj7j3h2p29kc2lp",
-            ),
-            // 28-byte payload
-            (
-                "3A84F9CF51AAE98A3BB3A78BF16A6183790B18719126325BFC0C075B",
-                0,
-                "bitcoincash",
-                "bitcoincash:qgagf7w02x4wnz3mkwnchut2vxphjzccwxgjvvjmlsxqwkcw59jxxuz",
-            ),
-            (
-                "3A84F9CF51AAE98A3BB3A78BF16A6183790B18719126325BFC0C075B",
-                1,
-                "pref",
-                "pref:pgagf7w02x4wnz3mkwnchut2vxphjzccwxgjvvjmlsxqwkcrsr6gzkn",
-            ),
-            (
-                "3A84F9CF51AAE98A3BB3A78BF16A6183790B18719126325BFC0C075B",
-                15,
-                "prefix",
-                "prefix:0gagf7w02x4wnz3mkwnchut2vxphjzccwxgjvvjmlsxqwkc5djw8s9g",
-            ),
-            // 32-byte payload
-            (
-                "3173EF6623C6B48FFD1A3DCC0CC6489B0A07BB47A37F47CFEF4FE69DE825C060",
-                0,
-                "bitcoincash",
-                "bitcoincash:qvch8mmxy0rtfrlarg7ucrxxfzds5pamg73h7370aa87d80gyhqxq5nlegake",
-            ),
-            (
-                "3173EF6623C6B48FFD1A3DCC0CC6489B0A07BB47A37F47CFEF4FE69DE825C060",
-                15,
-                "prefix",
-                "prefix:0vch8mmxy0rtfrlarg7ucrxxfzds5pamg73h7370aa87d80gyhqxqsh6jgp6w",
-            ),
-            // 40-byte payload
-            (
-                "C07138323E00FA4FC122D3B85B9628EA810B3F381706385E289B0B25631197D194B5C238BEB136FB",
+                h40,
                 0,
                 "bitcoincash",
                 "bitcoincash:qnq8zwpj8cq05n7pytfmskuk9r4gzzel8qtsvwz79zdskftrzxtar994cgutavfklv39gr3uvz",
             ),
-            (
-                "C07138323E00FA4FC122D3B85B9628EA810B3F381706385E289B0B25631197D194B5C238BEB136FB",
-                1,
-                "bchtest",
-                "bchtest:pnq8zwpj8cq05n7pytfmskuk9r4gzzel8qtsvwz79zdskftrzxtar994cgutavfklvmgm6ynej",
-            ),
-        ];
+            (h40, 1, "bchtest", "bchtest:pnq8zwpj8cq05n7pytfmskuk9r4gzzel8qtsvwz79zdskftrzxtar994cgutavfklvmgm6ynej"),
+        ] {
+            assert_eq!(cashaddr(prefix, kind, &hex::decode(hash).unwrap()).unwrap(), want);
+        }
+        assert!(cashaddr("bitcoincash", 0, &[0; 21]).is_err());
+    }
 
-        for (payload_hex, addr_type, prefix, expected) in vectors {
-            let payload = hex::decode(payload_hex).unwrap();
-            let got = cashaddr_encode(prefix, *addr_type, &payload).unwrap();
-            assert_eq!(&got, expected, "cashaddr mismatch for {payload_hex}");
+    #[test]
+    fn eip55_spec_vectors_roundtrip() {
+        for a in [
+            "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
+            "0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359",
+            "0xdbF03B407c01E7cD3CBea99509d93f8DDDC8C6FB",
+            "0xD1220A0cf47c7B9Be7A2E6BA89F429762e7b9aDb",
+        ] {
+            let bytes = parse_ethereum(a).unwrap();
+            assert_eq!(eip55(&bytes), a);
+            assert!(parse_ethereum(&a.to_lowercase()).is_ok());
         }
     }
 
     #[test]
-    fn cashaddr_rejects_bad_hash_length() {
-        // 21 bytes is not a valid cashaddr hash size
-        assert!(cashaddr_encode("bitcoincash", 0, &[0u8; 21]).is_err());
+    fn parse_ethereum_rejects_bad_input() {
+        for a in [
+            "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAeD",
+            "5aaeb6053f3e94c9b9a09f33669435e7ef1beaed",
+            "0x5aaeb6053f3e94c9b9a09f33669435e7ef1bea",
+            "0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaedz",
+        ] {
+            assert!(parse_ethereum(a).is_err(), "{a}");
+        }
+    }
+
+    #[test]
+    fn regroup_matches_rfc4648() {
+        let b32 = |s: &[u8]| alphabet(s, 5, b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567");
+        let b64 = |s: &[u8]| alphabet(s, 6, b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_");
+        assert_eq!(b32(b"foobar"), "MZXW6YTBOI");
+        assert_eq!(b64(b"foobar"), "Zm9vYmFy");
+        assert_eq!(b64(b"fo"), "Zm8");
+        assert_eq!(b64(&[0xfb, 0xff]), "-_8");
     }
 }

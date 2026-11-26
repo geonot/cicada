@@ -13,8 +13,3 @@ opt-level = 3
 lto = true
 codegen-units = 1
 panic = "abort"
-# NOTE: `strip = true` is deliberately NOT set here. UniFFI embeds its metadata
-# in a section that `strip` removes, so stripping the release artifact makes
-# `uniffi-bindgen generate --library libcicada_ffi.so` fail with
-# "No UniFFI metadata found". Strip the *final app* at packaging time instead
-# (xtask/CI), not the library that bindgen has to read.

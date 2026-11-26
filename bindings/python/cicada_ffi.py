@@ -524,25 +524,25 @@ def _uniffi_check_contract_api_version(lib):
         raise InternalError("UniFFI contract version mismatch: try cleaning and rebuilding your project")
 
 def _uniffi_check_api_checksums(lib):
-    if lib.uniffi_cicada_ffi_checksum_func_create_wallet() != 59622:
+    if lib.uniffi_cicada_ffi_checksum_func_supported_chains() != 34854:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    if lib.uniffi_cicada_ffi_checksum_func_open_vault() != 8925:
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_address() != 19630:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    if lib.uniffi_cicada_ffi_checksum_func_personal_sign() != 61307:
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_export_mnemonic() != 31346:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    if lib.uniffi_cicada_ffi_checksum_func_restore_wallet() != 50543:
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_personal_sign() != 64801:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    if lib.uniffi_cicada_ffi_checksum_func_seal_session() != 33103:
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_seal() != 36651:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    if lib.uniffi_cicada_ffi_checksum_func_sign_eip1559() != 1957:
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction() != 53655:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    if lib.uniffi_cicada_ffi_checksum_func_sign_legacy() != 32954:
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data() != 13198:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    if lib.uniffi_cicada_ffi_checksum_func_supported_chains() != 53102:
+    if lib.uniffi_cicada_ffi_checksum_constructor_walletsession_generate() != 39708:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    if lib.uniffi_cicada_ffi_checksum_method_walletsession_address() != 44159:
+    if lib.uniffi_cicada_ffi_checksum_constructor_walletsession_open() != 40287:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    if lib.uniffi_cicada_ffi_checksum_method_walletsession_export_mnemonic() != 53356:
+    if lib.uniffi_cicada_ffi_checksum_constructor_walletsession_restore() != 17284:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
 
 # A ctypes library to expose the extern-C FFI definitions.
@@ -573,27 +573,6 @@ _UniffiLib.ffi_cicada_ffi_rustbuffer_reserve.restype = _UniffiRustBuffer
 _UniffiLib.ffi_cicada_ffi_uniffi_contract_version.argtypes = (
 )
 _UniffiLib.ffi_cicada_ffi_uniffi_contract_version.restype = ctypes.c_uint32
-_UniffiLib.uniffi_cicada_ffi_checksum_func_create_wallet.argtypes = (
-)
-_UniffiLib.uniffi_cicada_ffi_checksum_func_create_wallet.restype = ctypes.c_uint16
-_UniffiLib.uniffi_cicada_ffi_checksum_func_open_vault.argtypes = (
-)
-_UniffiLib.uniffi_cicada_ffi_checksum_func_open_vault.restype = ctypes.c_uint16
-_UniffiLib.uniffi_cicada_ffi_checksum_func_personal_sign.argtypes = (
-)
-_UniffiLib.uniffi_cicada_ffi_checksum_func_personal_sign.restype = ctypes.c_uint16
-_UniffiLib.uniffi_cicada_ffi_checksum_func_restore_wallet.argtypes = (
-)
-_UniffiLib.uniffi_cicada_ffi_checksum_func_restore_wallet.restype = ctypes.c_uint16
-_UniffiLib.uniffi_cicada_ffi_checksum_func_seal_session.argtypes = (
-)
-_UniffiLib.uniffi_cicada_ffi_checksum_func_seal_session.restype = ctypes.c_uint16
-_UniffiLib.uniffi_cicada_ffi_checksum_func_sign_eip1559.argtypes = (
-)
-_UniffiLib.uniffi_cicada_ffi_checksum_func_sign_eip1559.restype = ctypes.c_uint16
-_UniffiLib.uniffi_cicada_ffi_checksum_func_sign_legacy.argtypes = (
-)
-_UniffiLib.uniffi_cicada_ffi_checksum_func_sign_legacy.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_func_supported_chains.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_func_supported_chains.restype = ctypes.c_uint16
@@ -603,66 +582,27 @@ _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_address.restype = cty
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_export_mnemonic.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_export_mnemonic.restype = ctypes.c_uint16
-_UniffiLib.uniffi_cicada_ffi_fn_func_create_wallet.argtypes = (
-    ctypes.c_uint32,
-    ctypes.POINTER(_UniffiRustCallStatus),
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_personal_sign.argtypes = (
 )
-_UniffiLib.uniffi_cicada_ffi_fn_func_create_wallet.restype = ctypes.c_uint64
-_UniffiLib.uniffi_cicada_ffi_fn_func_open_vault.argtypes = (
-    _UniffiRustBuffer,
-    _UniffiRustBuffer,
-    ctypes.POINTER(_UniffiRustCallStatus),
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_personal_sign.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_seal.argtypes = (
 )
-_UniffiLib.uniffi_cicada_ffi_fn_func_open_vault.restype = ctypes.c_uint64
-_UniffiLib.uniffi_cicada_ffi_fn_func_personal_sign.argtypes = (
-    ctypes.c_uint64,
-    _UniffiRustBuffer,
-    ctypes.c_uint32,
-    ctypes.c_uint32,
-    ctypes.POINTER(_UniffiRustCallStatus),
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_seal.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction.argtypes = (
 )
-_UniffiLib.uniffi_cicada_ffi_fn_func_personal_sign.restype = _UniffiRustBuffer
-_UniffiLib.uniffi_cicada_ffi_fn_func_restore_wallet.argtypes = (
-    _UniffiRustBuffer,
-    _UniffiRustBuffer,
-    ctypes.POINTER(_UniffiRustCallStatus),
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data.argtypes = (
 )
-_UniffiLib.uniffi_cicada_ffi_fn_func_restore_wallet.restype = ctypes.c_uint64
-_UniffiLib.uniffi_cicada_ffi_fn_func_seal_session.argtypes = (
-    ctypes.c_uint64,
-    _UniffiRustBuffer,
-    ctypes.POINTER(_UniffiRustCallStatus),
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_constructor_walletsession_generate.argtypes = (
 )
-_UniffiLib.uniffi_cicada_ffi_fn_func_seal_session.restype = _UniffiRustBuffer
-_UniffiLib.uniffi_cicada_ffi_fn_func_sign_eip1559.argtypes = (
-    ctypes.c_uint64,
-    ctypes.c_uint64,
-    _UniffiRustBuffer,
-    _UniffiRustBuffer,
-    _UniffiRustBuffer,
-    _UniffiRustBuffer,
-    _UniffiRustBuffer,
-    _UniffiRustBuffer,
-    _UniffiRustBuffer,
-    ctypes.c_uint32,
-    ctypes.c_uint32,
-    ctypes.POINTER(_UniffiRustCallStatus),
+_UniffiLib.uniffi_cicada_ffi_checksum_constructor_walletsession_generate.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_constructor_walletsession_open.argtypes = (
 )
-_UniffiLib.uniffi_cicada_ffi_fn_func_sign_eip1559.restype = _UniffiRustBuffer
-_UniffiLib.uniffi_cicada_ffi_fn_func_sign_legacy.argtypes = (
-    ctypes.c_uint64,
-    ctypes.c_uint64,
-    _UniffiRustBuffer,
-    _UniffiRustBuffer,
-    _UniffiRustBuffer,
-    _UniffiRustBuffer,
-    _UniffiRustBuffer,
-    _UniffiRustBuffer,
-    ctypes.c_uint32,
-    ctypes.c_uint32,
-    ctypes.POINTER(_UniffiRustCallStatus),
+_UniffiLib.uniffi_cicada_ffi_checksum_constructor_walletsession_open.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_constructor_walletsession_restore.argtypes = (
 )
-_UniffiLib.uniffi_cicada_ffi_fn_func_sign_legacy.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_checksum_constructor_walletsession_restore.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_fn_func_supported_chains.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
@@ -680,6 +620,53 @@ _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_export_mnemonic.argtypes = 
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_export_mnemonic.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_personal_sign.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_uint32,
+    ctypes.c_uint32,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_personal_sign.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_seal.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_seal.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_transaction.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_uint32,
+    ctypes.c_uint32,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_transaction.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_uint32,
+    ctypes.c_uint32,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_constructor_walletsession_generate.argtypes = (
+    ctypes.c_uint32,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_constructor_walletsession_generate.restype = ctypes.c_uint64
+_UniffiLib.uniffi_cicada_ffi_fn_constructor_walletsession_open.argtypes = (
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_constructor_walletsession_open.restype = ctypes.c_uint64
+_UniffiLib.uniffi_cicada_ffi_fn_constructor_walletsession_restore.argtypes = (
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_constructor_walletsession_restore.restype = ctypes.c_uint64
 _UniffiLib.uniffi_cicada_ffi_fn_clone_walletsession.argtypes = (
     ctypes.c_uint64,
     ctypes.POINTER(_UniffiRustCallStatus),
@@ -767,13 +754,8 @@ class _UniffiFfiConverterBoolean:
 
 @dataclass
 class ChainInfo:
-    """
-    A chain the core can derive for, as a plain record so host languages can
-    enumerate options without hardcoding a switch statement.
-"""
-    def __init__(self, *, id:str, name:str, slip44:int, is_secp256k1:bool):
+    def __init__(self, *, id:str, slip44:int, is_secp256k1:bool):
         self.id = id
-        self.name = name
         self.slip44 = slip44
         self.is_secp256k1 = is_secp256k1
         
@@ -781,11 +763,9 @@ class ChainInfo:
 
     
     def __str__(self):
-        return "ChainInfo(id={}, name={}, slip44={}, is_secp256k1={})".format(self.id, self.name, self.slip44, self.is_secp256k1)
+        return "ChainInfo(id={}, slip44={}, is_secp256k1={})".format(self.id, self.slip44, self.is_secp256k1)
     def __eq__(self, other):
         if self.id != other.id:
-            return False
-        if self.name != other.name:
             return False
         if self.slip44 != other.slip44:
             return False
@@ -798,7 +778,6 @@ class _UniffiFfiConverterTypeChainInfo(_UniffiConverterRustBuffer):
     def read(buf):
         return ChainInfo(
             id=_UniffiFfiConverterString.read(buf),
-            name=_UniffiFfiConverterString.read(buf),
             slip44=_UniffiFfiConverterUInt32.read(buf),
             is_secp256k1=_UniffiFfiConverterBoolean.read(buf),
         )
@@ -806,14 +785,12 @@ class _UniffiFfiConverterTypeChainInfo(_UniffiConverterRustBuffer):
     @staticmethod
     def check_lower(value):
         _UniffiFfiConverterString.check_lower(value.id)
-        _UniffiFfiConverterString.check_lower(value.name)
         _UniffiFfiConverterUInt32.check_lower(value.slip44)
         _UniffiFfiConverterBoolean.check_lower(value.is_secp256k1)
 
     @staticmethod
     def write(value, buf):
         _UniffiFfiConverterString.write(value.id, buf)
-        _UniffiFfiConverterString.write(value.name, buf)
         _UniffiFfiConverterUInt32.write(value.slip44, buf)
         _UniffiFfiConverterBoolean.write(value.is_secp256k1, buf)
 
@@ -906,43 +883,96 @@ class _UniffiFfiConverterTypeFfiError(_UniffiConverterRustBuffer):
         if isinstance(value, FfiError.BadPassphrase):
             buf.write_i32(3)
 
+class _UniffiFfiConverterBytes(_UniffiConverterRustBuffer):
+    @staticmethod
+    def read(buf):
+        size = buf.read_i32()
+        if size < 0:
+            raise InternalError("Unexpected negative byte string length")
+        return buf.read(size)
+
+    @staticmethod
+    def check_lower(value):
+        try:
+            memoryview(value)
+        except TypeError:
+            raise TypeError("a bytes-like object is required, not {!r}".format(type(value).__name__))
+
+    @staticmethod
+    def write(value, buf):
+        buf.write_i32(len(value))
+        buf.write(value)
+
 
 class WalletSessionProtocol(typing.Protocol):
-    """
-    An unlocked wallet. Holds the seed (and, for backup, the phrase) in core
-    memory; exposes only addresses and signatures to the caller.
-
-    Both fields wipe themselves on drop. The phrase is kept as `Zeroizing`
-    rather than `String` because a plain `String` leaves the mnemonic in the
-    allocator after the session is freed — and a wallet that leaves the phrase
-    in freed memory is a wallet that hands it to the next allocation.
-"""
     
     def address(self, chain: str,account: int,index: int) -> str:
-        """
-        Derive an address for `chain` at (`account`, `index`).
-"""
         raise NotImplementedError
     def export_mnemonic(self, ) -> str:
-        """
-        The mnemonic, for explicit user backup only. Callers must gate this
-        behind re-authentication; it exists because a wallet without a backup
-        path is not a wallet, not because it is a normal operation.
-"""
+        raise NotImplementedError
+    def personal_sign(self, message: bytes,account: int,index: int) -> bytes:
+        raise NotImplementedError
+    def seal(self, passphrase: str) -> bytes:
+        raise NotImplementedError
+    def sign_transaction(self, tx_json: str,account: int,index: int) -> bytes:
+        raise NotImplementedError
+    def sign_typed_data(self, typed_json: str,account: int,index: int) -> bytes:
         raise NotImplementedError
 
 class WalletSession(WalletSessionProtocol):
-    """
-    An unlocked wallet. Holds the seed (and, for backup, the phrase) in core
-    memory; exposes only addresses and signatures to the caller.
-
-    Both fields wipe themselves on drop. The phrase is kept as `Zeroizing`
-    rather than `String` because a plain `String` leaves the mnemonic in the
-    allocator after the session is freed — and a wallet that leaves the phrase
-    in freed memory is a wallet that hands it to the next allocation.
-"""
     
     _handle: ctypes.c_uint64
+    @classmethod
+    def generate(cls, words: int) -> WalletSession:
+        
+        _UniffiFfiConverterUInt32.check_lower(words)
+        _uniffi_lowered_args = (
+            _UniffiFfiConverterUInt32.lower(words),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeWalletSession.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_constructor_walletsession_generate,
+            *_uniffi_lowered_args,
+        )
+        return cls._uniffi_make_instance(_uniffi_ffi_result)
+    @classmethod
+    def open(cls, vault: bytes,passphrase: str) -> WalletSession:
+        
+        _UniffiFfiConverterBytes.check_lower(vault)
+
+        _UniffiFfiConverterString.check_lower(passphrase)
+        _uniffi_lowered_args = (
+            _UniffiFfiConverterBytes.lower(vault),
+            _UniffiFfiConverterString.lower(passphrase),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeWalletSession.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_constructor_walletsession_open,
+            *_uniffi_lowered_args,
+        )
+        return cls._uniffi_make_instance(_uniffi_ffi_result)
+    @classmethod
+    def restore(cls, phrase: str,passphrase: str) -> WalletSession:
+        
+        _UniffiFfiConverterString.check_lower(phrase)
+
+        _UniffiFfiConverterString.check_lower(passphrase)
+        _uniffi_lowered_args = (
+            _UniffiFfiConverterString.lower(phrase),
+            _UniffiFfiConverterString.lower(passphrase),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeWalletSession.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_constructor_walletsession_restore,
+            *_uniffi_lowered_args,
+        )
+        return cls._uniffi_make_instance(_uniffi_ffi_result)
     
     def __init__(self, *args, **kwargs):
         raise ValueError("This class has no default constructor")
@@ -965,9 +995,6 @@ class WalletSession(WalletSessionProtocol):
         inst._handle = handle
         return inst
     def address(self, chain: str,account: int,index: int) -> str:
-        """
-        Derive an address for `chain` at (`account`, `index`).
-"""
         
         _UniffiFfiConverterString.check_lower(chain)
 
@@ -989,11 +1016,6 @@ class WalletSession(WalletSessionProtocol):
         )
         return _uniffi_lift_return(_uniffi_ffi_result)
     def export_mnemonic(self, ) -> str:
-        """
-        The mnemonic, for explicit user backup only. Callers must gate this
-        behind re-authentication; it exists because a wallet without a backup
-        path is not a wallet, not because it is a normal operation.
-"""
         _uniffi_lowered_args = (
             self._uniffi_clone_handle(),
         )
@@ -1002,6 +1024,84 @@ class WalletSession(WalletSessionProtocol):
         _uniffi_ffi_result = _uniffi_rust_call_with_error(
             _uniffi_error_converter,
             _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_export_mnemonic,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def personal_sign(self, message: bytes,account: int,index: int) -> bytes:
+        
+        _UniffiFfiConverterBytes.check_lower(message)
+
+        _UniffiFfiConverterUInt32.check_lower(account)
+
+        _UniffiFfiConverterUInt32.check_lower(index)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterBytes.lower(message),
+            _UniffiFfiConverterUInt32.lower(account),
+            _UniffiFfiConverterUInt32.lower(index),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterBytes.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_personal_sign,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def seal(self, passphrase: str) -> bytes:
+        
+        _UniffiFfiConverterString.check_lower(passphrase)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterString.lower(passphrase),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterBytes.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_seal,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def sign_transaction(self, tx_json: str,account: int,index: int) -> bytes:
+        
+        _UniffiFfiConverterString.check_lower(tx_json)
+
+        _UniffiFfiConverterUInt32.check_lower(account)
+
+        _UniffiFfiConverterUInt32.check_lower(index)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterString.lower(tx_json),
+            _UniffiFfiConverterUInt32.lower(account),
+            _UniffiFfiConverterUInt32.lower(index),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterBytes.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_transaction,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def sign_typed_data(self, typed_json: str,account: int,index: int) -> bytes:
+        
+        _UniffiFfiConverterString.check_lower(typed_json)
+
+        _UniffiFfiConverterUInt32.check_lower(account)
+
+        _UniffiFfiConverterUInt32.check_lower(index)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterString.lower(typed_json),
+            _UniffiFfiConverterUInt32.lower(account),
+            _UniffiFfiConverterUInt32.lower(index),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterBytes.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data,
             *_uniffi_lowered_args,
         )
         return _uniffi_lift_return(_uniffi_ffi_result)
@@ -1035,39 +1135,6 @@ class _UniffiFfiConverterTypeWalletSession:
     def write(cls, value: WalletSession, buf: _UniffiRustBuffer):
         buf.write_u64(cls.lower(value))
 
-class _UniffiFfiConverterBytes(_UniffiConverterRustBuffer):
-    @staticmethod
-    def read(buf):
-        size = buf.read_i32()
-        if size < 0:
-            raise InternalError("Unexpected negative byte string length")
-        return buf.read(size)
-
-    @staticmethod
-    def check_lower(value):
-        try:
-            memoryview(value)
-        except TypeError:
-            raise TypeError("a bytes-like object is required, not {!r}".format(type(value).__name__))
-
-    @staticmethod
-    def write(value, buf):
-        buf.write_i32(len(value))
-        buf.write(value)
-
-class _UniffiFfiConverterUInt64(_UniffiConverterPrimitiveInt):
-    CLASS_NAME = "u64"
-    VALUE_MIN = 0
-    VALUE_MAX = 2**64
-
-    @staticmethod
-    def read(buf):
-        return buf.read_u64()
-
-    @staticmethod
-    def write(value, buf):
-        buf.write_u64(value)
-
 class _UniffiFfiConverterSequenceTypeChainInfo(_UniffiConverterRustBuffer):
     @classmethod
     def check_lower(cls, value):
@@ -1090,209 +1157,7 @@ class _UniffiFfiConverterSequenceTypeChainInfo(_UniffiConverterRustBuffer):
         return [
             _UniffiFfiConverterTypeChainInfo.read(buf) for i in range(count)
         ]
-def create_wallet(word_count: int) -> WalletSession:
-    """
-    UDL-free constructor helpers.
-"""
-    
-    _UniffiFfiConverterUInt32.check_lower(word_count)
-    _uniffi_lowered_args = (
-        _UniffiFfiConverterUInt32.lower(word_count),
-    )
-    _uniffi_lift_return = _UniffiFfiConverterTypeWalletSession.lift
-    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
-    _uniffi_ffi_result = _uniffi_rust_call_with_error(
-        _uniffi_error_converter,
-        _UniffiLib.uniffi_cicada_ffi_fn_func_create_wallet,
-        *_uniffi_lowered_args,
-    )
-    return _uniffi_lift_return(_uniffi_ffi_result)
-def open_vault(blob: bytes,passphrase: str) -> WalletSession:
-    """
-    Open a vault blob and return an unlocked session.
-"""
-    
-    _UniffiFfiConverterBytes.check_lower(blob)
-
-    _UniffiFfiConverterString.check_lower(passphrase)
-    _uniffi_lowered_args = (
-        _UniffiFfiConverterBytes.lower(blob),
-        _UniffiFfiConverterString.lower(passphrase),
-    )
-    _uniffi_lift_return = _UniffiFfiConverterTypeWalletSession.lift
-    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
-    _uniffi_ffi_result = _uniffi_rust_call_with_error(
-        _uniffi_error_converter,
-        _UniffiLib.uniffi_cicada_ffi_fn_func_open_vault,
-        *_uniffi_lowered_args,
-    )
-    return _uniffi_lift_return(_uniffi_ffi_result)
-def personal_sign(session: WalletSession,message: bytes,account: int,index: int) -> bytes:
-    """
-    `personal_sign` (EIP-191) over an arbitrary message.
-"""
-    
-    _UniffiFfiConverterTypeWalletSession.check_lower(session)
-
-    _UniffiFfiConverterBytes.check_lower(message)
-
-    _UniffiFfiConverterUInt32.check_lower(account)
-
-    _UniffiFfiConverterUInt32.check_lower(index)
-    _uniffi_lowered_args = (
-        _UniffiFfiConverterTypeWalletSession.lower(session),
-        _UniffiFfiConverterBytes.lower(message),
-        _UniffiFfiConverterUInt32.lower(account),
-        _UniffiFfiConverterUInt32.lower(index),
-    )
-    _uniffi_lift_return = _UniffiFfiConverterBytes.lift
-    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
-    _uniffi_ffi_result = _uniffi_rust_call_with_error(
-        _uniffi_error_converter,
-        _UniffiLib.uniffi_cicada_ffi_fn_func_personal_sign,
-        *_uniffi_lowered_args,
-    )
-    return _uniffi_lift_return(_uniffi_ffi_result)
-def restore_wallet(phrase: str,passphrase: str) -> WalletSession:
-    """
-    Restore from an existing phrase.
-"""
-    
-    _UniffiFfiConverterString.check_lower(phrase)
-
-    _UniffiFfiConverterString.check_lower(passphrase)
-    _uniffi_lowered_args = (
-        _UniffiFfiConverterString.lower(phrase),
-        _UniffiFfiConverterString.lower(passphrase),
-    )
-    _uniffi_lift_return = _UniffiFfiConverterTypeWalletSession.lift
-    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
-    _uniffi_ffi_result = _uniffi_rust_call_with_error(
-        _uniffi_error_converter,
-        _UniffiLib.uniffi_cicada_ffi_fn_func_restore_wallet,
-        *_uniffi_lowered_args,
-    )
-    return _uniffi_lift_return(_uniffi_ffi_result)
-def seal_session(session: WalletSession,passphrase: str) -> bytes:
-    """
-    Seal the session's mnemonic into an encrypted vault blob.
-"""
-    
-    _UniffiFfiConverterTypeWalletSession.check_lower(session)
-
-    _UniffiFfiConverterString.check_lower(passphrase)
-    _uniffi_lowered_args = (
-        _UniffiFfiConverterTypeWalletSession.lower(session),
-        _UniffiFfiConverterString.lower(passphrase),
-    )
-    _uniffi_lift_return = _UniffiFfiConverterBytes.lift
-    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
-    _uniffi_ffi_result = _uniffi_rust_call_with_error(
-        _uniffi_error_converter,
-        _UniffiLib.uniffi_cicada_ffi_fn_func_seal_session,
-        *_uniffi_lowered_args,
-    )
-    return _uniffi_lift_return(_uniffi_ffi_result)
-def sign_eip1559(session: WalletSession,chain_id: int,nonce: str,max_priority_fee_per_gas: str,max_fee_per_gas: str,gas_limit: str,to: str,value: str,data_hex: str,account: int,index: int) -> bytes:
-    """
-    Sign an EIP-1559 transaction. Returns raw bytes to broadcast.
-
-    The many parameters mirror the transaction fields deliberately: a struct
-    crossing the FFI boundary would have to be duplicated in every host
-    language, so scalars travel directly. Wei values arrive as decimal strings
-    because Kotlin's `Long` is signed and JS numbers lose precision above 2^53.
-"""
-    
-    _UniffiFfiConverterTypeWalletSession.check_lower(session)
-
-    _UniffiFfiConverterUInt64.check_lower(chain_id)
-
-    _UniffiFfiConverterString.check_lower(nonce)
-
-    _UniffiFfiConverterString.check_lower(max_priority_fee_per_gas)
-
-    _UniffiFfiConverterString.check_lower(max_fee_per_gas)
-
-    _UniffiFfiConverterString.check_lower(gas_limit)
-
-    _UniffiFfiConverterString.check_lower(to)
-
-    _UniffiFfiConverterString.check_lower(value)
-
-    _UniffiFfiConverterString.check_lower(data_hex)
-
-    _UniffiFfiConverterUInt32.check_lower(account)
-
-    _UniffiFfiConverterUInt32.check_lower(index)
-    _uniffi_lowered_args = (
-        _UniffiFfiConverterTypeWalletSession.lower(session),
-        _UniffiFfiConverterUInt64.lower(chain_id),
-        _UniffiFfiConverterString.lower(nonce),
-        _UniffiFfiConverterString.lower(max_priority_fee_per_gas),
-        _UniffiFfiConverterString.lower(max_fee_per_gas),
-        _UniffiFfiConverterString.lower(gas_limit),
-        _UniffiFfiConverterString.lower(to),
-        _UniffiFfiConverterString.lower(value),
-        _UniffiFfiConverterString.lower(data_hex),
-        _UniffiFfiConverterUInt32.lower(account),
-        _UniffiFfiConverterUInt32.lower(index),
-    )
-    _uniffi_lift_return = _UniffiFfiConverterBytes.lift
-    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
-    _uniffi_ffi_result = _uniffi_rust_call_with_error(
-        _uniffi_error_converter,
-        _UniffiLib.uniffi_cicada_ffi_fn_func_sign_eip1559,
-        *_uniffi_lowered_args,
-    )
-    return _uniffi_lift_return(_uniffi_ffi_result)
-def sign_legacy(session: WalletSession,chain_id: int,nonce: str,gas_price: str,gas_limit: str,to: str,value: str,data_hex: str,account: int,index: int) -> bytes:
-    """
-    Sign a legacy EIP-155 transaction.
-"""
-    
-    _UniffiFfiConverterTypeWalletSession.check_lower(session)
-
-    _UniffiFfiConverterUInt64.check_lower(chain_id)
-
-    _UniffiFfiConverterString.check_lower(nonce)
-
-    _UniffiFfiConverterString.check_lower(gas_price)
-
-    _UniffiFfiConverterString.check_lower(gas_limit)
-
-    _UniffiFfiConverterString.check_lower(to)
-
-    _UniffiFfiConverterString.check_lower(value)
-
-    _UniffiFfiConverterString.check_lower(data_hex)
-
-    _UniffiFfiConverterUInt32.check_lower(account)
-
-    _UniffiFfiConverterUInt32.check_lower(index)
-    _uniffi_lowered_args = (
-        _UniffiFfiConverterTypeWalletSession.lower(session),
-        _UniffiFfiConverterUInt64.lower(chain_id),
-        _UniffiFfiConverterString.lower(nonce),
-        _UniffiFfiConverterString.lower(gas_price),
-        _UniffiFfiConverterString.lower(gas_limit),
-        _UniffiFfiConverterString.lower(to),
-        _UniffiFfiConverterString.lower(value),
-        _UniffiFfiConverterString.lower(data_hex),
-        _UniffiFfiConverterUInt32.lower(account),
-        _UniffiFfiConverterUInt32.lower(index),
-    )
-    _uniffi_lift_return = _UniffiFfiConverterBytes.lift
-    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
-    _uniffi_ffi_result = _uniffi_rust_call_with_error(
-        _uniffi_error_converter,
-        _UniffiLib.uniffi_cicada_ffi_fn_func_sign_legacy,
-        *_uniffi_lowered_args,
-    )
-    return _uniffi_lift_return(_uniffi_ffi_result)
 def supported_chains() -> typing.List[ChainInfo]:
-    """
-    Every chain this build can derive keys for.
-"""
     _uniffi_lowered_args = (
     )
     _uniffi_lift_return = _UniffiFfiConverterSequenceTypeChainInfo.lift
@@ -1308,13 +1173,6 @@ __all__ = [
     "InternalError",
     "FfiError",
     "ChainInfo",
-    "create_wallet",
-    "open_vault",
-    "personal_sign",
-    "restore_wallet",
-    "seal_session",
-    "sign_eip1559",
-    "sign_legacy",
     "supported_chains",
     "WalletSession",
     "WalletSessionProtocol",

@@ -1,318 +1,194 @@
-//! EVM transaction and message signing.
-//!
-//! Covers the three signing operations a wallet actually performs:
-//!   * EIP-155 legacy transactions      (`sign_legacy_155`)
-//!   * EIP-1559 typed transactions      (`sign_eip1559`)
-//!   * EIP-191 `personal_sign`          (`personal_sign`)
-//!
-//! Typed-data (EIP-712) lives in `super::eip712` because it needs its own
-//! type encoder and is large enough to obscure this file.
+use serde_json::Value;
 
-use sha3::{Digest, Keccak256};
-
+use crate::address::parse_ethereum;
 use crate::derivation::SecpKey;
-use crate::error::{Error, Result};
+use crate::error::{invalid, Result};
+use crate::hash::keccak256;
+use crate::num::{self, U256};
 use crate::rlp;
-use crate::signing::{expect_hash, EcdsaSignature};
+use crate::signing::sign_prehash;
 
-pub fn keccak256(data: &[u8]) -> [u8; 32] {
-    let mut h = Keccak256::new();
-    h.update(data);
-    h.finalize().into()
-}
+pub type AccessList = Vec<([u8; 20], Vec<[u8; 32]>)>;
 
-/// An EVM address as 20 raw bytes.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Address(pub [u8; 20]);
+pub enum Fee {
+    Legacy { gas_price: u128 },
+    Eip1559 { max_priority_fee_per_gas: u128, max_fee_per_gas: u128, access_list: AccessList },
+}
 
-impl Address {
-    pub fn from_hex(s: &str) -> Result<Self> {
-        let t = s.trim_start_matches("0x");
-        let bytes = hex::decode(t)
-            .map_err(|_| Error::AddressEncoding(format!("bad address hex: {s}")))?;
-        if bytes.len() != 20 {
-            return Err(Error::AddressEncoding(format!(
-                "address must be 20 bytes, got {}",
-                bytes.len()
-            )));
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Transaction {
+    pub chain_id: u64,
+    pub nonce: u64,
+    pub gas_limit: u64,
+    pub fee: Fee,
+    pub to: Option<[u8; 20]>,
+    pub value: U256,
+    pub data: Vec<u8>,
+}
+
+impl Transaction {
+    pub fn from_json(tx: &Value) -> Result<Self> {
+        let field = |k: &str| tx.get(k).filter(|v| !v.is_null());
+        let required = |k: &str| field(k).ok_or_else(|| invalid(format!("transaction is missing {k}")));
+        let either = |a: &str, b: &str| match (field(a), field(b)) {
+            (Some(x), Some(y)) if x != y => Err(invalid(format!("conflicting {a} and {b}"))),
+            (x, y) => Ok(x.or(y)),
+        };
+        let fee = match (field("type").map(num::u64).transpose()?, field("gasPrice"), field("maxFeePerGas")) {
+            (None | Some(0), Some(price), None) => {
+                if field("maxPriorityFeePerGas").or(field("accessList")).is_some() {
+                    return Err(invalid("legacy transaction with EIP-1559 fields"));
+                }
+                Fee::Legacy { gas_price: num::u128(price)? }
+            }
+            (None | Some(2), None, Some(max)) => {
+                let (max_fee_per_gas, max_priority_fee_per_gas) =
+                    (num::u128(max)?, num::u128(required("maxPriorityFeePerGas")?)?);
+                if max_priority_fee_per_gas > max_fee_per_gas {
+                    return Err(invalid("maxPriorityFeePerGas exceeds maxFeePerGas"));
+                }
+                let access_list = field("accessList").map(access_list).transpose()?.unwrap_or_default();
+                Fee::Eip1559 { max_priority_fee_per_gas, max_fee_per_gas, access_list }
+            }
+            _ => return Err(invalid("expected a type 0 transaction with gasPrice or type 2 with maxFeePerGas")),
+        };
+        Ok(Transaction {
+            chain_id: num::u64(required("chainId")?)?,
+            nonce: num::u64(required("nonce")?)?,
+            gas_limit: num::u64(either("gas", "gasLimit")?.ok_or_else(|| invalid("transaction is missing gas"))?)?,
+            fee,
+            to: field("to").map(|v| parse_ethereum(text(v)?)).transpose()?,
+            value: field("value").map(|v| num::uint(v, 256)).transpose()?.unwrap_or_default(),
+            data: either("data", "input")?.map(|v| num::hex_bytes(text(v)?)).transpose()?.unwrap_or_default(),
+        })
+    }
+
+    pub fn signing_hash(&self) -> [u8; 32] {
+        let mut fields = self.fields();
+        match self.fee {
+            Fee::Legacy { .. } => {
+                fields.extend([rlp::uint(self.chain_id.into()), rlp::uint(0), rlp::uint(0)]);
+                keccak256(&rlp::list(&fields))
+            }
+            Fee::Eip1559 { .. } => keccak256(&[&[2][..], &rlp::list(&fields)].concat()),
         }
-        let mut out = [0u8; 20];
-        out.copy_from_slice(&bytes);
-        Ok(Address(out))
+    }
+
+    pub fn sign(&self, key: &SecpKey) -> Vec<u8> {
+        let sig = sign_prehash(key, &self.signing_hash());
+        let (kind, v) = match self.fee {
+            Fee::Legacy { .. } => (None, u128::from(sig.recovery_id) + 35 + 2 * u128::from(self.chain_id)),
+            Fee::Eip1559 { .. } => (Some(2), sig.recovery_id.into()),
+        };
+        let mut fields = self.fields();
+        fields.extend([rlp::uint(v), rlp::uint_be(&sig.r), rlp::uint_be(&sig.s)]);
+        kind.into_iter().chain(rlp::list(&fields)).collect()
+    }
+
+    fn fields(&self) -> Vec<Vec<u8>> {
+        let (nonce, gas) = (rlp::uint(self.nonce.into()), rlp::uint(self.gas_limit.into()));
+        let tail =
+            [rlp::bytes(self.to.as_ref().map_or(&[][..], |a| a)), rlp::uint_be(&self.value), rlp::bytes(&self.data)];
+        match &self.fee {
+            Fee::Legacy { gas_price } => [nonce, rlp::uint(*gas_price), gas].into_iter().chain(tail).collect(),
+            Fee::Eip1559 { max_priority_fee_per_gas, max_fee_per_gas, access_list } => {
+                let access = access_list
+                    .iter()
+                    .map(|(a, keys)| {
+                        rlp::list(&[rlp::bytes(a), rlp::list(&keys.iter().map(|k| rlp::bytes(k)).collect::<Vec<_>>())])
+                    })
+                    .collect::<Vec<_>>();
+                [
+                    rlp::uint(self.chain_id.into()),
+                    nonce,
+                    rlp::uint(*max_priority_fee_per_gas),
+                    rlp::uint(*max_fee_per_gas),
+                    gas,
+                ]
+                .into_iter()
+                .chain(tail)
+                .chain([rlp::list(&access)])
+                .collect()
+            }
+        }
     }
 }
 
-/// EIP-155 legacy transaction fields.
-#[derive(Debug, Clone)]
-pub struct LegacyTx {
-    pub chain_id: u64,
-    pub nonce: u128,
-    pub gas_price: u128,
-    pub gas_limit: u128,
-    /// `None` means contract creation.
-    pub to: Option<Address>,
-    pub value: u128,
-    pub data: Vec<u8>,
+pub fn personal_message_hash(message: &[u8]) -> [u8; 32] {
+    keccak256(&[format!("\x19Ethereum Signed Message:\n{}", message.len()).as_bytes(), message].concat())
 }
 
-/// EIP-1559 transaction fields.
-#[derive(Debug, Clone)]
-pub struct Eip1559Tx {
-    pub chain_id: u64,
-    pub nonce: u128,
-    pub max_priority_fee_per_gas: u128,
-    pub max_fee_per_gas: u128,
-    pub gas_limit: u128,
-    pub to: Option<Address>,
-    pub value: u128,
-    pub data: Vec<u8>,
+fn text(v: &Value) -> Result<&str> {
+    v.as_str().ok_or_else(|| invalid(format!("expected a string, got {v}")))
 }
 
-fn to_field(to: &Option<Address>) -> Vec<u8> {
-    match to {
-        Some(a) => rlp::encode_bytes(&a.0),
-        None => rlp::encode_bytes(&[]),
-    }
-}
-
-/// EIP-155 signing preimage: the 6 tx fields plus chain_id, 0, 0.
-pub fn legacy_155_signing_data(tx: &LegacyTx) -> Vec<u8> {
-    rlp::encode_list(&[
-        rlp::encode_uint(tx.nonce),
-        rlp::encode_uint(tx.gas_price),
-        rlp::encode_uint(tx.gas_limit),
-        to_field(&tx.to),
-        rlp::encode_uint(tx.value),
-        rlp::encode_bytes(&tx.data),
-        rlp::encode_uint(tx.chain_id as u128),
-        rlp::encode_uint(0),
-        rlp::encode_uint(0),
-    ])
-}
-
-/// Sign an EIP-155 legacy transaction. Returns the broadcastable raw bytes.
-pub fn sign_legacy_155(tx: &LegacyTx, key: &SecpKey) -> Result<Vec<u8>> {
-    let signing_data = legacy_155_signing_data(tx);
-    let hash = keccak256(&signing_data);
-    let sig = sign_hash(&hash, key)?;
-
-    // EIP-155: v = recovery_id + 35 + 2 * chain_id
-    let v = sig.recovery_id as u128 + 35 + 2 * tx.chain_id as u128;
-
-    Ok(rlp::encode_list(&[
-        rlp::encode_uint(tx.nonce),
-        rlp::encode_uint(tx.gas_price),
-        rlp::encode_uint(tx.gas_limit),
-        to_field(&tx.to),
-        rlp::encode_uint(tx.value),
-        rlp::encode_bytes(&tx.data),
-        rlp::encode_uint(v),
-        rlp::encode_biguint(&sig.r),
-        rlp::encode_biguint(&sig.s),
-    ]))
-}
-
-/// EIP-1559 signing preimage (without the 0x02 type byte).
-fn eip1559_signing_data(tx: &Eip1559Tx) -> Vec<u8> {
-    rlp::encode_list(&[
-        rlp::encode_uint(tx.chain_id as u128),
-        rlp::encode_uint(tx.nonce),
-        rlp::encode_uint(tx.max_priority_fee_per_gas),
-        rlp::encode_uint(tx.max_fee_per_gas),
-        rlp::encode_uint(tx.gas_limit),
-        to_field(&tx.to),
-        rlp::encode_uint(tx.value),
-        rlp::encode_bytes(&tx.data),
-        rlp::encode_list(&[]), // accessList (empty)
-    ])
-}
-
-/// Sign an EIP-1559 transaction. Returns `0x02 || rlp([...fields, yParity, r, s])`.
-pub fn sign_eip1559(tx: &Eip1559Tx, key: &SecpKey) -> Result<Vec<u8>> {
-    let mut preimage = Vec::with_capacity(1 + 512);
-    preimage.push(0x02);
-    preimage.extend_from_slice(&eip1559_signing_data(tx));
-    let hash = keccak256(&preimage);
-    let sig = sign_hash(&hash, key)?;
-
-    let mut body = Vec::with_capacity(1 + 512);
-    body.push(0x02);
-    body.extend_from_slice(&rlp::encode_list(&[
-        rlp::encode_uint(tx.chain_id as u128),
-        rlp::encode_uint(tx.nonce),
-        rlp::encode_uint(tx.max_priority_fee_per_gas),
-        rlp::encode_uint(tx.max_fee_per_gas),
-        rlp::encode_uint(tx.gas_limit),
-        to_field(&tx.to),
-        rlp::encode_uint(tx.value),
-        rlp::encode_bytes(&tx.data),
-        rlp::encode_list(&[]), // accessList
-        rlp::encode_uint(sig.recovery_id as u128),
-        rlp::encode_biguint(&sig.r),
-        rlp::encode_biguint(&sig.s),
-    ]));
-    Ok(body)
-}
-
-/// EIP-191 `personal_sign`: sign keccak256("\x19Ethereum Signed Message:\n" || len || msg).
-pub fn personal_sign(message: &[u8], key: &SecpKey) -> Result<EcdsaSignature> {
-    let prefix = format!("\x19Ethereum Signed Message:\n{}", message.len());
-    let mut buf = Vec::with_capacity(prefix.len() + message.len());
-    buf.extend_from_slice(prefix.as_bytes());
-    buf.extend_from_slice(message);
-    let hash = keccak256(&buf);
-    sign_hash(&hash, key)
-}
-
-/// Raw 32-byte digest signing with low-S normalisation and recovery id.
-pub fn sign_hash(hash: &[u8; 32], key: &SecpKey) -> Result<EcdsaSignature> {
-    expect_hash(hash)?;
-    let signing_key = k256::ecdsa::SigningKey::from(&key.secret);
-    let (sig, recid) = signing_key
-        .sign_prehash_recoverable(hash)
-        .map_err(|e| Error::Crypto(format!("ecdsa sign: {e}")))?;
-
-    // k256 normalises s to the low form by default; convert to fixed arrays.
-    let bytes = sig.to_bytes();
-    let mut r = [0u8; 32];
-    let mut s = [0u8; 32];
-    r.copy_from_slice(&bytes[..32]);
-    s.copy_from_slice(&bytes[32..]);
-
-    Ok(EcdsaSignature {
-        r,
-        s,
-        recovery_id: recid.to_byte(),
-    })
+fn access_list(v: &Value) -> Result<AccessList> {
+    let entries = v.as_array().ok_or_else(|| invalid("accessList must be an array"))?;
+    entries
+        .iter()
+        .map(|e| {
+            let keys = e
+                .get("storageKeys")
+                .and_then(Value::as_array)
+                .ok_or_else(|| invalid("accessList entry needs storageKeys"))?;
+            let keys = keys
+                .iter()
+                .map(|k| num::hex_bytes(text(k)?)?.try_into().map_err(|_| invalid("storage key must be 32 bytes")))
+                .collect::<Result<_>>()?;
+            Ok((parse_ethereum(text(e.get("address").unwrap_or(&Value::Null))?)?, keys))
+        })
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
-    fn key_from_hex(h: &str) -> SecpKey {
-        let bytes = hex::decode(h.trim_start_matches("0x")).unwrap();
-        SecpKey {
-            secret: k256::SecretKey::from_slice(&bytes).unwrap(),
-            chain_code: [0u8; 32],
-        }
+    fn eip155_spec() -> Value {
+        json!({ "chainId": 1, "nonce": 9, "gasPrice": "20000000000", "gas": 21000,
+                "to": "0x3535353535353535353535353535353535353535", "value": "1000000000000000000" })
     }
 
-    // EIP-155 specification test vector, verbatim.
-    // https://eips.ethereum.org/EIPS/eip-155
     #[test]
     fn eip155_official_vector() {
-        let tx = LegacyTx {
-            chain_id: 1,
-            nonce: 9,
-            gas_price: 20_000_000_000,
-            gas_limit: 21_000,
-            to: Some(Address::from_hex("0x3535353535353535353535353535353535353535").unwrap()),
-            value: 1_000_000_000_000_000_000,
-            data: vec![],
-        };
-
-        // The spec's "signing data"
+        let tx = Transaction::from_json(&eip155_spec()).unwrap();
+        assert_eq!(hex::encode(tx.signing_hash()), "daf5a779ae972f972197303d7b574746c7ef83eadac0f2791ad23db92e4c8e53");
+        let key = SecpKey::from_bytes(&[0x46; 32]).unwrap();
         assert_eq!(
-            hex::encode(legacy_155_signing_data(&tx)),
-            "ec098504a817c800825208943535353535353535353535353535353535353535880de0b6b3a764000080018080"
-        );
-
-        // The spec's "signing hash"
-        let hash = keccak256(&legacy_155_signing_data(&tx));
-        assert_eq!(
-            hex::encode(hash),
-            "daf5a779ae972f972197303d7b574746c7ef83eadac0f2791ad23db92e4c8e53"
-        );
-
-        // Signed with 0x4646...46 -> the spec's v,r,s and raw tx
-        let key = key_from_hex(
-            "4646464646464646464646464646464646464646464646464646464646464646",
-        );
-        let raw = sign_legacy_155(&tx, &key).unwrap();
-        assert_eq!(
-            hex::encode(raw),
+            hex::encode(tx.sign(&key)),
             "f86c098504a817c800825208943535353535353535353535353535353535353535880de0b6b3a76400008025a028ef61340bd939bc2195fe537567866003e1a15d3c71ff63e1590620aa636276a067cbe9d8997f761aecb703304b3800ccf555c9f3dc64214b297fb1966a3b6d83"
         );
     }
 
     #[test]
-    fn eip155_recovery_id_matches_spec_v() {
-        let tx = LegacyTx {
-            chain_id: 1,
-            nonce: 9,
-            gas_price: 20_000_000_000,
-            gas_limit: 21_000,
-            to: Some(Address::from_hex("0x3535353535353535353535353535353535353535").unwrap()),
-            value: 1_000_000_000_000_000_000,
-            data: vec![],
+    fn rejects_ambiguous_or_unsafe_requests() {
+        let with = |k: &str, v: Value| {
+            let mut tx = eip155_spec();
+            tx[k] = v;
+            Transaction::from_json(&tx)
         };
-        let key = key_from_hex(
-            "4646464646464646464646464646464646464646464646464646464646464646",
-        );
-        let hash = keccak256(&legacy_155_signing_data(&tx));
-        let sig = sign_hash(&hash, &key).unwrap();
-        // The spec's v is 37, and v = 35 + 2*chain_id + recovery_id,
-        // so recovery_id must be 0. r and s are pinned exactly by the
-        // full raw-transaction comparison in `eip155_official_vector`.
-        assert_eq!(sig.recovery_id, 0, "spec expects v=37 for chain 1");
-        assert_eq!(
-            hex::encode(sig.r),
-            "28ef61340bd939bc2195fe537567866003e1a15d3c71ff63e1590620aa636276"
-        );
-        assert_eq!(
-            hex::encode(sig.s),
-            "67cbe9d8997f761aecb703304b3800ccf555c9f3dc64214b297fb1966a3b6d83"
-        );
+        assert!(with("maxFeePerGas", json!(1)).is_err());
+        assert!(with("type", json!("0x1")).is_err());
+        assert!(with("type", json!(2)).is_err());
+        assert!(with("accessList", json!([])).is_err());
+        assert!(with("gasLimit", json!(21001)).is_err());
+        assert!(with("gasLimit", json!(21000)).is_ok());
+        assert!(with("to", json!("0x3535")).is_err());
+        assert!(with("value", json!("-1")).is_err());
+        assert!(with("data", json!("abcd")).is_err());
+        assert!(with("nonce", Value::Null).is_err());
+        let fees = json!({ "chainId": 1, "nonce": 0, "gas": 1, "maxFeePerGas": 1, "maxPriorityFeePerGas": 2 });
+        assert!(Transaction::from_json(&fees).is_err());
     }
 
     #[test]
-    fn eip1559_has_type_byte_and_rlp_shape() {
-        let tx = Eip1559Tx {
-            chain_id: 1,
-            nonce: 0,
-            max_priority_fee_per_gas: 1_000_000_000,
-            max_fee_per_gas: 20_000_000_000,
-            gas_limit: 21_000,
-            to: Some(Address::from_hex("0x3535353535353535353535353535353535353535").unwrap()),
-            value: 0,
-            data: vec![],
-        };
-        let key = key_from_hex(
-            "4646464646464646464646464646464646464646464646464646464646464646",
-        );
-        let raw = sign_eip1559(&tx, &key).unwrap();
-        assert_eq!(raw[0], 0x02, "typed tx must start with 0x02");
-        // re-signing must be deterministic (RFC6979)
-        assert_eq!(raw, sign_eip1559(&tx, &key).unwrap());
-    }
-
-    #[test]
-    fn personal_sign_is_prefixed_and_deterministic() {
-        let key = key_from_hex(
-            "4646464646464646464646464646464646464646464646464646464646464646",
-        );
-        let a = personal_sign(b"hello", &key).unwrap();
-        let b = personal_sign(b"hello", &key).unwrap();
-        assert_eq!(a, b);
-        // different message -> different signature
-        let c = personal_sign(b"hello!", &key).unwrap();
-        assert_ne!(a, c);
-    }
-
-    #[test]
-    fn contract_creation_encodes_empty_to() {
-        let tx = LegacyTx {
-            chain_id: 1,
-            nonce: 0,
-            gas_price: 1,
-            gas_limit: 100_000,
-            to: None,
-            value: 0,
-            data: vec![0x60, 0x00],
-        };
-        let data = legacy_155_signing_data(&tx);
-        // must be a valid RLP list, and encoding must not panic
-        assert_eq!(data[0] & 0xc0, 0xc0);
+    fn contract_creation_has_empty_to() {
+        let tx =
+            Transaction::from_json(&json!({ "chainId": 1, "nonce": 0, "gasPrice": 1, "gas": 1, "data": "0x6000" }))
+                .unwrap();
+        assert_eq!(tx.to, None);
+        assert_eq!(tx.fields()[3], vec![0x80]);
     }
 }
