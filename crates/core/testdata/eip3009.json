@@ -1,0 +1,29 @@
+[
+ {
+  "token": "base:usdc",
+  "to": "0x3535353535353535353535353535353535353535",
+  "value": "2500000",
+  "validAfter": 0,
+  "validBefore": 1767229200,
+  "nonce": "0xabababababababababababababababababababababababababababababababab",
+  "signature": "0xb083c4d3c6ee60246dfc747ab3a96b49c982644e2a3ce0313ff2620df5b3a1be2f42db2f4035ad2f275c8b6a61e56871f1b94e9f655bdaaffe0a07e45473bb251c"
+ },
+ {
+  "token": "ethereum:pyusd",
+  "to": "0x29717BF51D8AFcA452459936d395668A576Bce66",
+  "value": "1",
+  "validAfter": 1767225600,
+  "validBefore": 1767229200,
+  "nonce": "0x0101010101010101010101010101010101010101010101010101010101010101",
+  "signature": "0x293beaab5ebb682d35e87528d27b28e040beb3a8ea068b1a8cc86c0915ccf5b2059d5d9176eb86a224f68d119491690f994a82e32c4207099f09480c6ce2616c1c"
+ },
+ {
+  "token": "arbitrum:usdt",
+  "to": "0x3535353535353535353535353535353535353535",
+  "value": "999999999999",
+  "validAfter": 0,
+  "validBefore": 1767312000,
+  "nonce": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+  "signature": "0xb33fe9d159cc6f321c5dccd81d2c8966003b9c5040ebe110e42f60c2be5d92ac6495506c5a974f04cb81693b2cef18d5c65f08dfd640a12769f69d2f6ae60f641b"
+ }
+]

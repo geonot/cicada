@@ -754,6 +754,66 @@ fn extra_accounts_survive_the_vault_and_old_vaults_open() {
 }
 
 #[test]
+fn eip3009_authorizations_match_ethers() {
+    use cicada_core::dollars::{gasless::Request, Usd};
+    let w = Wallet::restore(ABANDON, "").unwrap();
+    let now = 1_767_225_600;
+    for case in fixture("eip3009.json").as_array().unwrap() {
+        let token = case["token"].as_str().unwrap();
+        let coin = cicada_core::dollars::find(token).unwrap();
+        let units: u128 = case["value"].as_str().unwrap().parse().unwrap();
+        let nonce: [u8; 32] = hex::decode(&case["nonce"].as_str().unwrap()[2..]).unwrap().try_into().unwrap();
+        let req = Request {
+            token,
+            to: case["to"].as_str().unwrap(),
+            amount: coin.to_usd(units).unwrap(),
+            valid_after: case["validAfter"].as_u64().unwrap(),
+            valid_before: case["validBefore"].as_u64().unwrap(),
+            nonce: Some(nonce),
+            now,
+        };
+        let auth = w.sign_usd_authorization(&req, 0, 0).unwrap();
+        assert_eq!(format!("0x{}", hex::encode(auth.signature)), case["signature"].as_str().unwrap(), "{token}");
+        assert_eq!(auth.typed_data["message"]["value"], case["value"]);
+    }
+    let base = |f: &dyn Fn(&mut Request)| {
+        let mut r = Request {
+            token: "base:usdc",
+            to: "0x3535353535353535353535353535353535353535",
+            amount: Usd::parse("5").unwrap(),
+            valid_after: 0,
+            valid_before: now + 600,
+            nonce: None,
+            now,
+        };
+        f(&mut r);
+        w.sign_usd_authorization(&r, 0, 0)
+    };
+    let a = base(&|_| {}).unwrap();
+    let b = base(&|_| {}).unwrap();
+    assert_ne!(a.typed_data["message"]["nonce"], b.typed_data["message"]["nonce"], "nonces must be random");
+    for (why, edit) in [
+        ("no EIP-3009", &(|r: &mut Request| r.token = "ethereum:usdt") as &dyn Fn(&mut Request)),
+        ("bsc", &|r| r.token = "bsc:usdc"),
+        ("solana", &|r| r.token = "solana:usdc"),
+        ("zero", &|r| r.amount = Usd::ZERO),
+        ("self", &|r| r.to = "0x9858EfFD232B4033E47d90003D41EC34EcaEda94"),
+        ("zero address", &|r| r.to = "0x0000000000000000000000000000000000000000"),
+        ("contract", &|r| r.to = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"),
+        ("expired", &|r| r.valid_before = now),
+        ("window", &|r| r.valid_before = now + 86_401),
+        ("future", &|r| {
+            r.valid_after = now + 90_000;
+            r.valid_before = now + 90_600;
+        }),
+        ("bad checksum", &|r| r.to = "0x9858EfFD232B4033E47d90003D41EC34EcaEda95"),
+    ] {
+        assert!(base(edit).is_err(), "accepted: {why}");
+    }
+    assert!(base(&|r| r.valid_before = now + 86_400).is_ok());
+}
+
+#[test]
 fn bip86_taproot_addresses() {
     let w = Wallet::restore(ABANDON, "").unwrap();
     for (account, change, index, want) in [

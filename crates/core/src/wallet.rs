@@ -9,7 +9,7 @@ use crate::signing::{
     aptos, eip712, evm, near, psbt, sign_prehash, solana, stellar, sui, taproot, ton, tron, utxo, xrp, Signed,
 };
 use crate::vault::{self, KdfParams};
-use crate::{address, review, Chain};
+use crate::{address, dollars, review, Chain};
 
 pub struct Wallet {
     seed: Seed,
@@ -159,6 +159,15 @@ impl Wallet {
     ) -> Result<Value> {
         let sender = self.evm_address(account, index)?;
         evm::Transaction::from_request(tx, &sender)?.replacement(cancel, &sender, fees)
+    }
+
+    pub fn sign_usd_authorization(
+        &self,
+        req: &dollars::gasless::Request,
+        account: u32,
+        index: u32,
+    ) -> Result<dollars::gasless::Authorization> {
+        dollars::gasless::authorize(&self.evm_key(account, index)?, &self.evm_address(account, index)?, req)
     }
 
     pub fn personal_sign(&self, message: &[u8], account: u32, index: u32) -> Result<[u8; 65]> {
