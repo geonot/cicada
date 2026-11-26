@@ -3,6 +3,7 @@ use serde_json::{json, Value};
 use super::{find, registry, Stablecoin, Usd};
 use crate::error::{invalid, Result};
 use crate::validate::validate;
+use crate::Chain;
 
 const TOKEN_2022: &str = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
 const COST_RANK: [&str; 9] =
@@ -12,6 +13,7 @@ const COST_RANK: [&str; 9] =
 pub struct Holding {
     pub coin: &'static Stablecoin,
     pub units: u128,
+    pub frozen: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,7 +35,8 @@ pub struct Leg {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Balance {
     pub total: Usd,
-    pub rows: Vec<(&'static Stablecoin, Usd)>,
+    pub frozen: Usd,
+    pub rows: Vec<(&'static Stablecoin, Usd, bool)>,
 }
 
 pub fn holdings(v: &Value) -> Result<Vec<Holding>> {
@@ -41,15 +44,19 @@ pub fn holdings(v: &Value) -> Result<Vec<Holding>> {
     let mut out: Vec<Holding> = vec![];
     for h in list {
         let obj = h.as_object().ok_or_else(|| invalid("holding must be an object"))?;
-        if let Some(k) = obj.keys().find(|k| !matches!(k.as_str(), "token" | "units")) {
+        if let Some(k) = obj.keys().find(|k| !matches!(k.as_str(), "token" | "units" | "frozen")) {
             return Err(invalid(format!("unexpected holding field {k}")));
         }
         let coin = find(h["token"].as_str().ok_or_else(|| invalid("holding token must be a string"))?)?;
         let units = crate::num::u128(&h["units"])?;
+        let frozen = match h.get("frozen").filter(|f| !f.is_null()) {
+            None => false,
+            Some(f) => f.as_bool().ok_or_else(|| invalid("frozen must be a boolean"))?,
+        };
         if out.iter().any(|o| o.coin == coin) {
             return Err(invalid(format!("{} listed twice", coin.id())));
         }
-        out.push(Holding { coin, units });
+        out.push(Holding { coin, units, frozen });
     }
     Ok(out)
 }
@@ -64,6 +71,24 @@ pub fn rails(v: &Value) -> Result<Vec<Rail>> {
         }
         let network =
             r["network"].as_str().ok_or_else(|| invalid("rail network must be a string"))?.to_ascii_lowercase();
+        if network == "evm" {
+            if r.get("tokens").is_some_and(|t| !t.is_null()) {
+                return Err(invalid(
+                    "an evm rail covers every EVM network; list networks separately to restrict tokens",
+                ));
+            }
+            let raw = r["address"].as_str().ok_or_else(|| invalid("rail address must be a string"))?;
+            let address = validate(Chain::Ethereum, raw)?;
+            if address.kind == "zero" {
+                return Err(invalid("rail address is the zero address"));
+            }
+            for coin in registry().iter().filter(|c| c.chain() == Chain::Ethereum) {
+                if !out.iter().any(|o| o.network == coin.network) {
+                    out.push(Rail { network: coin.network.clone(), address: address.normalized.clone(), tokens: None });
+                }
+            }
+            continue;
+        }
         let coin = registry()
             .iter()
             .find(|c| c.network == network)
@@ -98,14 +123,17 @@ pub fn rails(v: &Value) -> Result<Vec<Rail>> {
 
 pub fn balance(holdings: &[Holding]) -> Result<Balance> {
     let mut rows = vec![];
-    let mut total = Usd::ZERO;
+    let (mut total, mut frozen) = (Usd::ZERO, Usd::ZERO);
     for h in holdings {
         let usd = h.coin.to_usd(h.units)?;
-        total = total.checked_add(usd)?;
-        rows.push((h.coin, usd));
+        match h.frozen {
+            true => frozen = frozen.checked_add(usd)?,
+            false => total = total.checked_add(usd)?,
+        }
+        rows.push((h.coin, usd, h.frozen));
     }
-    rows.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.id().cmp(&b.0.id())));
-    Ok(Balance { total, rows })
+    rows.sort_by(|a, b| a.2.cmp(&b.2).then(b.1.cmp(&a.1)).then_with(|| a.0.id().cmp(&b.0.id())));
+    Ok(Balance { total, frozen, rows })
 }
 
 fn rank(network: &str) -> usize {
@@ -120,7 +148,7 @@ pub fn plan_send(holdings: &[Holding], rails: &[Rail], amount: Usd, gas_networks
         return Err(invalid("the recipient has no payment rails"));
     }
     let mut usable: Vec<(&Holding, &Rail, Usd, bool)> = vec![];
-    for h in holdings {
+    for h in holdings.iter().filter(|h| !h.frozen) {
         let Some(rail) = rails.iter().find(|r| r.network == h.coin.network) else { continue };
         if rail.tokens.as_ref().is_some_and(|t| !t.contains(&h.coin.symbol.to_ascii_uppercase())) {
             continue;
@@ -149,6 +177,8 @@ pub fn plan_send(holdings: &[Holding], rails: &[Rail], amount: Usd, gas_networks
         return Ok(vec![leg(h, r, amount, *g)?]);
     }
     let available = usable.iter().try_fold(Usd::ZERO, |t, u| t.checked_add(u.2))?;
+    let holdings: Vec<Holding> = holdings.iter().filter(|h| !h.frozen).cloned().collect();
+    let holdings = holdings.as_slice();
     if available < amount {
         let total = balance(holdings)?.total;
         let shortfall = amount.checked_sub(available).unwrap_or(Usd::ZERO);

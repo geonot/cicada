@@ -36,9 +36,9 @@ pub fn balance_json(held: &Value) -> Result<Value> {
     let rows: Vec<Value> = b
         .rows
         .iter()
-        .map(|(c, u)| json!({ "token": c.id(), "network": c.network, "symbol": c.symbol, "usd": usd_json(*u) }))
+        .map(|(c, u, f)| json!({ "token": c.id(), "network": c.network, "symbol": c.symbol, "usd": usd_json(*u), "frozen": f }))
         .collect();
-    Ok(json!({ "total": usd_json(b.total), "rows": rows }))
+    Ok(json!({ "total": usd_json(b.total), "frozen": usd_json(b.frozen), "rows": rows }))
 }
 
 pub fn plan_send_json(held: &Value, to: &Value, amount: &str, gas_networks: &Value) -> Result<Value> {

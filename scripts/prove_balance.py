@@ -19,6 +19,7 @@ TOKENS = {
 }
 BALANCE_SLOT = 9
 BALANCE_MASK = (1 << 255) - 1
+IMPLEMENTATION_SLOT = "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3"
 
 
 def k(b):
@@ -96,7 +97,7 @@ def main():
     for back in (2, 1, 0, 4, 8):
         try:
             block = rpc(url, "eth_getBlockByNumber", [hex(head - back), False])
-            proof = rpc(url, "eth_getProof", [token, ["0x" + slot.hex()], block["number"]])
+            proof = rpc(url, "eth_getProof", [token, ["0x" + slot.hex(), IMPLEMENTATION_SLOT], block["number"]])
             break
         except RuntimeError as e:
             error = e
@@ -106,10 +107,13 @@ def main():
     value = walk(account[2], slot, proof["storageProof"][0]["proof"])
     word = int.from_bytes(rlp(value), "big") if value else 0
     proved = word & BALANCE_MASK
+    impl_raw = walk(account[2], bytes.fromhex(IMPLEMENTATION_SLOT[2:]), proof["storageProof"][1]["proof"])
+    implementation = "0x" + rlp(impl_raw).rjust(20, b"\0")[-20:].hex() if impl_raw else None
     claimed = int(rpc(url, "eth_call", [{"to": token, "data": "0x70a08231" + "00" * 12 + holder[2:]}, block["number"]]), 16)
     size = sum(len(x) // 2 - 1 for x in proof["accountProof"] + proof["storageProof"][0]["proof"])
     print(json.dumps({"network": network, "block": int(block["number"], 16), "proved": proved / 1e6, "ethCall": claimed / 1e6,
-                      "match": proved == claimed, "flagBit": word >> 255, "proofBytes": size,
+                      "match": proved == claimed, "blacklisted": bool(word >> 255), "implementation": implementation,
+                      "proofBytes": size,
                       "nodes": len(proof["accountProof"]) + len(proof["storageProof"][0]["proof"])}))
 
 

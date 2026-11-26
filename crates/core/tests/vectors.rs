@@ -897,6 +897,32 @@ fn dollar_balance_and_send_planning() {
     )
     .is_err());
     assert!(holdings(&serde_json::json!([{ "token": "ethereum:dai", "units": "1" }])).is_err());
+    assert!(holdings(&serde_json::json!([{ "token": "base:usdc", "units": "1", "frozen": "yes" }])).is_err());
+
+    let with_frozen = holdings(&serde_json::json!([
+        { "token": "base:usdc", "units": "3000000", "frozen": true },
+        { "token": "solana:usdc", "units": "10000000" }
+    ]))
+    .unwrap();
+    let evm =
+        rails(&serde_json::json!([{ "network": "evm", "address": "0x3535353535353535353535353535353535353535" }]))
+            .unwrap();
+    let nets: Vec<&str> = evm.iter().map(|r| r.network.as_str()).collect();
+    assert_eq!(nets, ["ethereum", "base", "arbitrum", "optimism", "polygon", "avalanche", "bsc"]);
+    let p = plan_send(&held, &evm, usd("2"), &gas(&[])).unwrap();
+    assert_eq!(ids(&p), vec![("base:usdc".into(), "2.00".into(), true)], "one EVM address receives on every EVM chain");
+    assert!(rails(&serde_json::json!([{ "network": "evm", "address": "0x3535353535353535353535353535353535353535", "tokens": ["usdc"] }])).is_err());
+    assert!(rails(
+        &serde_json::json!([{ "network": "evm", "address": "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB" }])
+    )
+    .is_err());
+    let b = balance(&with_frozen).unwrap();
+    assert_eq!((b.total, b.frozen), (usd("10"), usd("3")));
+    assert_eq!(b.rows.last().unwrap().0.id(), "base:usdc");
+    let p = plan_send(&with_frozen, &to, usd("2"), &gas(&["solana"])).unwrap();
+    assert_eq!(ids(&p), vec![("solana:usdc".into(), "2.00".into(), false)], "frozen USDC is never spent");
+    let err = plan_send(&with_frozen, &to, usd("11"), &gas(&["solana"])).unwrap_err().to_string();
+    assert!(err.contains("insufficient funds: short by $1.00"), "{err}");
 }
 
 #[test]
