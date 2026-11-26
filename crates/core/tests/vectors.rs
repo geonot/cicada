@@ -348,6 +348,23 @@ fn account_chains_reject_unsafe_requests() {
     reject("ton", &set("amount", "1329227995784915872903807060280344576".into()));
     reject("ton", &set("comment", "x".repeat(1025).into()));
     reject("ton", &set("validUntil", "0".into()));
+
+    let spl = cases.as_array().unwrap().iter().find(|c| c["tx"]["mint"].is_string()).unwrap()["tx"].clone();
+    let reject_spl = |edit: &dyn Fn(&mut Value)| {
+        let mut tx = spl.clone();
+        edit(&mut tx);
+        assert!(w.sign_transaction(Chain::Solana, &tx, 0, 0).is_err(), "spl accepted {tx}");
+    };
+    reject_spl(&set("amount", "0".into()));
+    reject_spl(&set("amount", "18446744073709551616".into()));
+    reject_spl(&set("decimals", 256.into()));
+    reject_spl(&|t| t.as_object_mut().unwrap().retain(|k, _| k != "decimals"));
+    reject_spl(&set("lamports", "1".into()));
+    reject_spl(&set("mint", "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA".into()));
+    reject_spl(&set("to", "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL".into()));
+    reject_spl(&set("to", w.address(Chain::Solana, 0, 0).unwrap().into()));
+    reject_spl(&set("tokenProgram", "11111111111111111111111111111111".into()));
+    reject_spl(&set("createAccount", "yes".into()));
 }
 
 #[test]

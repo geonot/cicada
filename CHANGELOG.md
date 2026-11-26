@@ -1,4 +1,5 @@
 # Changelog
+- **[23]** (2026-11-26 09:51) Solana SPL token transfers (TransferChecked + idempotent ATA create, Token/Token-2022) verified byte-identical against @solana/spl-token; fuzz harness for parsers and signing requests; wasm rebuilt
 - **[21]** (2026-11-26 02:17) Transaction signing for all 13 chains, byte-identical to official SDKs; single sign_transaction(chain, json) across core/FFI/WASM; reproducible fixture pipeline; wasm32 BOC panic fixed
 - **[21]** (2026-11-26) Transaction signing for all 13 chains, each byte-identical to its official SDK
 

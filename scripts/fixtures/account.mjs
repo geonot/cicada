@@ -6,6 +6,7 @@ import bs58 from 'bs58';
 import * as ecc from 'tiny-secp256k1';
 import { BIP32Factory } from 'bip32';
 import * as sol from '@solana/web3.js';
+import * as spl from '@solana/spl-token';
 import * as near from '@near-js/transactions';
 import { KeyPair } from '@near-js/crypto';
 import * as apt from '@aptos-labs/ts-sdk';
@@ -44,6 +45,28 @@ for (const [account, tx] of [
   if (tx.computeUnitLimit) ixs.push(sol.ComputeBudgetProgram.setComputeUnitLimit({ units: tx.computeUnitLimit }));
   if (tx.computeUnitPrice) ixs.push(sol.ComputeBudgetProgram.setComputeUnitPrice({ microLamports: BigInt(tx.computeUnitPrice) }));
   ixs.push(sol.SystemProgram.transfer({ fromPubkey: kp.publicKey, toPubkey: new sol.PublicKey(tx.to), lamports: BigInt(tx.lamports) }));
+  const msg = new sol.TransactionMessage({ payerKey: kp.publicKey, recentBlockhash: tx.recentBlockhash, instructions: ixs }).compileToLegacyMessage();
+  const signed = new sol.VersionedTransaction(msg);
+  signed.sign([kp]);
+  add('sol', tx, account, hex(signed.serialize()), { id: bs58.encode(signed.signatures[0]) });
+}
+
+for (const [account, tx] of [
+  [0, { to: new sol.PublicKey(peer(1).publicKey).toBase58(), mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', amount: '2500000', decimals: 6, recentBlockhash: blockhash(10) }],
+  [0, { to: new sol.PublicKey(peer(2).publicKey).toBase58(), mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', amount: '18446744073709551615', decimals: 6, createAccount: true, recentBlockhash: blockhash(11), computeUnitLimit: 60000, computeUnitPrice: '1000' }],
+  [1, { to: new sol.PublicKey(peer(3).publicKey).toBase58(), mint: new sol.PublicKey(peer(5).publicKey).toBase58(), amount: '1', decimals: 9, tokenProgram: spl.TOKEN_2022_PROGRAM_ID.toBase58(), createAccount: true, recentBlockhash: blockhash(12) }],
+]) {
+  const kp = sol.Keypair.fromSeed(slip10(`m/44'/501'/${account}'/0'`).secretKey.subarray(0, 32));
+  const program = tx.tokenProgram ? new sol.PublicKey(tx.tokenProgram) : spl.TOKEN_PROGRAM_ID;
+  const mint = new sol.PublicKey(tx.mint);
+  const owner = new sol.PublicKey(tx.to);
+  const source = spl.getAssociatedTokenAddressSync(mint, kp.publicKey, false, program);
+  const dest = spl.getAssociatedTokenAddressSync(mint, owner, false, program);
+  const ixs = [];
+  if (tx.computeUnitLimit) ixs.push(sol.ComputeBudgetProgram.setComputeUnitLimit({ units: tx.computeUnitLimit }));
+  if (tx.computeUnitPrice) ixs.push(sol.ComputeBudgetProgram.setComputeUnitPrice({ microLamports: BigInt(tx.computeUnitPrice) }));
+  if (tx.createAccount) ixs.push(spl.createAssociatedTokenAccountIdempotentInstruction(kp.publicKey, dest, owner, mint, program));
+  ixs.push(spl.createTransferCheckedInstruction(source, mint, dest, kp.publicKey, BigInt(tx.amount), tx.decimals, [], program));
   const msg = new sol.TransactionMessage({ payerKey: kp.publicKey, recentBlockhash: tx.recentBlockhash, instructions: ixs }).compileToLegacyMessage();
   const signed = new sol.VersionedTransaction(msg);
   signed.sign([kp]);
