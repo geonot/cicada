@@ -29,10 +29,11 @@ struct Params {
     p2sh: u8,
     hrp: &'static str,
     max_money: u64,
+    max_fee_rate: u64,
 }
 
 fn params(chain: Chain) -> Result<Params> {
-    let p = |kind, version, rbf, p2pkh, p2sh, hrp, coins: u64| Params {
+    let p = |kind, version, rbf, p2pkh, p2sh, hrp, coins: u64, max_fee_rate| Params {
         kind,
         version,
         rbf,
@@ -40,12 +41,13 @@ fn params(chain: Chain) -> Result<Params> {
         p2sh,
         hrp,
         max_money: coins * COIN,
+        max_fee_rate,
     };
     Ok(match chain {
-        Chain::Bitcoin => p(Kind::Segwit, 2, true, 0x00, 0x05, "bc", 21_000_000),
-        Chain::Litecoin => p(Kind::Segwit, 2, true, 0x30, 0x32, "ltc", 84_000_000),
-        Chain::BitcoinCash => p(Kind::ForkId, 2, false, 0, 0, "bitcoincash", 21_000_000),
-        Chain::Dogecoin => p(Kind::Legacy, 1, false, 0x1e, 0x16, "", 10_000_000_000),
+        Chain::Bitcoin => p(Kind::Segwit, 2, true, 0x00, 0x05, "bc", 21_000_000, 10_000),
+        Chain::Litecoin => p(Kind::Segwit, 2, true, 0x30, 0x32, "ltc", 84_000_000, 10_000),
+        Chain::BitcoinCash => p(Kind::ForkId, 2, false, 0, 0, "bitcoincash", 21_000_000, 10_000),
+        Chain::Dogecoin => p(Kind::Legacy, 1, false, 0x1e, 0x16, "", 10_000_000_000, 1_000_000),
         _ => return Err(invalid(format!("{chain:?} is not a UTXO chain"))),
     })
 }
@@ -73,6 +75,7 @@ pub struct Transaction {
     pub inputs: Vec<Input>,
     pub outputs: Vec<Output>,
     pub locktime: u32,
+    pub fee: u64,
 }
 
 pub type KeyFn<'a> = dyn Fn(bool, u32) -> Result<SecpKey> + 'a;
@@ -191,11 +194,12 @@ impl Transaction {
         if fee >= total_out {
             return Err(invalid(format!("fee {fee} is not less than the amount sent {total_out}")));
         }
-        Ok(Transaction { chain, version: p.version, inputs, outputs, locktime })
+        Ok(Transaction { chain, version: p.version, inputs, outputs, locktime, fee })
     }
 
     pub fn sign(&self, key: &KeyFn) -> Result<Signed> {
-        let kind = params(self.chain)?.kind;
+        let p = params(self.chain)?;
+        let kind = p.kind;
         let sighash = match kind {
             Kind::ForkId => SIGHASH_ALL | SIGHASH_FORKID,
             _ => SIGHASH_ALL,
@@ -217,9 +221,19 @@ impl Transaction {
                 _ => script_sigs[n] = [push(&sig), push(&pubkey)].concat(),
             }
         }
-        let mut id = dsha256(&self.serialize(&script_sigs, &[]));
+        let stripped = self.serialize(&script_sigs, &[]);
+        let raw = self.serialize(&script_sigs, &witnesses);
+        let vsize = vsize(stripped.len(), raw.len());
+        let rate = self.fee.div_ceil(vsize);
+        if self.fee < vsize {
+            return Err(invalid(format!("fee {} is below the 1 per vbyte relay minimum for {vsize} vbytes", self.fee)));
+        }
+        if rate > p.max_fee_rate {
+            return Err(invalid(format!("fee rate {rate} per vbyte exceeds the cap {}", p.max_fee_rate)));
+        }
+        let mut id = dsha256(&stripped);
         id.reverse();
-        Ok(Signed::new(self.serialize(&script_sigs, &witnesses), hex::encode(id)))
+        Ok(Signed { vsize: Some(vsize), ..Signed::new(raw, hex::encode(id)) })
     }
 
     pub fn bip143_preimage(&self, n: usize, script_code: &[u8], sighash: u32) -> Result<Vec<u8>> {
@@ -390,6 +404,10 @@ fn u32_field(v: Option<&Value>, what: &str) -> Result<u32> {
         .map_err(|_| invalid(format!("{what} exceeds u32")))
 }
 
+fn vsize(stripped: usize, total: usize) -> u64 {
+    ((stripped * 3 + total) as u64).div_ceil(4)
+}
+
 pub fn p2pkh_script(hash: &[u8]) -> Vec<u8> {
     [&[0x76, 0xa9, 0x14][..], hash, &[0x88, 0xac]].concat()
 }
@@ -446,6 +464,7 @@ mod tests {
                 output(223450000, "76a9143bde42dbee7e4dbe6a21b2d50ce2f0167faa815988ac"),
             ],
             locktime: 0x11,
+            fee: 0,
         };
         let key = SecpKey::from_bytes(&h("619c335025c7f4012e556c2a58b2506e30b8511b53ade95ea316fd8c3286feb9")).unwrap();
         let code = p2pkh_script(&hash160(&key.public_compressed()));

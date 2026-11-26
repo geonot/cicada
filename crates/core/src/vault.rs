@@ -25,7 +25,7 @@ impl KdfParams {
     pub const MOBILE: KdfParams = KdfParams { m_cost: 19_456, t_cost: 2, p_cost: 1 };
 
     fn bounded(self) -> bool {
-        self.m_cost <= 1 << 20 && self.t_cost <= 64 && self.p_cost <= 16
+        self.m_cost <= 1 << 18 && self.t_cost <= 16 && self.p_cost <= 8
     }
 }
 
@@ -109,6 +109,12 @@ mod tests {
         let mut blob = seal(b"secret", "pw", FAST).unwrap();
         blob[10..14].copy_from_slice(&u32::MAX.to_le_bytes());
         assert!(matches!(open(&blob, "pw"), Err(Error::VaultCorrupt)));
+        for (at, v) in [(10, (1u32 << 18) + 1), (14, 17), (18, 9)] {
+            let mut b = seal(b"secret", "pw", FAST).unwrap();
+            b[at..at + 4].copy_from_slice(&v.to_le_bytes());
+            assert!(matches!(open(&b, "pw"), Err(Error::VaultCorrupt)), "offset {at} value {v}");
+        }
+        assert!(KdfParams::OWASP.bounded() && KdfParams::MOBILE.bounded());
     }
 
     #[test]

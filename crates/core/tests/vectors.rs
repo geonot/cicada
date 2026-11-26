@@ -220,6 +220,7 @@ fn utxo_transactions_match_bitcoinjs_and_bitcore() {
         let signed = w.sign_transaction(chain, &case["tx"], 0, 0).unwrap_or_else(|e| panic!("{chain:?}: {e}"));
         assert_eq!(hex::encode(&signed.raw), case["raw"].as_str().unwrap(), "{chain:?} {}", case["tx"]);
         assert_eq!(signed.id, case["txid"].as_str().unwrap());
+        assert_eq!(signed.vsize, case["vsize"].as_u64(), "{chain:?} vsize");
         let mut id = cicada_core::signing::utxo::decode(&signed.raw).unwrap().txid;
         id.reverse();
         assert_eq!(hex::encode(id), signed.id);
@@ -251,6 +252,20 @@ fn utxo_rejects_unsafe_requests() {
     reject(4, &|t| t["inputs"][0]["index"] = 1.into());
     reject(4, &|t| t["outputs"][0]["value"] = "999999".into());
     reject(6, &|t| t["outputs"][0]["address"] = "bchtest:pr6m7j9njldwwzlg9v7v53unlr4jkmx6eyvwc0uz5t".into());
+    reject(0, &|t| {
+        t["outputs"][1]["value"] = "39900".into();
+        t["fee"] = "100".into();
+    });
+    reject(0, &|t| {
+        t["inputs"][0]["value"] = "5000000".into();
+        t["outputs"][0]["value"] = "1000000".into();
+        t["outputs"][1]["value"] = "2000000".into();
+        t["fee"] = "2000000".into();
+    });
+    let (_, mut ok) = base(0);
+    ok["outputs"][1]["value"] = "39856".into();
+    ok["fee"] = "144".into();
+    assert_eq!(w.sign_transaction(Chain::Bitcoin, &ok, 0, 0).unwrap().vsize, Some(144));
 }
 
 #[test]

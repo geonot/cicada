@@ -21,11 +21,12 @@ pub struct Signed {
     pub raw: Vec<u8>,
     pub id: String,
     pub signature: Option<Vec<u8>>,
+    pub vsize: Option<u64>,
 }
 
 impl Signed {
     pub(crate) fn new(raw: Vec<u8>, id: String) -> Self {
-        Signed { raw, id, signature: None }
+        Signed { raw, id, signature: None, vsize: None }
     }
 }
 

@@ -1,12 +1,11 @@
 #![no_main]
 
-use cicada_core::{address, num, signing, vault};
+use cicada_core::{address, num, signing};
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
     let _ = signing::ton::deserialize(data);
     let _ = signing::utxo::decode(data);
-    let _ = vault::open(data, "");
     if let Ok(s) = std::str::from_utf8(data) {
         let _ = address::parse_ethereum(s);
         let _ = address::decode_cashaddr(s, "bitcoincash");

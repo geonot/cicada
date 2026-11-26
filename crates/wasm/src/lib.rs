@@ -19,6 +19,7 @@ pub struct SignedTransaction {
     pub raw: Vec<u8>,
     pub id: String,
     pub signature: Option<Vec<u8>>,
+    pub vsize: Option<u32>,
 }
 
 #[wasm_bindgen]
@@ -59,7 +60,8 @@ impl WasmWallet {
         index: u32,
     ) -> Result<SignedTransaction, JsError> {
         let s = self.0.sign_transaction(chain_of(chain)?, &json(tx_json)?, account, index).map_err(err)?;
-        Ok(SignedTransaction { raw: s.raw, id: s.id, signature: s.signature })
+        let vsize = s.vsize.map(u32::try_from).transpose().map_err(err)?;
+        Ok(SignedTransaction { raw: s.raw, id: s.id, signature: s.signature, vsize })
     }
 
     #[wasm_bindgen(js_name = personalSign)]

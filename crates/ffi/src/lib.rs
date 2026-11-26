@@ -49,6 +49,7 @@ pub struct SignedTransaction {
     pub raw: Vec<u8>,
     pub id: String,
     pub signature: Option<Vec<u8>>,
+    pub vsize: Option<u64>,
 }
 
 fn chain(id: String) -> Result<Chain, FfiError> {
@@ -97,7 +98,7 @@ impl WalletSession {
         index: u32,
     ) -> Result<SignedTransaction, FfiError> {
         let s = self.0.sign_transaction(self::chain(chain)?, &json(&tx_json)?, account, index)?;
-        Ok(SignedTransaction { raw: s.raw, id: s.id, signature: s.signature })
+        Ok(SignedTransaction { raw: s.raw, id: s.id, signature: s.signature, vsize: s.vsize })
     }
 
     pub fn personal_sign(&self, message: Vec<u8>, account: u32, index: u32) -> Result<Vec<u8>, FfiError> {

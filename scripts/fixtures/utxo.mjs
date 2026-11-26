@@ -54,7 +54,7 @@ function sign(chain, req) {
     if (net.purpose === 84) tx.setWitness(n, [sig, pubkey]);
     else tx.setInputScript(n, bitcoin.script.compile([sig, pubkey]));
   });
-  return { raw: tx.toHex(), txid: tx.getId() };
+  return { raw: tx.toHex(), txid: tx.getId(), vsize: tx.virtualSize() };
 }
 
 function signBch(req) {
@@ -69,7 +69,7 @@ function signBch(req) {
   tx.version = 2;
   tx.nLockTime = req.locktime ?? 0;
   for (const k of keys) tx.sign(new bch.PrivateKey(Buffer.from(k.privateKey).toString('hex')), null, 'ecdsa');
-  return { raw: tx.serialize({ disableAll: true }), txid: tx.id };
+  return { raw: tx.serialize({ disableAll: true }), txid: tx.id, vsize: tx.toBuffer().length };
 }
 
 const own = (chain, change, index) => {
