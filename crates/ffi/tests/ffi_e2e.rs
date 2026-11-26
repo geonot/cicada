@@ -143,6 +143,13 @@ fn signs_json_rpc_requests() {
     assert_eq!(validate_address("eth".into(), "0x12".into()).unwrap_err().code(), "invalid_address");
     assert!(error_codes().contains(&"invalid_address".to_string()));
     assert_eq!(api_version(), 1);
+    let qs: serde_json::Value = serde_json::from_str(
+        &holdings_queries(r#"{"evm":"0x9858EfFD232B4033E47d90003D41EC34EcaEda94"}"#.into()).unwrap(),
+    )
+    .unwrap();
+    assert!(qs.as_array().unwrap().iter().any(|q| q["id"] == "bal:base:usdc"));
+    let rejected = broadcast_result("base".into(), r#"{"id":"x","error":{"message":"nonce too low"}}"#.into());
+    assert_eq!(rejected.unwrap_err().code(), "rejected");
     assert!(matches!(s.sign_transaction("nope".into(), tx.into(), 0, 0), Err(FfiError::UnknownChain { .. })));
     let sol = r#"{"to":"AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9","lamports":"1500000","recentBlockhash":"US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx"}"#;
     assert_eq!(

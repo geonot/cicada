@@ -220,6 +220,43 @@ pub fn read_pay_request(uri: String, now: u64) -> Result<String, FfiError> {
 }
 
 #[uniffi::export]
+pub fn holdings_queries(addresses_json: String) -> Result<String, FfiError> {
+    Ok(cicada_core::dollars::rpc::holdings_queries(&json(&addresses_json)?)?.to_string())
+}
+
+#[uniffi::export]
+pub fn holdings_from_responses(responses_json: String) -> Result<String, FfiError> {
+    Ok(cicada_core::dollars::rpc::holdings_from(&json(&responses_json)?)?.to_string())
+}
+
+#[uniffi::export]
+pub fn prepare_queries(plan_json: String, addresses_json: String) -> Result<String, FfiError> {
+    Ok(cicada_core::dollars::rpc::prepare_queries(&json(&plan_json)?, &json(&addresses_json)?)?.to_string())
+}
+
+#[uniffi::export]
+pub fn prepare_send(
+    plan_json: String,
+    addresses_json: String,
+    responses_json: String,
+    now: u64,
+) -> Result<String, FfiError> {
+    let out =
+        cicada_core::dollars::rpc::prepare(&json(&plan_json)?, &json(&addresses_json)?, &json(&responses_json)?, now)?;
+    Ok(out.to_string())
+}
+
+#[uniffi::export]
+pub fn broadcast_query(network: String, raw: Vec<u8>) -> Result<String, FfiError> {
+    Ok(cicada_core::dollars::rpc::broadcast_query(&network, &raw)?.to_string())
+}
+
+#[uniffi::export]
+pub fn broadcast_result(network: String, response_json: String) -> Result<String, FfiError> {
+    Ok(cicada_core::dollars::rpc::broadcast_result(&network, &json(&response_json)?)?)
+}
+
+#[uniffi::export]
 impl WalletSession {
     #[uniffi::constructor]
     pub fn generate(words: u32) -> Result<Arc<Self>, FfiError> {
@@ -344,5 +381,6 @@ impl WalletSession {
 }
 
 fn json(s: &str) -> Result<serde_json::Value, FfiError> {
-    serde_json::from_str(s).map_err(|e| FfiError::Core { code: "invalid_json".into(), message: format!("invalid JSON: {e}") })
+    serde_json::from_str(s)
+        .map_err(|e| FfiError::Core { code: "invalid_json".into(), message: format!("invalid JSON: {e}") })
 }

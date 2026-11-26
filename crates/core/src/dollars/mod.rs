@@ -2,6 +2,7 @@ pub mod api;
 pub mod gasless;
 pub mod plan;
 pub mod request;
+pub mod rpc;
 
 use std::sync::OnceLock;
 

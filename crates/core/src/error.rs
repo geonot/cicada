@@ -18,7 +18,7 @@ pub enum Error {
     VaultVersion(u16),
     #[error("incorrect passphrase")]
     BadPassphrase,
-    #[error("swap rejected: {0}")]
+    #[error("rejected: {0}")]
     Rejected(String),
     #[error("cryptographic failure: {0}")]
     Crypto(String),

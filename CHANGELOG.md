@@ -1,4 +1,5 @@
 # Changelog
+- **[49]** (2026-11-26 16:38) Sans-IO chain access (dollars::rpc): holdings queries/parsing, send preparation with nonce/fee/blockhash and caps, broadcast payloads; exposed via FFI + WASM
 - **[48]** (2026-11-26 16:28) Machine-readable error codes (core Error::code, FFI Core{code}, WASM CicadaError.code), API_VERSION, errorCodes()
 - **[44]** (2026-11-26 15:58) Second pass on network design: verified CCTP V2 deployments/domains, proof availability per chain, Tron/Solana unprovable, L2 header trust corrected, relayer fee made atomic, source-agnostic Shine design (docs/NETWORK.md, DOLLARS.md)
 - **[43]** (2026-11-26 15:53) Dollars: frozen (USDC-blacklisted) holdings excluded from balance and sends; single "evm" rail expands to every EVM network; prove_balance proves blacklist bit and proxy implementation

@@ -281,6 +281,43 @@ pub fn review_personal_message(message: &[u8]) -> String {
     cicada_core::review::personal_message(message).to_json().to_string()
 }
 
+#[wasm_bindgen(js_name = holdingsQueries)]
+pub fn holdings_queries(addresses_json: &str) -> Result<String, JsValue> {
+    Ok(cicada_core::dollars::rpc::holdings_queries(&json(addresses_json)?).map_err(err)?.to_string())
+}
+
+#[wasm_bindgen(js_name = holdingsFromResponses)]
+pub fn holdings_from_responses(responses_json: &str) -> Result<String, JsValue> {
+    Ok(cicada_core::dollars::rpc::holdings_from(&json(responses_json)?).map_err(err)?.to_string())
+}
+
+#[wasm_bindgen(js_name = prepareQueries)]
+pub fn prepare_queries(plan_json: &str, addresses_json: &str) -> Result<String, JsValue> {
+    let out = cicada_core::dollars::rpc::prepare_queries(&json(plan_json)?, &json(addresses_json)?);
+    Ok(out.map_err(err)?.to_string())
+}
+
+#[wasm_bindgen(js_name = prepareSend)]
+pub fn prepare_send(plan_json: &str, addresses_json: &str, responses_json: &str, now: f64) -> Result<String, JsValue> {
+    let out = cicada_core::dollars::rpc::prepare(
+        &json(plan_json)?,
+        &json(addresses_json)?,
+        &json(responses_json)?,
+        seconds(now)?,
+    );
+    Ok(out.map_err(err)?.to_string())
+}
+
+#[wasm_bindgen(js_name = broadcastQuery)]
+pub fn broadcast_query(network: &str, raw: &[u8]) -> Result<String, JsValue> {
+    Ok(cicada_core::dollars::rpc::broadcast_query(network, raw).map_err(err)?.to_string())
+}
+
+#[wasm_bindgen(js_name = broadcastResult)]
+pub fn broadcast_result(network: &str, response_json: &str) -> Result<String, JsValue> {
+    cicada_core::dollars::rpc::broadcast_result(network, &json(response_json)?).map_err(err)
+}
+
 #[wasm_bindgen(js_name = supportedChains)]
 pub fn supported_chains() -> Vec<String> {
     Chain::ALL.iter().map(|c| c.id().to_owned()).collect()
