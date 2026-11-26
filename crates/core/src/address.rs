@@ -75,6 +75,21 @@ pub fn taproot(hrp: &str, output_x: &[u8; 32]) -> Result<String> {
     bech32::segwit::encode_v1(hrp, output_x).map_err(|e| Error::InvalidAddress(e.to_string()))
 }
 
+pub fn bitcoin_script(script: &[u8]) -> Option<String> {
+    let bc = bech32::Hrp::parse("bc").ok()?;
+    match script {
+        [0x00, 0x14, h @ ..] | [0x00, 0x20, h @ ..] if h.len() == script[1] as usize => {
+            bech32::segwit::encode_v0(bc, h).ok()
+        }
+        [0x51, 0x20, x @ ..] if x.len() == 32 => bech32::segwit::encode_v1(bc, x).ok(),
+        [0x76, 0xa9, 0x14, h @ .., 0x88, 0xac] if h.len() == 20 => {
+            Some(base58check(&[&[0x00][..], h].concat(), Alphabet::BITCOIN))
+        }
+        [0xa9, 0x14, h @ .., 0x87] if h.len() == 20 => Some(base58check(&[&[0x05][..], h].concat(), Alphabet::BITCOIN)),
+        _ => None,
+    }
+}
+
 pub fn bitcoin_cash(pubkey: &[u8; 33]) -> String {
     cashaddr("bitcoincash", 0, &hash160(pubkey)).expect("20-byte hash is a valid cashaddr size")
 }

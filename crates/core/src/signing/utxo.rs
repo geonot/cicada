@@ -323,50 +323,96 @@ pub struct Decoded {
 }
 
 pub fn decode(raw: &[u8]) -> Result<Decoded> {
-    let mut r = Reader { buf: raw, pos: 0 };
-    r.take(4)?;
-    let segwit = raw.get(4..6) == Some(&[0, 1]);
-    if segwit {
+    let tx = parse_tx(raw)?;
+    Ok(Decoded { txid: tx.txid, outputs: tx.outputs })
+}
+
+pub(crate) struct RawInput {
+    pub txid: [u8; 32],
+    pub vout: u32,
+    pub script_sig: Vec<u8>,
+    pub sequence: u32,
+}
+
+pub(crate) struct RawTx {
+    pub version: u32,
+    pub inputs: Vec<RawInput>,
+    pub outputs: Vec<Output>,
+    pub has_witness: bool,
+    pub locktime: u32,
+    pub txid: [u8; 32],
+}
+
+pub(crate) fn parse_tx(raw: &[u8]) -> Result<RawTx> {
+    let mut r = Reader::new(raw);
+    let version = r.u32()?;
+    let has_witness = raw.get(4..6) == Some(&[0, 1]);
+    if has_witness {
         r.take(2)?;
     }
     let body = r.pos;
-    let inputs = r.compact()?;
-    for _ in 0..inputs {
-        r.take(36)?;
+    let mut inputs = vec![];
+    for _ in 0..r.compact()? {
+        let txid = r.take(32)?.try_into().unwrap();
+        let vout = r.u32()?;
         let len = r.compact()?;
-        r.take(len)?;
-        r.take(4)?;
+        let script_sig = r.take(len)?.to_vec();
+        inputs.push(RawInput { txid, vout, script_sig, sequence: r.u32()? });
     }
     let mut outputs = vec![];
     for _ in 0..r.compact()? {
-        let value = u64::from_le_bytes(r.take(8)?.try_into().unwrap());
+        let value = r.u64()?;
         let len = r.compact()?;
         outputs.push(Output { value, script: r.take(len)?.to_vec() });
     }
     let body = body..r.pos;
-    if segwit {
-        for _ in 0..inputs {
+    if has_witness {
+        for _ in 0..inputs.len() {
             for _ in 0..r.compact()? {
                 let len = r.compact()?;
                 r.take(len)?;
             }
         }
     }
-    r.take(4)?;
-    if r.pos != raw.len() {
+    let locktime = r.u32()?;
+    if !r.done() {
         return Err(invalid("trailing bytes after transaction"));
     }
     let stripped = [&raw[..4], &raw[body], &raw[raw.len() - 4..]].concat();
-    Ok(Decoded { txid: dsha256(&stripped), outputs })
+    Ok(RawTx { version, inputs, outputs, has_witness, locktime, txid: dsha256(&stripped) })
 }
 
-struct Reader<'a> {
+pub(crate) struct Reader<'a> {
     buf: &'a [u8],
-    pos: usize,
+    pub pos: usize,
+}
+
+impl<'a> Reader<'a> {
+    pub fn new(buf: &'a [u8]) -> Self {
+        Reader { buf, pos: 0 }
+    }
+
+    pub fn done(&self) -> bool {
+        self.pos == self.buf.len()
+    }
+
+    pub fn rest(&mut self) -> &'a [u8] {
+        let s = &self.buf[self.pos..];
+        self.pos = self.buf.len();
+        s
+    }
+
+    pub fn u32(&mut self) -> Result<u32> {
+        Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()))
+    }
+
+    pub fn u64(&mut self) -> Result<u64> {
+        Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap()))
+    }
 }
 
 impl Reader<'_> {
-    fn take(&mut self, n: usize) -> Result<&[u8]> {
+    pub fn take(&mut self, n: usize) -> Result<&[u8]> {
         let end =
             self.pos.checked_add(n).filter(|e| *e <= self.buf.len()).ok_or_else(|| invalid("truncated transaction"))?;
         let s = &self.buf[self.pos..end];
@@ -374,7 +420,7 @@ impl Reader<'_> {
         Ok(s)
     }
 
-    fn compact(&mut self) -> Result<usize> {
+    pub fn compact(&mut self) -> Result<usize> {
         let (n, min) = match self.take(1)?[0] {
             0xfd => (u64::from(u16::from_le_bytes(self.take(2)?.try_into().unwrap())), 0xfd),
             0xfe => (u64::from(u32::from_le_bytes(self.take(4)?.try_into().unwrap())), 0x1_0000),
@@ -451,7 +497,7 @@ fn u32_field(v: Option<&Value>, what: &str) -> Result<u32> {
         .map_err(|_| invalid(format!("{what} exceeds u32")))
 }
 
-fn vsize(stripped: usize, total: usize) -> u64 {
+pub(crate) fn vsize(stripped: usize, total: usize) -> u64 {
     ((stripped * 3 + total) as u64).div_ceil(4)
 }
 
@@ -468,7 +514,7 @@ pub fn compact_size(n: u64) -> Vec<u8> {
     }
 }
 
-fn script(s: &[u8]) -> Vec<u8> {
+pub(crate) fn script(s: &[u8]) -> Vec<u8> {
     [compact_size(s.len() as u64), s.to_vec()].concat()
 }
 
@@ -476,7 +522,7 @@ fn push(data: &[u8]) -> Vec<u8> {
     [&[data.len() as u8][..], data].concat()
 }
 
-fn output(o: &Output) -> Vec<u8> {
+pub(crate) fn output(o: &Output) -> Vec<u8> {
     [&o.value.to_le_bytes()[..], &script(&o.script)].concat()
 }
 

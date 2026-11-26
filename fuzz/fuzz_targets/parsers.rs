@@ -6,6 +6,9 @@ use libfuzzer_sys::fuzz_target;
 fuzz_target!(|data: &[u8]| {
     let _ = signing::ton::deserialize(data);
     let _ = signing::utxo::decode(data);
+    if let Ok(p) = signing::psbt::Psbt::parse(data) {
+        assert_eq!(signing::psbt::Psbt::parse(&p.serialize()).unwrap(), p);
+    }
     if let Ok(s) = std::str::from_utf8(data) {
         let _ = address::parse_ethereum(s);
         let _ = address::decode_cashaddr(s, "bitcoincash");

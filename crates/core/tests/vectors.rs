@@ -269,6 +269,85 @@ fn utxo_rejects_unsafe_requests() {
 }
 
 #[test]
+fn psbt_signing_matches_bitcoinjs() {
+    let w = Wallet::restore(ABANDON, "").unwrap();
+    let cases = fixture("psbt.json");
+    assert_eq!(cases.as_array().unwrap().len(), 3);
+    for case in cases.as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let raw = hex::decode(case["psbt"].as_str().unwrap()).unwrap();
+        let out = w.sign_psbt(&raw).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(hex::encode(&out.psbt), case["signedPsbt"].as_str().unwrap(), "{name} psbt");
+        let want: Vec<u32> = case["signed"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap() as u32).collect();
+        assert_eq!(out.signed_inputs, want, "{name} signed inputs");
+        assert_eq!(out.fee, case["fee"].as_u64().unwrap(), "{name} fee");
+        let change: Vec<usize> = out.outputs.iter().enumerate().filter(|(_, o)| o.change).map(|(n, _)| n).collect();
+        let want_change: Vec<usize> =
+            case["change"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap() as usize).collect();
+        assert_eq!(change, want_change, "{name} change");
+        assert!(out.outputs.iter().all(|o| o.address.is_some()), "{name} addresses");
+        match case["tx"].as_str() {
+            Some(tx) => {
+                let signed = out.tx.expect("fully signed psbt extracts");
+                assert_eq!(hex::encode(&signed.raw), tx, "{name} tx");
+                assert_eq!(signed.id, case["txid"].as_str().unwrap());
+                assert_eq!(signed.vsize, case["vsize"].as_u64());
+            }
+            None => assert!(out.tx.is_none(), "{name} should stay partial"),
+        }
+        assert!(w.sign_psbt(&out.psbt).is_err(), "{name}: resigning a finalized psbt must find nothing to sign");
+    }
+}
+
+#[test]
+fn psbt_rejects_unsafe_or_malformed() {
+    let w = Wallet::restore(ABANDON, "").unwrap();
+    let cases = fixture("psbt.json");
+    let base = hex::decode(cases[0]["psbt"].as_str().unwrap()).unwrap();
+    let parsed = cicada_core::signing::psbt::Psbt::parse(&base).unwrap();
+    assert_eq!(parsed.serialize(), base);
+    let reject = |edit: &dyn Fn(&mut cicada_core::signing::psbt::Psbt), why: &str| {
+        let mut p = parsed.clone();
+        edit(&mut p);
+        assert!(w.sign_psbt(&p.serialize()).is_err(), "accepted: {why}");
+    };
+    reject(&|p| p.inputs[0].retain(|(k, _)| k[0] != 0), "segwit v0 without previous tx");
+    reject(&|p| p.inputs[0].retain(|(k, _)| k[0] > 1), "no utxo at all");
+    reject(
+        &|p| {
+            let wu = p.inputs[0].iter_mut().find(|(k, _)| k[0] == 1).unwrap();
+            wu.1[0] ^= 1;
+        },
+        "witness utxo disagrees with previous tx",
+    );
+    reject(
+        &|p| {
+            let prev = p.inputs[0].iter_mut().find(|(k, _)| k[0] == 0).unwrap();
+            prev.1[5] ^= 1;
+        },
+        "previous tx does not hash to txid",
+    );
+    reject(&|p| p.inputs[0].push((vec![3], 0x83u32.to_le_bytes().to_vec())), "ANYONECANPAY sighash");
+    reject(&|p| p.inputs[0].retain(|(k, _)| k[0] != 6), "no derivation: nothing to sign");
+    reject(
+        &|p| {
+            let d = p.inputs[0].iter_mut().find(|(k, _)| k[0] == 6).unwrap();
+            d.0[5] ^= 1;
+        },
+        "derivation pubkey mismatch",
+    );
+    let mut dup = base.clone();
+    let at = 5;
+    let (key_len, val_len) = (base[at] as usize, base[at + 1 + base[at] as usize] as usize);
+    let entry = base[at..at + 2 + key_len + val_len].to_vec();
+    dup.splice(at..at, entry);
+    assert!(w.sign_psbt(&dup).is_err(), "duplicate global key");
+    assert!(w.sign_psbt(&base[..base.len() - 1]).is_err(), "truncated");
+    assert!(w.sign_psbt(&[base.clone(), vec![0]].concat()).is_err(), "trailing bytes");
+    assert!(w.sign_psbt(b"psbt").is_err(), "bad magic");
+}
+
+#[test]
 fn bip86_taproot_addresses() {
     let w = Wallet::restore(ABANDON, "").unwrap();
     for (account, change, index, want) in [

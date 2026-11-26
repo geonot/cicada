@@ -2,6 +2,7 @@ pub mod aptos;
 pub mod eip712;
 pub mod evm;
 pub mod near;
+pub mod psbt;
 pub mod solana;
 pub mod stellar;
 pub mod sui;

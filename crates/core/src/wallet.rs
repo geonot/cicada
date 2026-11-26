@@ -5,7 +5,7 @@ use crate::derivation::{derive, derive_secp, Key, SecpKey};
 use crate::error::{Error, Result};
 use crate::seed::{Mnemonic, Seed};
 use crate::signing::{
-    aptos, eip712, evm, near, sign_prehash, solana, stellar, sui, taproot, ton, tron, utxo, xrp, Signed,
+    aptos, eip712, evm, near, psbt, sign_prehash, solana, stellar, sui, taproot, ton, tron, utxo, xrp, Signed,
 };
 use crate::vault::{self, KdfParams};
 use crate::{address, Chain};
@@ -84,6 +84,10 @@ impl Wallet {
             (Chain::Ton, Key::Ed(k)) => ton::sign(tx, k),
             _ => unreachable!("Chain::curve and derive agree"),
         }
+    }
+
+    pub fn sign_psbt(&self, psbt: &[u8]) -> Result<psbt::SignedPsbt> {
+        psbt::sign(&self.seed, psbt)
     }
 
     pub fn personal_sign(&self, message: &[u8], account: u32, index: u32) -> Result<[u8; 65]> {

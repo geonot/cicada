@@ -15,6 +15,10 @@ fn wallet() -> &'static Wallet {
 
 fuzz_target!(|data: &[u8]| {
     let Some((selector, rest)) = data.split_first() else { return };
+    if *selector == 0xff {
+        let _ = wallet().sign_psbt(rest);
+        return;
+    }
     let chain = Chain::ALL[*selector as usize % Chain::ALL.len()];
     if let Ok(v) = serde_json::from_slice::<serde_json::Value>(rest) {
         let _ = wallet().sign_transaction(chain, &v, 0, 0);
