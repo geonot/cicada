@@ -3,6 +3,7 @@ pub mod derivation;
 pub mod error;
 pub mod hash;
 pub mod num;
+pub mod review;
 pub mod rlp;
 pub mod seed;
 pub mod signing;

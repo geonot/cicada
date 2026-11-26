@@ -480,6 +480,109 @@ fn address_validation_rejects_wrong_chain_network_and_typos() {
 }
 
 #[test]
+fn evm_review_decodes_and_flags() {
+    use cicada_core::review;
+    let w = Wallet::restore(ABANDON, "").unwrap();
+    let f = fixture("evm.json");
+    let base = || serde_json::json!({ "chainId": 1, "nonce": 0, "maxPriorityFeePerGas": "1", "maxFeePerGas": "20000000000", "gas": 100000, "to": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" });
+    let call = |name: &str| {
+        let mut tx = base();
+        tx["data"] = f["calls"][name].clone();
+        w.review_evm_transaction(&tx, 0, 0).unwrap()
+    };
+    let has = |r: &review::Review, flag: &str| r.flags.contains(&flag);
+
+    let r = call("approveUnlimited");
+    assert_eq!(r.action, "erc20-approve");
+    assert!(has(&r, "unlimited-approval"));
+    assert_eq!(r.details["spender"], "0x000000000022D473030F116dDEE9F6B43aC78BA3");
+    assert_eq!(r.details["maxNetworkFee"], "2000000000000000");
+    let r = call("approveExact");
+    assert!(has(&r, "token-approval") && !has(&r, "unlimited-approval"));
+    assert_eq!(r.details["amount"], "2500000");
+    assert_eq!(call("revoke").action, "erc20-revoke");
+    assert!(has(&call("increaseAllowance"), "unlimited-approval"));
+    assert!(has(&call("approveAll"), "approval-for-all"));
+    assert_eq!(call("revokeAll").action, "nft-revoke-all");
+    assert!(call("revokeAll").flags.is_empty());
+    let r = call("transferFromOther");
+    assert!(has(&r, "transfer-from-other"));
+    assert_eq!(call("batch").action, "erc1155-batch-transfer");
+    let r = call("unknown");
+    assert_eq!((r.action, has(&r, "blind-signing")), ("contract-call", true));
+
+    let erc20 = w.review_evm_transaction(&f["tokens"][0]["tx"], 0, 0).unwrap();
+    assert_eq!(erc20.action, "erc20-transfer");
+    assert_eq!(erc20.details["recipient"], "0x3535353535353535353535353535353535353535");
+    assert_eq!(erc20.details["amount"], "2500000");
+    let nft = w.review_evm_transaction(&f["tokens"][2]["tx"], 0, 0).unwrap();
+    assert_eq!(
+        (nft.action, nft.details["tokenId"].as_str(), nft.details["amount"].as_str()),
+        ("erc1155-transfer", Some("42"), Some("3"))
+    );
+    assert!(nft.flags.is_empty());
+
+    let mut deploy = base();
+    deploy.as_object_mut().unwrap().remove("to");
+    deploy["data"] = "0x6080".into();
+    assert!(has(&w.review_evm_transaction(&deploy, 0, 0).unwrap(), "contract-deployment"));
+    let mut zero = base();
+    zero["to"] = "0x0000000000000000000000000000000000000000".into();
+    zero["value"] = "1".into();
+    let r = w.review_evm_transaction(&zero, 0, 0).unwrap();
+    assert_eq!(r.action, "native-transfer");
+    assert!(has(&r, "zero-address-recipient"));
+    let mut short = base();
+    short["data"] = "0x095ea7b3".into();
+    assert!(has(&w.review_evm_transaction(&short, 0, 0).unwrap(), "blind-signing"));
+
+    assert!(has(&review::personal_message(&[7; 32]), "blind-signing"));
+    assert_eq!(review::personal_message(b"hello world").details["text"], "hello world");
+    assert!(has(&review::personal_message(&[0, 1, 2]), "binary-message"));
+}
+
+#[test]
+fn typed_data_review_flags_permits() {
+    use cicada_core::review::typed_data;
+    let now = 1_767_225_600u64;
+    let permit = |primary: &str, message: Value, domain: Value| {
+        let types = serde_json::json!({
+            "Permit": [{"name":"owner","type":"address"},{"name":"spender","type":"address"},{"name":"value","type":"uint256"},{"name":"nonce","type":"uint256"},{"name":"deadline","type":"uint256"}],
+            "PermitDetails": [{"name":"token","type":"address"},{"name":"amount","type":"uint160"},{"name":"expiration","type":"uint48"},{"name":"nonce","type":"uint48"}],
+            "PermitSingle": [{"name":"details","type":"PermitDetails"},{"name":"spender","type":"address"},{"name":"sigDeadline","type":"uint256"}]
+        });
+        serde_json::json!({ "types": types, "primaryType": primary, "domain": domain, "message": message })
+    };
+    let usdc = serde_json::json!({ "name": "USD Coin", "version": "2", "chainId": 1, "verifyingContract": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" });
+    let msg = |value: &str, deadline: u64| serde_json::json!({ "owner": "0x9858EfFD232B4033E47d90003D41EC34EcaEda94", "spender": "0x3535353535353535353535353535353535353535", "value": value, "nonce": 0, "deadline": deadline });
+    let max = "115792089237316195423570985008687907853269984665640564039457584007913129639935";
+
+    let r = typed_data(&permit("Permit", msg(max, now + 3600), usdc.clone()), Some(1), now).unwrap();
+    assert_eq!(r.action, "erc2612-permit");
+    assert_eq!(r.flags, vec!["permit", "unlimited-approval"]);
+    assert_eq!(r.details["spender"], "0x3535353535353535353535353535353535353535");
+    let r = typed_data(&permit("Permit", msg("5", now + 400 * 86400), usdc.clone()), Some(137), now).unwrap();
+    assert_eq!(r.flags, vec!["permit", "long-expiry", "chain-mismatch"]);
+    let r = typed_data(&permit("Permit", msg("5", now - 1), usdc.clone()), Some(1), now).unwrap();
+    assert!(r.flags.contains(&"expired"));
+    let mut no_contract = usdc.clone();
+    no_contract.as_object_mut().unwrap().remove("verifyingContract");
+    let r = typed_data(&permit("Permit", msg("5", now + 60), no_contract), Some(1), now).unwrap();
+    assert!(r.flags.contains(&"no-verifying-contract"));
+
+    let p2 = serde_json::json!({ "details": { "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", "amount": "1461501637330902918203684832716283019655932542975", "expiration": "281474976710655", "nonce": 0 }, "spender": "0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD", "sigDeadline": now + 1800 });
+    let p2domain = serde_json::json!({ "name": "Permit2", "chainId": 1, "verifyingContract": "0x000000000022D473030F116dDEE9F6B43aC78BA3" });
+    let r = typed_data(&permit("PermitSingle", p2, p2domain), Some(1), now).unwrap();
+    assert_eq!(r.action, "permit2-allowance");
+    assert_eq!(r.flags, vec!["permit", "unlimited-approval", "long-expiry"]);
+
+    let mail = serde_json::from_str::<Value>(fixture("eip712.json")["mail"]["json"].as_str().unwrap()).unwrap();
+    let r = typed_data(&mail, Some(1), now).unwrap();
+    assert_eq!((r.action, r.flags.len()), ("typed-data", 0));
+    assert!(typed_data(&serde_json::json!({ "types": {}, "primaryType": "X" }), None, now).is_err());
+}
+
+#[test]
 fn bip86_taproot_addresses() {
     let w = Wallet::restore(ABANDON, "").unwrap();
     for (account, change, index, want) in [

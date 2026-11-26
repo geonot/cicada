@@ -48,7 +48,30 @@ for (const c of tokenCases) {
   const raw = await w.signTransaction(tx);
   tokens.push({ index: c.index, tx: j, data, raw, id: Transaction.from(raw).hash });
 }
+const review = new Interface([
+  'function approve(address spender, uint256 amount)',
+  'function increaseAllowance(address spender, uint256 added)',
+  'function setApprovalForAll(address operator, bool approved)',
+  'function transferFrom(address from, address to, uint256 id)',
+  'function safeBatchTransferFrom(address from, address to, uint256[] ids, uint256[] amounts, bytes data)',
+  'function swapExactTokensForTokens(uint256,uint256,address[],address,uint256)',
+]);
+const MAX = (1n << 256n) - 1n;
+const spender = '0x000000000022D473030F116dDEE9F6B43aC78BA3';
+const me = '0x9858EfFD232B4033E47d90003D41EC34EcaEda94';
+const other = '0x3535353535353535353535353535353535353535';
+const calls = {
+  approveUnlimited: review.encodeFunctionData('approve', [spender, MAX]),
+  approveExact: review.encodeFunctionData('approve', [spender, 2500000n]),
+  revoke: review.encodeFunctionData('approve', [spender, 0n]),
+  increaseAllowance: review.encodeFunctionData('increaseAllowance', [spender, MAX]),
+  approveAll: review.encodeFunctionData('setApprovalForAll', [spender, true]),
+  revokeAll: review.encodeFunctionData('setApprovalForAll', [spender, false]),
+  transferFromOther: review.encodeFunctionData('transferFrom', [other, me, 7n]),
+  batch: review.encodeFunctionData('safeBatchTransferFrom', [me, other, [1n, 2n], [3n, 4n], '0x']),
+  unknown: review.encodeFunctionData('swapExactTokensForTokens', [1n, 2n, [other], me, 3n]),
+};
 const w0 = HDNodeWallet.fromMnemonic(m, "m/44'/60'/0'/0/0");
-const doc = { transactions: out, tokens, personal_sign: { message: 'hello world', signature: await w0.signMessage('hello world') } };
+const doc = { transactions: out, tokens, calls, personal_sign: { message: 'hello world', signature: await w0.signMessage('hello world') } };
 writeFileSync(new URL('../../crates/core/testdata/evm.json', import.meta.url), JSON.stringify(doc, null, 1) + '\n');
 console.log(out.map(o => o.raw.slice(0, 24)).join('\n'));

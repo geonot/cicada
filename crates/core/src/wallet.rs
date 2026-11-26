@@ -8,7 +8,7 @@ use crate::signing::{
     aptos, eip712, evm, near, psbt, sign_prehash, solana, stellar, sui, taproot, ton, tron, utxo, xrp, Signed,
 };
 use crate::vault::{self, KdfParams};
-use crate::{address, Chain};
+use crate::{address, review, Chain};
 
 pub struct Wallet {
     seed: Seed,
@@ -91,6 +91,14 @@ impl Wallet {
 
     pub fn sign_psbt(&self, psbt: &[u8]) -> Result<psbt::SignedPsbt> {
         psbt::sign(&self.seed, psbt)
+    }
+
+    pub fn evm_address(&self, account: u32, index: u32) -> Result<[u8; 20]> {
+        address::parse_ethereum(&address::ethereum(&self.evm_key(account, index)?.public_uncompressed()))
+    }
+
+    pub fn review_evm_transaction(&self, tx: &Value, account: u32, index: u32) -> Result<review::Review> {
+        review::transaction(tx, &self.evm_address(account, index)?)
     }
 
     pub fn personal_sign(&self, message: &[u8], account: u32, index: u32) -> Result<[u8; 65]> {
