@@ -255,7 +255,7 @@ pub fn serialize(root: &Cell) -> Vec<u8> {
 
     let width = |n: usize| (usize::BITS - n.max(1).leading_zeros()).div_ceil(8) as usize;
     let size = width(sorted.len());
-    let be = |n: usize, w: usize| n.to_be_bytes()[8 - w..].to_vec();
+    let be = |n: usize, w: usize| (n as u64).to_be_bytes()[8 - w..].to_vec();
     let body: Vec<u8> = sorted
         .iter()
         .flat_map(|h| {
@@ -282,13 +282,15 @@ struct Cursor<'a> {
 
 impl<'a> Cursor<'a> {
     fn take(&mut self, n: usize) -> Result<&'a [u8]> {
-        let s = self.buf.get(self.pos..self.pos + n).ok_or_else(malformed)?;
+        let end = self.pos.checked_add(n).ok_or_else(malformed)?;
+        let s = self.buf.get(self.pos..end).ok_or_else(malformed)?;
         self.pos += n;
         Ok(s)
     }
 
     fn num(&mut self, n: usize) -> Result<usize> {
-        Ok(self.take(n)?.iter().fold(0usize, |a, x| a << 8 | *x as usize))
+        let v = self.take(n)?.iter().fold(0u64, |a, x| a << 8 | u64::from(*x));
+        usize::try_from(v).map_err(|_| malformed())
     }
 }
 
@@ -313,7 +315,7 @@ pub fn deserialize(boc: &[u8]) -> Result<Cell> {
     r.num(offset)?;
     let root = r.num(size)?;
     if flags & 0x80 != 0 {
-        r.take(count * offset)?;
+        r.take(count.checked_mul(offset).ok_or_else(malformed)?)?;
     }
     let mut raw = vec![];
     for _ in 0..count {

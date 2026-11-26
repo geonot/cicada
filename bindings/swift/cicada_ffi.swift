@@ -579,7 +579,7 @@ public protocol WalletSessionProtocol: AnyObject, Sendable {
     
     func seal(passphrase: String) throws  -> Data
     
-    func signTransaction(txJson: String, account: UInt32, index: UInt32) throws  -> Data
+    func signTransaction(chain: String, txJson: String, account: UInt32, index: UInt32) throws  -> SignedTransaction
     
     func signTypedData(typedJson: String, account: UInt32, index: UInt32) throws  -> Data
     
@@ -709,11 +709,12 @@ open func seal(passphrase: String)throws  -> Data  {
 })
 }
     
-open func signTransaction(txJson: String, account: UInt32, index: UInt32)throws  -> Data  {
-    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+open func signTransaction(chain: String, txJson: String, account: UInt32, index: UInt32)throws  -> SignedTransaction  {
+    return try  FfiConverterTypeSignedTransaction_lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
         uniffiCallStatus in
     uniffi_cicada_ffi_fn_method_walletsession_sign_transaction(
             self.uniffiCloneHandle(),
+        FfiConverterString.lower(chain),
         FfiConverterString.lower(txJson),
         FfiConverterUInt32.lower(account),
         FfiConverterUInt32.lower(index),uniffiCallStatus
@@ -839,6 +840,64 @@ public func FfiConverterTypeChainInfo_lower(_ value: ChainInfo) -> RustBuffer {
 }
 
 
+public struct SignedTransaction: Equatable, Hashable {
+    public var raw: Data
+    public var id: String
+    public var signature: Data?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(raw: Data, id: String, signature: Data?) {
+        self.raw = raw
+        self.id = id
+        self.signature = signature
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension SignedTransaction: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSignedTransaction: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SignedTransaction {
+        return
+            try SignedTransaction(
+                raw: FfiConverterData.read(from: &buf), 
+                id: FfiConverterString.read(from: &buf), 
+                signature: FfiConverterOptionData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SignedTransaction, into buf: inout [UInt8]) {
+        FfiConverterData.write(value.raw, into: &buf)
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterOptionData.write(value.signature, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSignedTransaction_lift(_ buf: RustBuffer) throws -> SignedTransaction {
+    return try FfiConverterTypeSignedTransaction.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSignedTransaction_lower(_ value: SignedTransaction) -> RustBuffer {
+    return FfiConverterTypeSignedTransaction.lower(value)
+}
+
+
 public 
 enum FfiError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
 
@@ -932,6 +991,30 @@ public func FfiConverterTypeFfiError_lower(_ value: FfiError) -> RustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionData: FfiConverterRustBuffer {
+    typealias SwiftType = Data?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterData.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterData.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeChainInfo: FfiConverterRustBuffer {
     typealias SwiftType = [ChainInfo]
 
@@ -991,7 +1074,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_cicada_ffi_checksum_method_walletsession_seal() != 36651) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction() != 53655) {
+    if (uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction() != 35546) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data() != 13198) {

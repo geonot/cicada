@@ -10,6 +10,17 @@ fn json(s: &str) -> Result<serde_json::Value, JsError> {
     serde_json::from_str(s).map_err(|e| err(format!("invalid JSON: {e}")))
 }
 
+fn chain_of(id: &str) -> Result<Chain, JsError> {
+    Chain::from_id(id).ok_or_else(|| err(format!("unknown chain id: {id}")))
+}
+
+#[wasm_bindgen(getter_with_clone)]
+pub struct SignedTransaction {
+    pub raw: Vec<u8>,
+    pub id: String,
+    pub signature: Option<Vec<u8>>,
+}
+
 #[wasm_bindgen]
 pub struct WasmWallet(Wallet);
 
@@ -36,13 +47,19 @@ impl WasmWallet {
     }
 
     pub fn address(&self, chain: &str, account: u32, index: u32) -> Result<String, JsError> {
-        let c = Chain::from_id(chain).ok_or_else(|| err(format!("unknown chain id: {chain}")))?;
-        self.0.address(c, account, index).map_err(err)
+        self.0.address(chain_of(chain)?, account, index).map_err(err)
     }
 
     #[wasm_bindgen(js_name = signTransaction)]
-    pub fn sign_transaction(&self, tx_json: &str, account: u32, index: u32) -> Result<Vec<u8>, JsError> {
-        self.0.sign_transaction(&json(tx_json)?, account, index).map_err(err)
+    pub fn sign_transaction(
+        &self,
+        chain: &str,
+        tx_json: &str,
+        account: u32,
+        index: u32,
+    ) -> Result<SignedTransaction, JsError> {
+        let s = self.0.sign_transaction(chain_of(chain)?, &json(tx_json)?, account, index).map_err(err)?;
+        Ok(SignedTransaction { raw: s.raw, id: s.id, signature: s.signature })
     }
 
     #[wasm_bindgen(js_name = personalSign)]

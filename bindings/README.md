@@ -16,13 +16,16 @@ All three wrap the same `cicada_core::Wallet`, so they share one surface:
 | lock | `seal(passphrase) -> bytes` (Argon2id OWASP) | `seal` (Argon2id mobile) |
 | backup | `export_mnemonic()` | `mnemonic()` |
 | address | `address(chain_id, account, index)` | same |
-| EVM tx | `sign_transaction(tx_json, account, index) -> raw` | `signTransaction` |
+| any chain tx | `sign_transaction(chain_id, tx_json, account, index) -> {raw, id, signature?}` | `signTransaction` |
 | EIP-191 | `personal_sign(message, account, index) -> r‖s‖v` | `personalSign` |
 | EIP-712 | `sign_typed_data(typed_json, account, index) -> r‖s‖v` | `signTypedData` |
 | chains | `supported_chains()` | `supportedChains()` |
 
-Transactions and typed data cross the boundary as the JSON-RPC objects dapps already send
-(`eth_sendTransaction` params, `eth_signTypedData_v4` payload). Numbers may be JSON numbers,
+Transactions and typed data cross the boundary as JSON. EVM takes the `eth_sendTransaction` params
+object, typed data the `eth_signTypedData_v4` payload; every other chain takes a small transfer object
+(see `crates/core/testdata/{utxo,account}.json` for one working example per chain). `id` is the hash
+explorers index; Sui returns the serialized signature separately because it is submitted alongside
+the transaction bytes. Numbers may be JSON numbers,
 decimal strings or `0x` hex; anything lossy, negative, out of range or ambiguous is rejected
 rather than coerced. The typed-data hash is computed in Rust, never trusted from the caller.
 

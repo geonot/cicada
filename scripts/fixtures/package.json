@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node evm.mjs && node eip712.mjs && node utxo.mjs && node ed25519.mjs && node account.mjs"
+    "build": "node evm.mjs && node eip712.mjs && node utxo.mjs && node account.mjs"
   },
   "dependencies": {
     "@aptos-labs/ts-sdk": "^7.5.0",

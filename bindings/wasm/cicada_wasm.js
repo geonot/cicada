@@ -1,5 +1,85 @@
 /* @ts-self-types="./cicada_wasm.d.ts" */
 
+export class SignedTransaction {
+    static __wrap(ptr) {
+        const obj = Object.create(SignedTransaction.prototype);
+        obj.__wbg_ptr = ptr;
+        SignedTransactionFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        SignedTransactionFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_signedtransaction_free(ptr, 0);
+    }
+    /**
+     * @returns {string}
+     */
+    get id() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.__wbg_get_signedtransaction_id(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @returns {Uint8Array}
+     */
+    get raw() {
+        const ret = wasm.__wbg_get_signedtransaction_raw(this.__wbg_ptr);
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
+     * @returns {Uint8Array | undefined}
+     */
+    get signature() {
+        const ret = wasm.__wbg_get_signedtransaction_signature(this.__wbg_ptr);
+        let v1;
+        if (ret[0] !== 0) {
+            v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+            wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        }
+        return v1;
+    }
+    /**
+     * @param {string} arg0
+     */
+    set id(arg0) {
+        const ptr0 = passStringToWasm0(arg0, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.__wbg_set_signedtransaction_id(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
+     * @param {Uint8Array | number[]} arg0
+     */
+    set raw(arg0) {
+        const ptr0 = passArray8ToWasm0(arg0, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.__wbg_set_signedtransaction_raw(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
+     * @param {Uint8Array | number[] | null} [arg0]
+     */
+    set signature(arg0) {
+        var ptr0 = isLikeNone(arg0) ? 0 : passArray8ToWasm0(arg0, wasm.__wbindgen_malloc);
+        var len0 = WASM_VECTOR_LEN;
+        wasm.__wbg_set_signedtransaction_signature(this.__wbg_ptr, ptr0, len0);
+    }
+}
+if (Symbol.dispose) SignedTransaction.prototype[Symbol.dispose] = SignedTransaction.prototype.free;
+
 export class WasmWallet {
     static __wrap(ptr) {
         const obj = Object.create(WasmWallet.prototype);
@@ -152,23 +232,31 @@ export class WasmWallet {
         return v2;
     }
     /**
+     * @param {string} chain
      * @param {string} tx_json
      * @param {number} account
      * @param {number} index
-     * @returns {Uint8Array}
+     * @returns {SignedTransaction}
      */
-    signTransaction(tx_json, account, index) {
-        const val2 = +account;
-        const val3 = +index;
-        const ptr0 = passStringToWasm0(tx_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-        const len0 = WASM_VECTOR_LEN;
-        const ret = wasm.wasmwallet_signTransaction(this.__wbg_ptr, ptr0, len0, val2, val3);
-        if (ret[3]) {
-            throw takeFromExternrefTable0(ret[2]);
+    signTransaction(chain, tx_json, account, index) {
+        const val3 = +account;
+        const val4 = +index;
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passStringToWasm0(chain, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(tx_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
         }
-        var v4 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
-        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
-        return v4;
+        const ret = wasm.wasmwallet_signTransaction(this.__wbg_ptr, ptr0, len0, ptr1, len1, val3, val4);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return SignedTransaction.__wrap(ret[0]);
     }
     /**
      * @param {string} typed_json
@@ -334,6 +422,9 @@ function __wbg_get_imports() {
     };
 }
 
+const SignedTransactionFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_signedtransaction_free(ptr, 1));
 const WasmWalletFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_wasmwallet_free(ptr, 1));

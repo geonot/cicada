@@ -44,6 +44,17 @@ pub fn supported_chains() -> Vec<ChainInfo> {
         .collect()
 }
 
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SignedTransaction {
+    pub raw: Vec<u8>,
+    pub id: String,
+    pub signature: Option<Vec<u8>>,
+}
+
+fn chain(id: String) -> Result<Chain, FfiError> {
+    Chain::from_id(&id).ok_or(FfiError::UnknownChain { id })
+}
+
 #[derive(uniffi::Object)]
 pub struct WalletSession(Wallet);
 
@@ -75,12 +86,18 @@ impl WalletSession {
     }
 
     pub fn address(&self, chain: String, account: u32, index: u32) -> Result<String, FfiError> {
-        let c = Chain::from_id(&chain).ok_or(FfiError::UnknownChain { id: chain })?;
-        Ok(self.0.address(c, account, index)?)
+        Ok(self.0.address(self::chain(chain)?, account, index)?)
     }
 
-    pub fn sign_transaction(&self, tx_json: String, account: u32, index: u32) -> Result<Vec<u8>, FfiError> {
-        Ok(self.0.sign_transaction(&json(&tx_json)?, account, index)?)
+    pub fn sign_transaction(
+        &self,
+        chain: String,
+        tx_json: String,
+        account: u32,
+        index: u32,
+    ) -> Result<SignedTransaction, FfiError> {
+        let s = self.0.sign_transaction(self::chain(chain)?, &json(&tx_json)?, account, index)?;
+        Ok(SignedTransaction { raw: s.raw, id: s.id, signature: s.signature })
     }
 
     pub fn personal_sign(&self, message: Vec<u8>, account: u32, index: u32) -> Result<Vec<u8>, FfiError> {

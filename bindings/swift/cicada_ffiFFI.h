@@ -290,7 +290,7 @@ RustBuffer uniffi_cicada_ffi_fn_method_walletsession_seal(uint64_t ptr, RustBuff
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_SIGN_TRANSACTION
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_SIGN_TRANSACTION
-RustBuffer uniffi_cicada_ffi_fn_method_walletsession_sign_transaction(uint64_t ptr, RustBuffer tx_json, uint32_t account, uint32_t index, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_cicada_ffi_fn_method_walletsession_sign_transaction(uint64_t ptr, RustBuffer chain, RustBuffer tx_json, uint32_t account, uint32_t index, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_SIGN_TYPED_DATA

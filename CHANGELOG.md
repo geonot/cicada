@@ -1,4 +1,32 @@
 # Changelog
+- **[21]** (2026-11-26 02:17) Transaction signing for all 13 chains, byte-identical to official SDKs; single sign_transaction(chain, json) across core/FFI/WASM; reproducible fixture pipeline; wasm32 BOC panic fixed
+- **[21]** (2026-11-26) Transaction signing for all 13 chains, each byte-identical to its official SDK
+
+`Wallet::sign_transaction(chain, json, account, index) -> Signed { raw, id, signature }` is the
+one signing entry point for every chain; FFI and WASM expose it unchanged.
+
+- UTXO (`signing/utxo.rs`, replaces `bitcoin.rs`): BTC/LTC P2WPKH with witness serialization,
+  DOGE legacy, BCH BIP143+FORKID. Destinations decode from bech32 v0/v1, base58check and
+  cashaddr; wrong-network, unknown witness versions, dust, duplicate inputs, fee >= amount and
+  inputs != outputs + fee are rejected. DOGE inputs must carry `prevTx`, which is hashed against
+  `txid` and checked to pay this key at the claimed value, because a legacy signature does not
+  commit to the amount
+- SOL (compute budget optional), NEAR, Aptos, Stellar (memo text/id, createAccount), XRP
+  (destination tag), Tron (TRX and TRC-20 with mandatory fee limit), Sui (multi-coin gas),
+  TON (v4r2, state init on seqno 0, comment tails, full BOC serializer/parser with CRC32C)
+- every request object rejects unknown fields; amounts must be positive and in range; self-sends
+  are refused where the chain charges for them
+- vectors: `scripts/fixtures` (bitcoinjs-lib, bitcore-lib-cash, @solana/web3.js, near-js, aptos
+  ts-sdk, stellar-sdk, xrpl, tronweb, @mysten/sui, @ton/ton, ethers). `npm run build` there
+  regenerates `crates/core/testdata` byte-identically
+
+Bugs found while doing it:
+- Tron addresses must hash the uncompressed key; tronweb's `computeAddress` on a compressed key
+  yields a different, valid-looking address. The fixture was wrong, the core was right
+- the BOC serializer indexed `usize::to_be_bytes()[8 - w..]`, which panics on wasm32 where usize
+  is 4 bytes. Native tests passed; the WASM bundle crashed on every TON transaction until run in Node
+- BOC parsing could overflow `count * offset` on hostile input; now checked
+
 - **[17]** (2026-11-26 00:29) Core refactor: single Wallet type over FFI/WASM, JSON-RPC tx + EIP-712 signing verified against ethers, vault keeps BIP-39 passphrase and authenticates header, swap min-out from net output without overflow, EIP-55 parsing, strict SLIP-0010 paths
 - **[17]** (2026-11-26) Core refactor: one `Wallet` type, JSON-RPC signing, vault and parsing fixes
 

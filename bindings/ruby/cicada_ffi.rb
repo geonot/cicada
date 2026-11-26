@@ -190,6 +190,27 @@ end
     end
   end
 
+  # The Record type SignedTransaction.
+
+  def self.check_lower_TypeSignedTransaction(v)
+    
+    
+    RustBuffer.check_lower_Optionalbytes(v.signature)
+  end
+
+  def self.alloc_from_TypeSignedTransaction(v)
+    RustBuffer.allocWithBuilder do |builder|
+      builder.write_TypeSignedTransaction(v)
+      return builder.finalize
+    end
+  end
+
+  def consume_into_TypeSignedTransaction
+    consumeWithStream do |stream|
+      return stream.read_TypeSignedTransaction
+    end
+  end
+
   # Error enum - generate alloc_from for callback error serialization
   def self.alloc_from_TypeFfiError(v)
     RustBuffer.allocWithBuilder do |builder|
@@ -205,6 +226,27 @@ end
     end
   end
   
+
+  # The Optional<T> type for bytes.
+
+  def self.check_lower_Optionalbytes(v)
+    if !v.nil?
+      
+    end
+  end
+
+  def self.alloc_from_Optionalbytes(v)
+    RustBuffer.allocWithBuilder do |builder|
+      builder.write_Optionalbytes(v)
+      return builder.finalize()
+    end
+  end
+
+  def consume_into_Optionalbytes
+    consumeWithStream do |stream|
+      return stream.read_Optionalbytes
+    end
+  end
 
   # The Sequence<T> type for TypeChainInfo.
 
@@ -319,6 +361,16 @@ class RustBufferStream
     )
   end
 
+  # The Record type SignedTransaction.
+
+  def read_TypeSignedTransaction
+    SignedTransaction.new(
+      raw: read_bytes,
+      id: read_string,
+      signature: read_Optionalbytes
+    )
+  end
+
   
 
   
@@ -345,6 +397,21 @@ class RustBufferStream
     raise InternalError, 'Unexpected variant tag for TypeFfiError'
   end
   
+
+  
+  # The Optional<T> type for bytes.
+
+  def read_Optionalbytes
+    flag = unpack_from 1, 'c'
+
+    if flag == 0
+      return nil
+    elsif flag == 1
+      return read_bytes
+    else
+      raise InternalError, 'Unexpected flag byte for Optionalbytes'
+    end
+  end
 
   # The Sequence<T> type for TypeChainInfo.
 
@@ -444,6 +511,14 @@ class RustBufferBuilder
     self.write_bool(v.is_secp256k1)
   end
 
+  # The Record type SignedTransaction.
+
+  def write_TypeSignedTransaction(v)
+    self.write_bytes(v.raw)
+    self.write_string(v.id)
+    self.write_Optionalbytes(v.signature)
+  end
+
   # The Error type FfiError - write for callback error returns.
 
   def write_TypeFfiError(v)
@@ -463,6 +538,17 @@ class RustBufferBuilder
     end
   end
   
+
+  # The Optional<T> type for bytes.
+
+  def write_Optionalbytes(v)
+    if v.nil?
+      pack_into(1, 'c', 0)
+    else
+      pack_into(1, 'c', 1)
+      self.write_bytes(v)
+    end
+  end
 
   # The Sequence<T> type for TypeChainInfo.
 
@@ -838,7 +924,7 @@ module UniFFILib
     RustBuffer.by_value
   
   attach_function :uniffi_cicada_ffi_fn_method_walletsession_sign_transaction,
-    [:uint64, RustBuffer.by_value, :uint32, :uint32, RustCallStatus.by_ref],
+    [:uint64, RustBuffer.by_value, RustBuffer.by_value, :uint32, :uint32, RustCallStatus.by_ref],
     RustBuffer.by_value
   
   attach_function :uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data,
@@ -1135,6 +1221,32 @@ class ChainInfo
   
 end
   
+  # Record type SignedTransaction
+class SignedTransaction
+  attr_reader :raw, :id, :signature
+
+  def initialize(raw:, id:, signature:)
+    @raw = raw
+    @id = id
+    @signature = signature
+  end
+
+  def ==(other)
+    if @raw != other.raw
+      return false
+    end
+    if @id != other.id
+      return false
+    end
+    if @signature != other.signature
+      return false
+    end
+
+    true
+  end
+  
+end
+  
 
   
   
@@ -1257,15 +1369,17 @@ end
     result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_seal,uniffi_clone_handle(),RustBuffer.alloc_from_string(passphrase))
     return result.consume_into_bytes
   end
-  def sign_transaction(tx_json, account, index)
+  def sign_transaction(chain, tx_json, account, index)
+        chain = ::CicadaFfi::uniffi_utf8(chain)
+        
         tx_json = ::CicadaFfi::uniffi_utf8(tx_json)
         
         account = ::CicadaFfi::uniffi_in_range(account, "u32", 0, 2**32)
         
         index = ::CicadaFfi::uniffi_in_range(index, "u32", 0, 2**32)
         
-    result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_sign_transaction,uniffi_clone_handle(),RustBuffer.alloc_from_string(tx_json),account,index)
-    return result.consume_into_bytes
+    result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_sign_transaction,uniffi_clone_handle(),RustBuffer.alloc_from_string(chain),RustBuffer.alloc_from_string(tx_json),account,index)
+    return result.consume_into_TypeSignedTransaction
   end
   def sign_typed_data(typed_json, account, index)
         typed_json = ::CicadaFfi::uniffi_utf8(typed_json)

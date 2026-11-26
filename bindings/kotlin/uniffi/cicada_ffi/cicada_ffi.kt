@@ -733,7 +733,7 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_seal(`ptr`: Long,`passphrase`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
-    external fun uniffi_cicada_ffi_fn_method_walletsession_sign_transaction(`ptr`: Long,`txJson`: RustBuffer.ByValue,`account`: Int,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_cicada_ffi_fn_method_walletsession_sign_transaction(`ptr`: Long,`chain`: RustBuffer.ByValue,`txJson`: RustBuffer.ByValue,`account`: Int,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data(`ptr`: Long,`typedJson`: RustBuffer.ByValue,`account`: Int,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -873,7 +873,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_seal() and 0xFFFF) != 36651) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction() and 0xFFFF) != 53655) {
+    if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction() and 0xFFFF) != 35546) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data() and 0xFFFF) != 13198) {
@@ -1273,7 +1273,7 @@ public interface WalletSessionInterface {
     
     fun `seal`(`passphrase`: kotlin.String): kotlin.ByteArray
     
-    fun `signTransaction`(`txJson`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.ByteArray
+    fun `signTransaction`(`chain`: kotlin.String, `txJson`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): SignedTransaction
     
     fun `signTypedData`(`typedJson`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.ByteArray
     
@@ -1444,13 +1444,14 @@ open class WalletSession: Disposable, AutoCloseable, WalletSessionInterface
     
 
     
-    @Throws(FfiException::class)override fun `signTransaction`(`txJson`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.ByteArray {
-            return FfiConverterByteArray.lift(
+    @Throws(FfiException::class)override fun `signTransaction`(`chain`: kotlin.String, `txJson`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): SignedTransaction {
+            return FfiConverterTypeSignedTransaction.lift(
     callWithHandle {
     uniffiRustCallWithError(FfiException) { _status ->
     UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_transaction(
         it,
         
+        FfiConverterString.lower(`chain`),
         FfiConverterString.lower(`txJson`),
         FfiConverterUInt.lower(`account`),
         FfiConverterUInt.lower(`index`),_status)
@@ -1599,6 +1600,49 @@ public object FfiConverterTypeChainInfo: FfiConverterRustBuffer<ChainInfo> {
 
 
 
+data class SignedTransaction (
+    var `raw`: kotlin.ByteArray
+    , 
+    var `id`: kotlin.String
+    , 
+    var `signature`: kotlin.ByteArray?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSignedTransaction: FfiConverterRustBuffer<SignedTransaction> {
+    override fun read(buf: ByteBuffer): SignedTransaction {
+        return SignedTransaction(
+            FfiConverterByteArray.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SignedTransaction) = (
+            FfiConverterByteArray.allocationSize(value.`raw`) +
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterOptionalByteArray.allocationSize(value.`signature`)
+    )
+
+    override fun write(value: SignedTransaction, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`raw`, buf)
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterOptionalByteArray.write(value.`signature`, buf)
+    }
+}
+
+
+
 
 
 sealed class FfiException: kotlin.Exception() {
@@ -1693,6 +1737,38 @@ public object FfiConverterTypeFfiError : FfiConverterRustBuffer<FfiException> {
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
     }
 
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalByteArray: FfiConverterRustBuffer<kotlin.ByteArray?> {
+    override fun read(buf: ByteBuffer): kotlin.ByteArray? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterByteArray.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.ByteArray?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterByteArray.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.ByteArray?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterByteArray.write(value, buf)
+        }
+    }
 }
 
 

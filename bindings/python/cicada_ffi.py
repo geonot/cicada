@@ -534,7 +534,7 @@ def _uniffi_check_api_checksums(lib):
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_seal() != 36651:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    if lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction() != 53655:
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction() != 35546:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data() != 13198:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
@@ -636,6 +636,7 @@ _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_seal.argtypes = (
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_seal.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_transaction.argtypes = (
     ctypes.c_uint64,
+    _UniffiRustBuffer,
     _UniffiRustBuffer,
     ctypes.c_uint32,
     ctypes.c_uint32,
@@ -794,6 +795,93 @@ class _UniffiFfiConverterTypeChainInfo(_UniffiConverterRustBuffer):
         _UniffiFfiConverterUInt32.write(value.slip44, buf)
         _UniffiFfiConverterBoolean.write(value.is_secp256k1, buf)
 
+class _UniffiFfiConverterBytes(_UniffiConverterRustBuffer):
+    @staticmethod
+    def read(buf):
+        size = buf.read_i32()
+        if size < 0:
+            raise InternalError("Unexpected negative byte string length")
+        return buf.read(size)
+
+    @staticmethod
+    def check_lower(value):
+        try:
+            memoryview(value)
+        except TypeError:
+            raise TypeError("a bytes-like object is required, not {!r}".format(type(value).__name__))
+
+    @staticmethod
+    def write(value, buf):
+        buf.write_i32(len(value))
+        buf.write(value)
+
+class _UniffiFfiConverterOptionalBytes(_UniffiConverterRustBuffer):
+    @classmethod
+    def check_lower(cls, value):
+        if value is not None:
+            _UniffiFfiConverterBytes.check_lower(value)
+
+    @classmethod
+    def write(cls, value, buf):
+        if value is None:
+            buf.write_u8(0)
+            return
+
+        buf.write_u8(1)
+        _UniffiFfiConverterBytes.write(value, buf)
+
+    @classmethod
+    def read(cls, buf):
+        flag = buf.read_u8()
+        if flag == 0:
+            return None
+        elif flag == 1:
+            return _UniffiFfiConverterBytes.read(buf)
+        else:
+            raise InternalError("Unexpected flag byte for optional type")
+
+@dataclass
+class SignedTransaction:
+    def __init__(self, *, raw:bytes, id:str, signature:typing.Optional[bytes]):
+        self.raw = raw
+        self.id = id
+        self.signature = signature
+        
+        
+
+    
+    def __str__(self):
+        return "SignedTransaction(raw={}, id={}, signature={})".format(self.raw, self.id, self.signature)
+    def __eq__(self, other):
+        if self.raw != other.raw:
+            return False
+        if self.id != other.id:
+            return False
+        if self.signature != other.signature:
+            return False
+        return True
+
+class _UniffiFfiConverterTypeSignedTransaction(_UniffiConverterRustBuffer):
+    @staticmethod
+    def read(buf):
+        return SignedTransaction(
+            raw=_UniffiFfiConverterBytes.read(buf),
+            id=_UniffiFfiConverterString.read(buf),
+            signature=_UniffiFfiConverterOptionalBytes.read(buf),
+        )
+
+    @staticmethod
+    def check_lower(value):
+        _UniffiFfiConverterBytes.check_lower(value.raw)
+        _UniffiFfiConverterString.check_lower(value.id)
+        _UniffiFfiConverterOptionalBytes.check_lower(value.signature)
+
+    @staticmethod
+    def write(value, buf):
+        _UniffiFfiConverterBytes.write(value.raw, buf)
+        _UniffiFfiConverterString.write(value.id, buf)
+        _UniffiFfiConverterOptionalBytes.write(value.signature, buf)
+
 
 
 # FfiError
@@ -883,26 +971,6 @@ class _UniffiFfiConverterTypeFfiError(_UniffiConverterRustBuffer):
         if isinstance(value, FfiError.BadPassphrase):
             buf.write_i32(3)
 
-class _UniffiFfiConverterBytes(_UniffiConverterRustBuffer):
-    @staticmethod
-    def read(buf):
-        size = buf.read_i32()
-        if size < 0:
-            raise InternalError("Unexpected negative byte string length")
-        return buf.read(size)
-
-    @staticmethod
-    def check_lower(value):
-        try:
-            memoryview(value)
-        except TypeError:
-            raise TypeError("a bytes-like object is required, not {!r}".format(type(value).__name__))
-
-    @staticmethod
-    def write(value, buf):
-        buf.write_i32(len(value))
-        buf.write(value)
-
 
 class WalletSessionProtocol(typing.Protocol):
     
@@ -914,7 +982,7 @@ class WalletSessionProtocol(typing.Protocol):
         raise NotImplementedError
     def seal(self, passphrase: str) -> bytes:
         raise NotImplementedError
-    def sign_transaction(self, tx_json: str,account: int,index: int) -> bytes:
+    def sign_transaction(self, chain: str,tx_json: str,account: int,index: int) -> SignedTransaction:
         raise NotImplementedError
     def sign_typed_data(self, typed_json: str,account: int,index: int) -> bytes:
         raise NotImplementedError
@@ -1063,8 +1131,10 @@ class WalletSession(WalletSessionProtocol):
             *_uniffi_lowered_args,
         )
         return _uniffi_lift_return(_uniffi_ffi_result)
-    def sign_transaction(self, tx_json: str,account: int,index: int) -> bytes:
+    def sign_transaction(self, chain: str,tx_json: str,account: int,index: int) -> SignedTransaction:
         
+        _UniffiFfiConverterString.check_lower(chain)
+
         _UniffiFfiConverterString.check_lower(tx_json)
 
         _UniffiFfiConverterUInt32.check_lower(account)
@@ -1072,11 +1142,12 @@ class WalletSession(WalletSessionProtocol):
         _UniffiFfiConverterUInt32.check_lower(index)
         _uniffi_lowered_args = (
             self._uniffi_clone_handle(),
+            _UniffiFfiConverterString.lower(chain),
             _UniffiFfiConverterString.lower(tx_json),
             _UniffiFfiConverterUInt32.lower(account),
             _UniffiFfiConverterUInt32.lower(index),
         )
-        _uniffi_lift_return = _UniffiFfiConverterBytes.lift
+        _uniffi_lift_return = _UniffiFfiConverterTypeSignedTransaction.lift
         _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
         _uniffi_ffi_result = _uniffi_rust_call_with_error(
             _uniffi_error_converter,
@@ -1173,6 +1244,7 @@ __all__ = [
     "InternalError",
     "FfiError",
     "ChainInfo",
+    "SignedTransaction",
     "supported_chains",
     "WalletSession",
     "WalletSessionProtocol",
