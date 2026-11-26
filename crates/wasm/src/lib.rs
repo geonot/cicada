@@ -117,6 +117,86 @@ impl WasmWallet {
     pub fn sign_typed_data(&self, typed_json: &str, account: u32, index: u32) -> Result<Vec<u8>, JsError> {
         self.0.sign_typed_data(&json(typed_json)?, account, index).map(Vec::from).map_err(err)
     }
+
+    #[wasm_bindgen(js_name = reviewEvmTransaction)]
+    pub fn review_evm_transaction(&self, tx_json: &str, account: u32, index: u32) -> Result<String, JsError> {
+        Ok(self.0.review_evm_transaction(&json(tx_json)?, account, index).map_err(err)?.to_json().to_string())
+    }
+
+    #[wasm_bindgen(js_name = evmReplacement)]
+    pub fn evm_replacement(
+        &self,
+        tx_json: &str,
+        cancel: bool,
+        fees_json: Option<String>,
+        account: u32,
+        index: u32,
+    ) -> Result<String, JsError> {
+        let fees = fees_json.as_deref().map(json).transpose()?;
+        Ok(self.0.evm_replacement(&json(tx_json)?, cancel, fees.as_ref(), account, index).map_err(err)?.to_string())
+    }
+
+    #[wasm_bindgen(js_name = importPrivateKey)]
+    pub fn import_private_key(&mut self, chain: &str, key: &str, label: &str) -> Result<String, JsError> {
+        Ok(account_json(&self.0.import_private_key(chain_of(chain)?, key, label).map_err(err)?).to_string())
+    }
+
+    #[wasm_bindgen(js_name = addWatchOnly)]
+    pub fn add_watch_only(&mut self, chain: &str, address_or_xpub: &str, label: &str) -> Result<String, JsError> {
+        Ok(account_json(&self.0.add_watch_only(chain_of(chain)?, address_or_xpub, label).map_err(err)?).to_string())
+    }
+
+    #[wasm_bindgen(js_name = accountsJson)]
+    pub fn accounts_json(&self) -> Result<String, JsError> {
+        let list: Vec<serde_json::Value> = self.0.accounts().map_err(err)?.iter().map(account_json).collect();
+        Ok(serde_json::Value::from(list).to_string())
+    }
+
+    #[wasm_bindgen(js_name = removeAccount)]
+    pub fn remove_account(&mut self, id: u32) -> Result<(), JsError> {
+        self.0.remove_account(id).map_err(err)
+    }
+
+    #[wasm_bindgen(js_name = accountAddress)]
+    pub fn account_address(&self, id: u32, change: bool, index: u32) -> Result<String, JsError> {
+        self.0.account_address(id, change, index).map_err(err)
+    }
+
+    #[wasm_bindgen(js_name = signWithAccount)]
+    pub fn sign_with_account(&self, id: u32, tx_json: &str) -> Result<SignedTransaction, JsError> {
+        signed(self.0.sign_with_account(id, &json(tx_json)?).map_err(err)?)
+    }
+}
+
+fn account_json(a: &cicada_core::accounts::AccountInfo) -> serde_json::Value {
+    serde_json::json!({
+        "id": a.id,
+        "chain": a.chain.id(),
+        "kind": a.kind,
+        "label": a.label,
+        "address": a.address,
+        "canSign": a.can_sign,
+    })
+}
+
+#[wasm_bindgen(js_name = validateAddress)]
+pub fn validate_address(chain: &str, address: &str) -> Result<String, JsError> {
+    let v = cicada_core::validate::validate(chain_of(chain)?, address).map_err(err)?;
+    Ok(serde_json::json!({ "normalized": v.normalized, "kind": v.kind, "tag": v.tag }).to_string())
+}
+
+#[wasm_bindgen(js_name = reviewTypedData)]
+pub fn review_typed_data(typed_json: &str, expected_chain_id: Option<u32>, now: f64) -> Result<String, JsError> {
+    if !(0.0..=9_007_199_254_740_991.0).contains(&now) || now.fract() != 0.0 {
+        return Err(err("now must be a non-negative integer of seconds"));
+    }
+    let review = cicada_core::review::typed_data(&json(typed_json)?, expected_chain_id.map(u64::from), now as u64);
+    Ok(review.map_err(err)?.to_json().to_string())
+}
+
+#[wasm_bindgen(js_name = reviewPersonalMessage)]
+pub fn review_personal_message(message: &[u8]) -> String {
+    cicada_core::review::personal_message(message).to_json().to_string()
 }
 
 #[wasm_bindgen(js_name = supportedChains)]

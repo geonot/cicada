@@ -79,6 +79,9 @@ crates/core/src/
   vault.rs        Argon2id + XChaCha20-Poly1305, header authenticated as AAD
   swap.rs         quote safety guards (no networking)
   wallet.rs       Wallet: the only type the bindings wrap
+  validate.rs     per-chain address validation + normalisation (T-2), XRPL X-addresses
+  review.rs       decoded EVM tx / EIP-712 / personal_sign review with risk flags (D-3, S-3, SW-7)
+  accounts.rs     imported private keys and watch-only addresses/xpubs (K-6, K-9), sealed in the vault
   signing/
     utxo.rs       BTC/LTC P2WPKH, BTC P2TR key path, DOGE legacy, BCH FORKID; fee-rate guards
     taproot.rs    BIP-341 TapTweak + BIP-340 Schnorr
@@ -125,6 +128,10 @@ address(chain, account, index) | taproot_address(account, change, index)
 sign_transaction(chain, tx_json, account, index)     -> {raw, id, signature?, vsize?}
 sign_psbt(psbt_bytes)                                -> {psbt, signed_inputs, fee, outputs[{address, value, change}], tx?}
 personal_sign(message, ...) | sign_typed_data(json, ...) -> r||s||v
+validate_address(chain, s)                           -> {normalized, kind, tag?}
+review_evm_transaction | review_typed_data | review_personal_message -> {action, details, flags}
+evm_replacement(tx, cancel, fees?)                   -> replacement tx (same nonce, fees +10%)
+import_private_key | add_watch_only | accounts | remove_account | account_address | sign_with_account
 ```
 
 No private key crosses the boundary in either direction. Requests are JSON, and unknown fields,
@@ -143,6 +150,13 @@ Guards enforced in the core, not the UI:
 - **Account chains** — refuse sends to program/system ids and self-sends where meaningless.
   Solana SPL tokens only use SPL Token or Token-2022, and TON jetton `forwardTonAmount` must be
   less than the attached TON amount.
+- **EVM** — gas limit 21k..30M; chainId 0 refused; max network fee above 10 native units refused
+  unless the request sets `allowHighFee`. Token transfers (`token: {standard, ...}`) build their own
+  calldata and may not also send value. Replacements keep the nonce and raise every fee field ≥10%.
+- **XRPL** — issued currencies and TrustSet, X-address destinations whose embedded tag may not
+  conflict with `destinationTag`; testnet X-addresses refused.
+- **Imported / watch-only** — uncompressed or wrong-network WIF refused; keypair formats must match
+  their public half; xprv refused for watch-only; watch-only accounts can never sign.
 - **Vault** — the header (including KDF params) is AEAD-authenticated. Params are bounded
   (m ≤ 256 MiB, t ≤ 16, p ≤ 8) before Argon2 runs, so an imported blob cannot stall the device.
 
@@ -308,7 +322,7 @@ future "make swaps more profitable" change fails CI rather than shipping.
 
 ### 6.2 Test coverage today
 
-76 tests (50 core unit, 21 vector/fixture, 5 FFI end-to-end), all passing; `cargo clippy` and
+89 tests (55 core unit, 28 vector/fixture, 6 FFI end-to-end), all passing; `cargo clippy` and
 `cargo fmt` clean. The WASM bundle is additionally run in Node against the same fixtures, because
 native tests do not catch 32-bit `usize` bugs.
 
@@ -316,7 +330,9 @@ native tests do not catch 32-bit `usize` bugs.
 |---|---|
 | BIP-39 / BIP-32 / SLIP-0010 | official vectors |
 | Addresses (13 chains + BIP-86) | exact strings, cross-checked against an independent implementation |
-| EVM tx, EIP-191, EIP-712 | ethers v6 |
+| EVM tx, ERC-20/721/1155 calldata, EIP-191, EIP-712 | ethers v6 |
+| XRPL issued currency, TrustSet, X-address | xrpl.js, ripple-address-codec |
+| Imported keys, xpub/ypub/zpub watch-only | each chain's SDK, bitcoinjs bip32 |
 | BTC/LTC/DOGE/BCH incl. P2TR, vsize | bitcoinjs-lib, bitcore-lib-cash |
 | PSBT sign/finalize/extract | bitcoinjs-lib `Psbt` |
 | SOL + SPL, NEAR, APT, XLM, XRP, TRX (+TRC-20), SUI, TON (+jettons) | each chain's official SDK |

@@ -524,13 +524,33 @@ def _uniffi_check_contract_api_version(lib):
         raise InternalError("UniFFI contract version mismatch: try cleaning and rebuilding your project")
 
 def _uniffi_check_api_checksums(lib):
+    if lib.uniffi_cicada_ffi_checksum_func_review_personal_message() != 12087:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_review_typed_data() != 13867:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_supported_chains() != 34854:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_validate_address() != 44915:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_account_address() != 62287:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_accounts() != 18218:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_add_watch_only() != 65521:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_address() != 19630:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_evm_replacement() != 20587:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_export_mnemonic() != 31346:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_import_private_key() != 22194:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_personal_sign() != 64801:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_remove_account() != 42932:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_review_evm_transaction() != 32907:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_seal() != 36651:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
@@ -539,6 +559,8 @@ def _uniffi_check_api_checksums(lib):
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction() != 35546:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data() != 13198:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_with_account() != 59559:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_taproot_address() != 49812:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
@@ -577,18 +599,48 @@ _UniffiLib.ffi_cicada_ffi_rustbuffer_reserve.restype = _UniffiRustBuffer
 _UniffiLib.ffi_cicada_ffi_uniffi_contract_version.argtypes = (
 )
 _UniffiLib.ffi_cicada_ffi_uniffi_contract_version.restype = ctypes.c_uint32
+_UniffiLib.uniffi_cicada_ffi_checksum_func_review_personal_message.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_review_personal_message.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_review_typed_data.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_review_typed_data.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_func_supported_chains.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_func_supported_chains.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_validate_address.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_validate_address.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_account_address.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_account_address.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_accounts.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_accounts.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_add_watch_only.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_add_watch_only.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_address.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_address.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_evm_replacement.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_evm_replacement.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_export_mnemonic.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_export_mnemonic.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_import_private_key.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_import_private_key.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_personal_sign.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_personal_sign.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_remove_account.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_remove_account.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_review_evm_transaction.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_review_evm_transaction.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_seal.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_seal.restype = ctypes.c_uint16
@@ -601,6 +653,9 @@ _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction.rest
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_with_account.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_with_account.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_taproot_address.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_taproot_address.restype = ctypes.c_uint16
@@ -613,10 +668,49 @@ _UniffiLib.uniffi_cicada_ffi_checksum_constructor_walletsession_open.restype = c
 _UniffiLib.uniffi_cicada_ffi_checksum_constructor_walletsession_restore.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_constructor_walletsession_restore.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_fn_func_review_personal_message.argtypes = (
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_review_personal_message.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_func_review_typed_data.argtypes = (
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_review_typed_data.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_func_supported_chains.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_cicada_ffi_fn_func_supported_chains.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_func_validate_address.argtypes = (
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_validate_address.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_account_address.argtypes = (
+    ctypes.c_uint64,
+    ctypes.c_uint32,
+    ctypes.c_int8,
+    ctypes.c_uint32,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_account_address.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_accounts.argtypes = (
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_accounts.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_add_watch_only.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_add_watch_only.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_address.argtypes = (
     ctypes.c_uint64,
     _UniffiRustBuffer,
@@ -625,11 +719,29 @@ _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_address.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_address.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_evm_replacement.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_int8,
+    _UniffiRustBuffer,
+    ctypes.c_uint32,
+    ctypes.c_uint32,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_evm_replacement.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_export_mnemonic.argtypes = (
     ctypes.c_uint64,
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_export_mnemonic.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_import_private_key.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_import_private_key.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_personal_sign.argtypes = (
     ctypes.c_uint64,
     _UniffiRustBuffer,
@@ -638,6 +750,20 @@ _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_personal_sign.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_personal_sign.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_remove_account.argtypes = (
+    ctypes.c_uint64,
+    ctypes.c_uint32,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_remove_account.restype = None
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_review_evm_transaction.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    ctypes.c_uint32,
+    ctypes.c_uint32,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_review_evm_transaction.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_seal.argtypes = (
     ctypes.c_uint64,
     _UniffiRustBuffer,
@@ -667,6 +793,13 @@ _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data.argtypes = 
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_with_account.argtypes = (
+    ctypes.c_uint64,
+    ctypes.c_uint32,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_with_account.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_taproot_address.argtypes = (
     ctypes.c_uint64,
     ctypes.c_uint32,
@@ -711,6 +844,19 @@ _uniffi_check_contract_api_version(_UniffiLib)
 # Public interface members begin here.
 
 
+class _UniffiFfiConverterUInt32(_UniffiConverterPrimitiveInt):
+    CLASS_NAME = "u32"
+    VALUE_MIN = 0
+    VALUE_MAX = 2**32
+
+    @staticmethod
+    def read(buf):
+        return buf.read_u32()
+
+    @staticmethod
+    def write(value, buf):
+        buf.write_u32(value)
+
 class _UniffiFfiConverterString:
     @staticmethod
     def check_lower(value):
@@ -743,19 +889,6 @@ class _UniffiFfiConverterString:
             builder.write(value.encode("utf-8"))
             return builder.finalize()
 
-class _UniffiFfiConverterUInt32(_UniffiConverterPrimitiveInt):
-    CLASS_NAME = "u32"
-    VALUE_MIN = 0
-    VALUE_MAX = 2**32
-
-    @staticmethod
-    def read(buf):
-        return buf.read_u32()
-
-    @staticmethod
-    def write(value, buf):
-        buf.write_u32(value)
-
 class _UniffiFfiConverterBoolean:
     @classmethod
     def check_lower(cls, value):
@@ -776,6 +909,66 @@ class _UniffiFfiConverterBoolean:
     @classmethod
     def write(cls, value, buf):
         buf.write_u8(value)
+
+@dataclass
+class Account:
+    def __init__(self, *, id:int, chain:str, kind:str, label:str, address:str, can_sign:bool):
+        self.id = id
+        self.chain = chain
+        self.kind = kind
+        self.label = label
+        self.address = address
+        self.can_sign = can_sign
+        
+        
+
+    
+    def __str__(self):
+        return "Account(id={}, chain={}, kind={}, label={}, address={}, can_sign={})".format(self.id, self.chain, self.kind, self.label, self.address, self.can_sign)
+    def __eq__(self, other):
+        if self.id != other.id:
+            return False
+        if self.chain != other.chain:
+            return False
+        if self.kind != other.kind:
+            return False
+        if self.label != other.label:
+            return False
+        if self.address != other.address:
+            return False
+        if self.can_sign != other.can_sign:
+            return False
+        return True
+
+class _UniffiFfiConverterTypeAccount(_UniffiConverterRustBuffer):
+    @staticmethod
+    def read(buf):
+        return Account(
+            id=_UniffiFfiConverterUInt32.read(buf),
+            chain=_UniffiFfiConverterString.read(buf),
+            kind=_UniffiFfiConverterString.read(buf),
+            label=_UniffiFfiConverterString.read(buf),
+            address=_UniffiFfiConverterString.read(buf),
+            can_sign=_UniffiFfiConverterBoolean.read(buf),
+        )
+
+    @staticmethod
+    def check_lower(value):
+        _UniffiFfiConverterUInt32.check_lower(value.id)
+        _UniffiFfiConverterString.check_lower(value.chain)
+        _UniffiFfiConverterString.check_lower(value.kind)
+        _UniffiFfiConverterString.check_lower(value.label)
+        _UniffiFfiConverterString.check_lower(value.address)
+        _UniffiFfiConverterBoolean.check_lower(value.can_sign)
+
+    @staticmethod
+    def write(value, buf):
+        _UniffiFfiConverterUInt32.write(value.id, buf)
+        _UniffiFfiConverterString.write(value.chain, buf)
+        _UniffiFfiConverterString.write(value.kind, buf)
+        _UniffiFfiConverterString.write(value.label, buf)
+        _UniffiFfiConverterString.write(value.address, buf)
+        _UniffiFfiConverterBoolean.write(value.can_sign, buf)
 
 @dataclass
 class ChainInfo:
@@ -1148,6 +1341,73 @@ class _UniffiFfiConverterTypeSignedPsbt(_UniffiConverterRustBuffer):
         _UniffiFfiConverterSequenceTypePsbtOutput.write(value.outputs, buf)
         _UniffiFfiConverterOptionalTypeSignedTransaction.write(value.transaction, buf)
 
+class _UniffiFfiConverterOptionalUInt32(_UniffiConverterRustBuffer):
+    @classmethod
+    def check_lower(cls, value):
+        if value is not None:
+            _UniffiFfiConverterUInt32.check_lower(value)
+
+    @classmethod
+    def write(cls, value, buf):
+        if value is None:
+            buf.write_u8(0)
+            return
+
+        buf.write_u8(1)
+        _UniffiFfiConverterUInt32.write(value, buf)
+
+    @classmethod
+    def read(cls, buf):
+        flag = buf.read_u8()
+        if flag == 0:
+            return None
+        elif flag == 1:
+            return _UniffiFfiConverterUInt32.read(buf)
+        else:
+            raise InternalError("Unexpected flag byte for optional type")
+
+@dataclass
+class ValidatedAddress:
+    def __init__(self, *, normalized:str, kind:str, tag:typing.Optional[int]):
+        self.normalized = normalized
+        self.kind = kind
+        self.tag = tag
+        
+        
+
+    
+    def __str__(self):
+        return "ValidatedAddress(normalized={}, kind={}, tag={})".format(self.normalized, self.kind, self.tag)
+    def __eq__(self, other):
+        if self.normalized != other.normalized:
+            return False
+        if self.kind != other.kind:
+            return False
+        if self.tag != other.tag:
+            return False
+        return True
+
+class _UniffiFfiConverterTypeValidatedAddress(_UniffiConverterRustBuffer):
+    @staticmethod
+    def read(buf):
+        return ValidatedAddress(
+            normalized=_UniffiFfiConverterString.read(buf),
+            kind=_UniffiFfiConverterString.read(buf),
+            tag=_UniffiFfiConverterOptionalUInt32.read(buf),
+        )
+
+    @staticmethod
+    def check_lower(value):
+        _UniffiFfiConverterString.check_lower(value.normalized)
+        _UniffiFfiConverterString.check_lower(value.kind)
+        _UniffiFfiConverterOptionalUInt32.check_lower(value.tag)
+
+    @staticmethod
+    def write(value, buf):
+        _UniffiFfiConverterString.write(value.normalized, buf)
+        _UniffiFfiConverterString.write(value.kind, buf)
+        _UniffiFfiConverterOptionalUInt32.write(value.tag, buf)
+
 
 
 # FfiError
@@ -1237,14 +1497,51 @@ class _UniffiFfiConverterTypeFfiError(_UniffiConverterRustBuffer):
         if isinstance(value, FfiError.BadPassphrase):
             buf.write_i32(3)
 
+class _UniffiFfiConverterSequenceTypeAccount(_UniffiConverterRustBuffer):
+    @classmethod
+    def check_lower(cls, value):
+        for item in value:
+            _UniffiFfiConverterTypeAccount.check_lower(item)
+
+    @classmethod
+    def write(cls, value, buf):
+        items = len(value)
+        buf.write_i32(items)
+        for item in value:
+            _UniffiFfiConverterTypeAccount.write(item, buf)
+
+    @classmethod
+    def read(cls, buf):
+        count = buf.read_i32()
+        if count < 0:
+            raise InternalError("Unexpected negative sequence length")
+
+        return [
+            _UniffiFfiConverterTypeAccount.read(buf) for i in range(count)
+        ]
+
 
 class WalletSessionProtocol(typing.Protocol):
     
+    def account_address(self, id: int,change: bool,index: int) -> str:
+        raise NotImplementedError
+    def accounts(self, ) -> typing.List[Account]:
+        raise NotImplementedError
+    def add_watch_only(self, chain: str,address_or_xpub: str,label: str) -> Account:
+        raise NotImplementedError
     def address(self, chain: str,account: int,index: int) -> str:
+        raise NotImplementedError
+    def evm_replacement(self, tx_json: str,cancel: bool,fees_json: typing.Optional[str],account: int,index: int) -> str:
         raise NotImplementedError
     def export_mnemonic(self, ) -> str:
         raise NotImplementedError
+    def import_private_key(self, chain: str,key: str,label: str) -> Account:
+        raise NotImplementedError
     def personal_sign(self, message: bytes,account: int,index: int) -> bytes:
+        raise NotImplementedError
+    def remove_account(self, id: int) -> None:
+        raise NotImplementedError
+    def review_evm_transaction(self, tx_json: str,account: int,index: int) -> str:
         raise NotImplementedError
     def seal(self, passphrase: str) -> bytes:
         raise NotImplementedError
@@ -1253,6 +1550,8 @@ class WalletSessionProtocol(typing.Protocol):
     def sign_transaction(self, chain: str,tx_json: str,account: int,index: int) -> SignedTransaction:
         raise NotImplementedError
     def sign_typed_data(self, typed_json: str,account: int,index: int) -> bytes:
+        raise NotImplementedError
+    def sign_with_account(self, id: int,tx_json: str) -> SignedTransaction:
         raise NotImplementedError
     def taproot_address(self, account: int,change: bool,index: int) -> str:
         raise NotImplementedError
@@ -1332,6 +1631,60 @@ class WalletSession(WalletSessionProtocol):
         inst = cls.__new__(cls)
         inst._handle = handle
         return inst
+    def account_address(self, id: int,change: bool,index: int) -> str:
+        
+        _UniffiFfiConverterUInt32.check_lower(id)
+
+        _UniffiFfiConverterBoolean.check_lower(change)
+
+        _UniffiFfiConverterUInt32.check_lower(index)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterUInt32.lower(id),
+            _UniffiFfiConverterBoolean.lower(change),
+            _UniffiFfiConverterUInt32.lower(index),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterString.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_account_address,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def accounts(self, ) -> typing.List[Account]:
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterSequenceTypeAccount.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_accounts,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def add_watch_only(self, chain: str,address_or_xpub: str,label: str) -> Account:
+        
+        _UniffiFfiConverterString.check_lower(chain)
+
+        _UniffiFfiConverterString.check_lower(address_or_xpub)
+
+        _UniffiFfiConverterString.check_lower(label)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterString.lower(chain),
+            _UniffiFfiConverterString.lower(address_or_xpub),
+            _UniffiFfiConverterString.lower(label),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeAccount.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_add_watch_only,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
     def address(self, chain: str,account: int,index: int) -> str:
         
         _UniffiFfiConverterString.check_lower(chain)
@@ -1353,6 +1706,33 @@ class WalletSession(WalletSessionProtocol):
             *_uniffi_lowered_args,
         )
         return _uniffi_lift_return(_uniffi_ffi_result)
+    def evm_replacement(self, tx_json: str,cancel: bool,fees_json: typing.Optional[str],account: int,index: int) -> str:
+        
+        _UniffiFfiConverterString.check_lower(tx_json)
+
+        _UniffiFfiConverterBoolean.check_lower(cancel)
+
+        _UniffiFfiConverterOptionalString.check_lower(fees_json)
+
+        _UniffiFfiConverterUInt32.check_lower(account)
+
+        _UniffiFfiConverterUInt32.check_lower(index)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterString.lower(tx_json),
+            _UniffiFfiConverterBoolean.lower(cancel),
+            _UniffiFfiConverterOptionalString.lower(fees_json),
+            _UniffiFfiConverterUInt32.lower(account),
+            _UniffiFfiConverterUInt32.lower(index),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterString.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_evm_replacement,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
     def export_mnemonic(self, ) -> str:
         _uniffi_lowered_args = (
             self._uniffi_clone_handle(),
@@ -1362,6 +1742,27 @@ class WalletSession(WalletSessionProtocol):
         _uniffi_ffi_result = _uniffi_rust_call_with_error(
             _uniffi_error_converter,
             _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_export_mnemonic,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def import_private_key(self, chain: str,key: str,label: str) -> Account:
+        
+        _UniffiFfiConverterString.check_lower(chain)
+
+        _UniffiFfiConverterString.check_lower(key)
+
+        _UniffiFfiConverterString.check_lower(label)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterString.lower(chain),
+            _UniffiFfiConverterString.lower(key),
+            _UniffiFfiConverterString.lower(label),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeAccount.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_import_private_key,
             *_uniffi_lowered_args,
         )
         return _uniffi_lift_return(_uniffi_ffi_result)
@@ -1383,6 +1784,42 @@ class WalletSession(WalletSessionProtocol):
         _uniffi_ffi_result = _uniffi_rust_call_with_error(
             _uniffi_error_converter,
             _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_personal_sign,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def remove_account(self, id: int) -> None:
+        
+        _UniffiFfiConverterUInt32.check_lower(id)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterUInt32.lower(id),
+        )
+        _uniffi_lift_return = lambda val: None
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_remove_account,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def review_evm_transaction(self, tx_json: str,account: int,index: int) -> str:
+        
+        _UniffiFfiConverterString.check_lower(tx_json)
+
+        _UniffiFfiConverterUInt32.check_lower(account)
+
+        _UniffiFfiConverterUInt32.check_lower(index)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterString.lower(tx_json),
+            _UniffiFfiConverterUInt32.lower(account),
+            _UniffiFfiConverterUInt32.lower(index),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterString.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_review_evm_transaction,
             *_uniffi_lowered_args,
         )
         return _uniffi_lift_return(_uniffi_ffi_result)
@@ -1461,6 +1898,24 @@ class WalletSession(WalletSessionProtocol):
             *_uniffi_lowered_args,
         )
         return _uniffi_lift_return(_uniffi_ffi_result)
+    def sign_with_account(self, id: int,tx_json: str) -> SignedTransaction:
+        
+        _UniffiFfiConverterUInt32.check_lower(id)
+
+        _UniffiFfiConverterString.check_lower(tx_json)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterUInt32.lower(id),
+            _UniffiFfiConverterString.lower(tx_json),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterTypeSignedTransaction.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_with_account,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
     def taproot_address(self, account: int,change: bool,index: int) -> str:
         
         _UniffiFfiConverterUInt32.check_lower(account)
@@ -1534,6 +1989,40 @@ class _UniffiFfiConverterSequenceTypeChainInfo(_UniffiConverterRustBuffer):
         return [
             _UniffiFfiConverterTypeChainInfo.read(buf) for i in range(count)
         ]
+def review_personal_message(message: bytes) -> str:
+    
+    _UniffiFfiConverterBytes.check_lower(message)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterBytes.lower(message),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterString.lift
+    _uniffi_error_converter = None
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_review_personal_message,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
+def review_typed_data(typed_json: str,expected_chain_id: typing.Optional[int],now: int) -> str:
+    
+    _UniffiFfiConverterString.check_lower(typed_json)
+
+    _UniffiFfiConverterOptionalUInt64.check_lower(expected_chain_id)
+
+    _UniffiFfiConverterUInt64.check_lower(now)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterString.lower(typed_json),
+        _UniffiFfiConverterOptionalUInt64.lower(expected_chain_id),
+        _UniffiFfiConverterUInt64.lower(now),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterString.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_review_typed_data,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
 def supported_chains() -> typing.List[ChainInfo]:
     _uniffi_lowered_args = (
     )
@@ -1545,15 +2034,37 @@ def supported_chains() -> typing.List[ChainInfo]:
         *_uniffi_lowered_args,
     )
     return _uniffi_lift_return(_uniffi_ffi_result)
+def validate_address(chain: str,address: str) -> ValidatedAddress:
+    
+    _UniffiFfiConverterString.check_lower(chain)
+
+    _UniffiFfiConverterString.check_lower(address)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterString.lower(chain),
+        _UniffiFfiConverterString.lower(address),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterTypeValidatedAddress.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_validate_address,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
 
 __all__ = [
     "InternalError",
     "FfiError",
+    "Account",
     "ChainInfo",
     "PsbtOutput",
     "SignedTransaction",
     "SignedPsbt",
+    "ValidatedAddress",
+    "review_personal_message",
+    "review_typed_data",
     "supported_chains",
+    "validate_address",
     "WalletSession",
     "WalletSessionProtocol",
 ]

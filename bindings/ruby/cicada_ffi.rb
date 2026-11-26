@@ -169,6 +169,30 @@ end
     end
   end
 
+  # The Record type Account.
+
+  def self.check_lower_TypeAccount(v)
+    
+    
+    
+    
+    
+    
+  end
+
+  def self.alloc_from_TypeAccount(v)
+    RustBuffer.allocWithBuilder do |builder|
+      builder.write_TypeAccount(v)
+      return builder.finalize
+    end
+  end
+
+  def consume_into_TypeAccount
+    consumeWithStream do |stream|
+      return stream.read_TypeAccount
+    end
+  end
+
   # The Record type ChainInfo.
 
   def self.check_lower_TypeChainInfo(v)
@@ -257,6 +281,27 @@ end
     end
   end
 
+  # The Record type ValidatedAddress.
+
+  def self.check_lower_TypeValidatedAddress(v)
+    
+    
+    RustBuffer.check_lower_Optionalu32(v.tag)
+  end
+
+  def self.alloc_from_TypeValidatedAddress(v)
+    RustBuffer.allocWithBuilder do |builder|
+      builder.write_TypeValidatedAddress(v)
+      return builder.finalize
+    end
+  end
+
+  def consume_into_TypeValidatedAddress
+    consumeWithStream do |stream|
+      return stream.read_TypeValidatedAddress
+    end
+  end
+
   # Error enum - generate alloc_from for callback error serialization
   def self.alloc_from_TypeFfiError(v)
     RustBuffer.allocWithBuilder do |builder|
@@ -272,6 +317,27 @@ end
     end
   end
   
+
+  # The Optional<T> type for u32.
+
+  def self.check_lower_Optionalu32(v)
+    if !v.nil?
+      
+    end
+  end
+
+  def self.alloc_from_Optionalu32(v)
+    RustBuffer.allocWithBuilder do |builder|
+      builder.write_Optionalu32(v)
+      return builder.finalize()
+    end
+  end
+
+  def consume_into_Optionalu32
+    consumeWithStream do |stream|
+      return stream.read_Optionalu32
+    end
+  end
 
   # The Optional<T> type for u64.
 
@@ -375,6 +441,27 @@ end
   def consume_into_Sequenceu32
     consumeWithStream do |stream|
       return stream.read_Sequenceu32
+    end
+  end
+
+  # The Sequence<T> type for TypeAccount.
+
+  def self.check_lower_SequenceTypeAccount(v)
+    v.each do |item|
+      RustBuffer.check_lower_TypeAccount(item)
+    end
+  end
+
+  def self.alloc_from_SequenceTypeAccount(v)
+    RustBuffer.allocWithBuilder do |builder|
+      builder.write_SequenceTypeAccount(v)
+      return builder.finalize()
+    end
+  end
+
+  def consume_into_SequenceTypeAccount
+    consumeWithStream do |stream|
+      return stream.read_SequenceTypeAccount
     end
   end
 
@@ -506,6 +593,19 @@ class RustBufferStream
     return WalletSession.uniffi_lift(handle)
   end
 
+  # The Record type Account.
+
+  def read_TypeAccount
+    Account.new(
+      id: read_u32,
+      chain: read_string,
+      kind: read_string,
+      label: read_string,
+      address: read_string,
+      can_sign: read_bool
+    )
+  end
+
   # The Record type ChainInfo.
 
   def read_TypeChainInfo
@@ -550,6 +650,16 @@ class RustBufferStream
     )
   end
 
+  # The Record type ValidatedAddress.
+
+  def read_TypeValidatedAddress
+    ValidatedAddress.new(
+      normalized: read_string,
+      kind: read_string,
+      tag: read_Optionalu32
+    )
+  end
+
   
 
   
@@ -576,6 +686,21 @@ class RustBufferStream
     raise InternalError, 'Unexpected variant tag for TypeFfiError'
   end
   
+
+  
+  # The Optional<T> type for u32.
+
+  def read_Optionalu32
+    flag = unpack_from 1, 'c'
+
+    if flag == 0
+      return nil
+    elsif flag == 1
+      return read_u32
+    else
+      raise InternalError, 'Unexpected flag byte for Optionalu32'
+    end
+  end
 
   
   # The Optional<T> type for u64.
@@ -648,6 +773,22 @@ class RustBufferStream
 
     count.times do
       items.append read_u32
+    end
+
+    items
+  end
+
+  # The Sequence<T> type for TypeAccount.
+
+  def read_SequenceTypeAccount
+    count = unpack_from 4, 'l>'
+
+    raise InternalError, 'Unexpected negative sequence length' if count.negative?
+
+    items = []
+
+    count.times do
+      items.append read_TypeAccount
     end
 
     items
@@ -764,6 +905,17 @@ class RustBufferBuilder
     pack_into(8, 'Q>', handle)
   end
 
+  # The Record type Account.
+
+  def write_TypeAccount(v)
+    self.write_u32(v.id)
+    self.write_string(v.chain)
+    self.write_string(v.kind)
+    self.write_string(v.label)
+    self.write_string(v.address)
+    self.write_bool(v.can_sign)
+  end
+
   # The Record type ChainInfo.
 
   def write_TypeChainInfo(v)
@@ -800,6 +952,14 @@ class RustBufferBuilder
     self.write_Optionalu64(v.vsize)
   end
 
+  # The Record type ValidatedAddress.
+
+  def write_TypeValidatedAddress(v)
+    self.write_string(v.normalized)
+    self.write_string(v.kind)
+    self.write_Optionalu32(v.tag)
+  end
+
   # The Error type FfiError - write for callback error returns.
 
   def write_TypeFfiError(v)
@@ -819,6 +979,17 @@ class RustBufferBuilder
     end
   end
   
+
+  # The Optional<T> type for u32.
+
+  def write_Optionalu32(v)
+    if v.nil?
+      pack_into(1, 'c', 0)
+    else
+      pack_into(1, 'c', 1)
+      self.write_u32(v)
+    end
+  end
 
   # The Optional<T> type for u64.
 
@@ -871,6 +1042,16 @@ class RustBufferBuilder
 
     items.each do |item|
       self.write_u32(item)
+    end
+  end
+
+  # The Sequence<T> type for TypeAccount.
+
+  def write_SequenceTypeAccount(items)
+    pack_into(4, 'l>', items.size)
+
+    items.each do |item|
+      self.write_TypeAccount(item)
     end
   end
 
@@ -1241,15 +1422,43 @@ module UniFFILib
     [RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
     :uint64
   
+  attach_function :uniffi_cicada_ffi_fn_method_walletsession_account_address,
+    [:uint64, :uint32, :int8, :uint32, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
+  attach_function :uniffi_cicada_ffi_fn_method_walletsession_accounts,
+    [:uint64, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
+  attach_function :uniffi_cicada_ffi_fn_method_walletsession_add_watch_only,
+    [:uint64, RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
   attach_function :uniffi_cicada_ffi_fn_method_walletsession_address,
     [:uint64, RustBuffer.by_value, :uint32, :uint32, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
+  attach_function :uniffi_cicada_ffi_fn_method_walletsession_evm_replacement,
+    [:uint64, RustBuffer.by_value, :int8, RustBuffer.by_value, :uint32, :uint32, RustCallStatus.by_ref],
     RustBuffer.by_value
   
   attach_function :uniffi_cicada_ffi_fn_method_walletsession_export_mnemonic,
     [:uint64, RustCallStatus.by_ref],
     RustBuffer.by_value
   
+  attach_function :uniffi_cicada_ffi_fn_method_walletsession_import_private_key,
+    [:uint64, RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
   attach_function :uniffi_cicada_ffi_fn_method_walletsession_personal_sign,
+    [:uint64, RustBuffer.by_value, :uint32, :uint32, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
+  attach_function :uniffi_cicada_ffi_fn_method_walletsession_remove_account,
+    [:uint64, :uint32, RustCallStatus.by_ref],
+    :void
+  
+  attach_function :uniffi_cicada_ffi_fn_method_walletsession_review_evm_transaction,
     [:uint64, RustBuffer.by_value, :uint32, :uint32, RustCallStatus.by_ref],
     RustBuffer.by_value
   
@@ -1269,12 +1478,28 @@ module UniFFILib
     [:uint64, RustBuffer.by_value, :uint32, :uint32, RustCallStatus.by_ref],
     RustBuffer.by_value
   
+  attach_function :uniffi_cicada_ffi_fn_method_walletsession_sign_with_account,
+    [:uint64, :uint32, RustBuffer.by_value, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
   attach_function :uniffi_cicada_ffi_fn_method_walletsession_taproot_address,
     [:uint64, :uint32, :int8, :uint32, RustCallStatus.by_ref],
     RustBuffer.by_value
   
+  attach_function :uniffi_cicada_ffi_fn_func_review_personal_message,
+    [RustBuffer.by_value, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
+  attach_function :uniffi_cicada_ffi_fn_func_review_typed_data,
+    [RustBuffer.by_value, RustBuffer.by_value, :uint64, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
   attach_function :uniffi_cicada_ffi_fn_func_supported_chains,
     [RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
+  attach_function :uniffi_cicada_ffi_fn_func_validate_address,
+    [RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
     RustBuffer.by_value
   
   attach_function :ffi_cicada_ffi_rustbuffer_alloc,
@@ -1485,7 +1710,31 @@ module UniFFILib
     [:uint64, RustCallStatus.by_ref],
     :void
   
+  attach_function :uniffi_cicada_ffi_checksum_func_review_personal_message,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_func_review_typed_data,
+    [],
+    :uint16
+  
   attach_function :uniffi_cicada_ffi_checksum_func_supported_chains,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_func_validate_address,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_method_walletsession_account_address,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_method_walletsession_accounts,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_method_walletsession_add_watch_only,
     [],
     :uint16
   
@@ -1493,11 +1742,27 @@ module UniFFILib
     [],
     :uint16
   
+  attach_function :uniffi_cicada_ffi_checksum_method_walletsession_evm_replacement,
+    [],
+    :uint16
+  
   attach_function :uniffi_cicada_ffi_checksum_method_walletsession_export_mnemonic,
     [],
     :uint16
   
+  attach_function :uniffi_cicada_ffi_checksum_method_walletsession_import_private_key,
+    [],
+    :uint16
+  
   attach_function :uniffi_cicada_ffi_checksum_method_walletsession_personal_sign,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_method_walletsession_remove_account,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_method_walletsession_review_evm_transaction,
     [],
     :uint16
   
@@ -1514,6 +1779,10 @@ module UniFFILib
     :uint16
   
   attach_function :uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_method_walletsession_sign_with_account,
     [],
     :uint16
   
@@ -1544,6 +1813,44 @@ end
   # Public interface members begin here.
 
   
+  
+  # Record type Account
+class Account
+  attr_reader :id, :chain, :kind, :label, :address, :can_sign
+
+  def initialize(id:, chain:, kind:, label:, address:, can_sign:)
+    @id = id
+    @chain = chain
+    @kind = kind
+    @label = label
+    @address = address
+    @can_sign = can_sign
+  end
+
+  def ==(other)
+    if @id != other.id
+      return false
+    end
+    if @chain != other.chain
+      return false
+    end
+    if @kind != other.kind
+      return false
+    end
+    if @label != other.label
+      return false
+    end
+    if @address != other.address
+      return false
+    end
+    if @can_sign != other.can_sign
+      return false
+    end
+
+    true
+  end
+  
+end
   
   # Record type ChainInfo
 class ChainInfo
@@ -1665,6 +1972,62 @@ class SignedTransaction
   
 end
   
+  # Record type ValidatedAddress
+class ValidatedAddress
+  attr_reader :normalized, :kind, :tag
+
+  def initialize(normalized:, kind:, tag:)
+    @normalized = normalized
+    @kind = kind
+    @tag = tag
+  end
+
+  def ==(other)
+    if @normalized != other.normalized
+      return false
+    end
+    if @kind != other.kind
+      return false
+    end
+    if @tag != other.tag
+      return false
+    end
+
+    true
+  end
+  
+end
+  
+
+  
+  
+
+def self.review_personal_message(message)
+    message = ::CicadaFfi::uniffi_bytes(message)
+    
+    
+  result = ::CicadaFfi.rust_call(:uniffi_cicada_ffi_fn_func_review_personal_message,RustBuffer.alloc_from_bytes(message))
+  return result.consume_into_string
+end
+
+
+  
+  
+
+def self.review_typed_data(typed_json, expected_chain_id, now)
+    typed_json = ::CicadaFfi::uniffi_utf8(typed_json)
+    
+    
+    expected_chain_id = (expected_chain_id ? ::CicadaFfi::uniffi_in_range(expected_chain_id, "u64", 0, 2**64) : nil)
+    RustBuffer.check_lower_Optionalu64(expected_chain_id)
+    
+    now = ::CicadaFfi::uniffi_in_range(now, "u64", 0, 2**64)
+    
+    
+  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_review_typed_data,RustBuffer.alloc_from_string(typed_json),RustBuffer.alloc_from_Optionalu64(expected_chain_id),now)
+  return result.consume_into_string
+end
+
 
   
   
@@ -1672,6 +2035,21 @@ end
 def self.supported_chains()
   result = ::CicadaFfi.rust_call(:uniffi_cicada_ffi_fn_func_supported_chains,)
   return result.consume_into_SequenceTypeChainInfo
+end
+
+
+  
+  
+
+def self.validate_address(chain, address)
+    chain = ::CicadaFfi::uniffi_utf8(chain)
+    
+    
+    address = ::CicadaFfi::uniffi_utf8(address)
+    
+    
+  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_validate_address,RustBuffer.alloc_from_string(chain),RustBuffer.alloc_from_string(address))
+  return result.consume_into_TypeValidatedAddress
 end
 
 
@@ -1757,6 +2135,30 @@ end
   end
   
 
+  def account_address(id, change, index)
+        id = ::CicadaFfi::uniffi_in_range(id, "u32", 0, 2**32)
+        
+        change = change ? true : false
+        
+        index = ::CicadaFfi::uniffi_in_range(index, "u32", 0, 2**32)
+        
+    result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_account_address,uniffi_clone_handle(),id,(change ? 1 : 0),index)
+    return result.consume_into_string
+  end
+  def accounts()
+    result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_accounts,uniffi_clone_handle(),)
+    return result.consume_into_SequenceTypeAccount
+  end
+  def add_watch_only(chain, address_or_xpub, label)
+        chain = ::CicadaFfi::uniffi_utf8(chain)
+        
+        address_or_xpub = ::CicadaFfi::uniffi_utf8(address_or_xpub)
+        
+        label = ::CicadaFfi::uniffi_utf8(label)
+        
+    result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_add_watch_only,uniffi_clone_handle(),RustBuffer.alloc_from_string(chain),RustBuffer.alloc_from_string(address_or_xpub),RustBuffer.alloc_from_string(label))
+    return result.consume_into_TypeAccount
+  end
   def address(chain, account, index)
         chain = ::CicadaFfi::uniffi_utf8(chain)
         
@@ -1767,9 +2169,33 @@ end
     result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_address,uniffi_clone_handle(),RustBuffer.alloc_from_string(chain),account,index)
     return result.consume_into_string
   end
+  def evm_replacement(tx_json, cancel, fees_json, account, index)
+        tx_json = ::CicadaFfi::uniffi_utf8(tx_json)
+        
+        cancel = cancel ? true : false
+        
+        fees_json = (fees_json ? ::CicadaFfi::uniffi_utf8(fees_json) : nil)
+        RustBuffer.check_lower_Optionalstring(fees_json)
+        account = ::CicadaFfi::uniffi_in_range(account, "u32", 0, 2**32)
+        
+        index = ::CicadaFfi::uniffi_in_range(index, "u32", 0, 2**32)
+        
+    result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_evm_replacement,uniffi_clone_handle(),RustBuffer.alloc_from_string(tx_json),(cancel ? 1 : 0),RustBuffer.alloc_from_Optionalstring(fees_json),account,index)
+    return result.consume_into_string
+  end
   def export_mnemonic()
     result = ::CicadaFfi.rust_call(:uniffi_cicada_ffi_fn_method_walletsession_export_mnemonic,uniffi_clone_handle(),)
     return result.consume_into_string
+  end
+  def import_private_key(chain, key, label)
+        chain = ::CicadaFfi::uniffi_utf8(chain)
+        
+        key = ::CicadaFfi::uniffi_utf8(key)
+        
+        label = ::CicadaFfi::uniffi_utf8(label)
+        
+    result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_import_private_key,uniffi_clone_handle(),RustBuffer.alloc_from_string(chain),RustBuffer.alloc_from_string(key),RustBuffer.alloc_from_string(label))
+    return result.consume_into_TypeAccount
   end
   def personal_sign(message, account, index)
         message = ::CicadaFfi::uniffi_bytes(message)
@@ -1780,6 +2206,22 @@ end
         
     result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_personal_sign,uniffi_clone_handle(),RustBuffer.alloc_from_bytes(message),account,index)
     return result.consume_into_bytes
+  end
+  def remove_account(id)
+        id = ::CicadaFfi::uniffi_in_range(id, "u32", 0, 2**32)
+        
+      ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_remove_account,uniffi_clone_handle(),id)
+  end
+  
+  def review_evm_transaction(tx_json, account, index)
+        tx_json = ::CicadaFfi::uniffi_utf8(tx_json)
+        
+        account = ::CicadaFfi::uniffi_in_range(account, "u32", 0, 2**32)
+        
+        index = ::CicadaFfi::uniffi_in_range(index, "u32", 0, 2**32)
+        
+    result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_review_evm_transaction,uniffi_clone_handle(),RustBuffer.alloc_from_string(tx_json),account,index)
+    return result.consume_into_string
   end
   def seal(passphrase)
         passphrase = ::CicadaFfi::uniffi_utf8(passphrase)
@@ -1814,6 +2256,14 @@ end
         
     result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data,uniffi_clone_handle(),RustBuffer.alloc_from_string(typed_json),account,index)
     return result.consume_into_bytes
+  end
+  def sign_with_account(id, tx_json)
+        id = ::CicadaFfi::uniffi_in_range(id, "u32", 0, 2**32)
+        
+        tx_json = ::CicadaFfi::uniffi_utf8(tx_json)
+        
+    result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_sign_with_account,uniffi_clone_handle(),id,RustBuffer.alloc_from_string(tx_json))
+    return result.consume_into_TypeSignedTransaction
   end
   def taproot_address(account, change, index)
         account = ::CicadaFfi::uniffi_in_range(account, "u32", 0, 2**32)

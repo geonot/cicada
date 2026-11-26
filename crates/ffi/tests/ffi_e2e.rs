@@ -60,6 +60,44 @@ fn psbt_and_taproot_cross_the_boundary() {
 }
 
 #[test]
+fn validation_review_and_accounts_cross_the_boundary() {
+    let v = validate_address("xrp".into(), "XVMFQQBMhdouRqhPMuawgBMN1AVFToDJjGL3vhmPNrNxcgS".into()).unwrap();
+    assert_eq!(
+        (v.normalized.as_str(), v.kind.as_str(), v.tag),
+        ("rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v3", "x-address", Some(12345))
+    );
+    assert!(validate_address("eth".into(), "0x9858EfFD232B4033E47d90003D41EC34EcaEda95".into()).is_err());
+
+    let s = abandon();
+    let approve = r#"{"chainId":1,"nonce":0,"maxPriorityFeePerGas":"1","maxFeePerGas":"2","gas":60000,"to":"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48","data":"0x095ea7b3000000000000000000000000000000000022d473030f116ddee9f6b43ac78ba3ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}"#;
+    let review: serde_json::Value =
+        serde_json::from_str(&s.review_evm_transaction(approve.into(), 0, 0).unwrap()).unwrap();
+    assert_eq!(review["action"], "erc20-approve");
+    assert_eq!(review["flags"][0], "unlimited-approval");
+    let cancel: serde_json::Value =
+        serde_json::from_str(&s.evm_replacement(approve.into(), true, None, 0, 0).unwrap()).unwrap();
+    assert_eq!(
+        (cancel["nonce"].as_u64(), cancel["to"].as_str()),
+        (Some(0), Some("0x9858effd232b4033e47d90003d41ec34ecaeda94"))
+    );
+    assert!(review_personal_message(vec![1; 32]).contains("blind-signing"));
+
+    let acct = s.import_private_key("eth".into(), "11".repeat(32), "hot".into()).unwrap();
+    assert!(acct.can_sign);
+    let watch =
+        s.add_watch_only("sol".into(), "GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB".into(), "w".into()).unwrap();
+    assert!(!watch.can_sign);
+    assert_eq!(s.accounts().unwrap().len(), 2);
+    let tx = r#"{"chainId":1,"nonce":0,"gasPrice":"1","gas":21000,"to":"0x3535353535353535353535353535353535353535","value":"1"}"#;
+    assert!(s.sign_with_account(acct.id, tx.into()).is_ok());
+    assert!(s.sign_with_account(watch.id, tx.into()).is_err());
+    let reopened = WalletSession::open(s.seal("pw".into()).unwrap(), "pw".into()).unwrap();
+    assert_eq!(reopened.accounts().unwrap().len(), 2);
+    s.remove_account(watch.id).unwrap();
+    assert_eq!(s.accounts().unwrap().len(), 1);
+}
+
+#[test]
 fn signs_json_rpc_requests() {
     let s = abandon();
     let tx = r#"{"chainId":"0x1","nonce":"0x0","maxPriorityFeePerGas":"1000000000","maxFeePerGas":"20000000000","gas":"21000","to":"0x3535353535353535353535353535353535353535","value":"0x0"}"#;

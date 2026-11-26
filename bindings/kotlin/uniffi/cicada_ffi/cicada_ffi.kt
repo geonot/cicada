@@ -675,13 +675,33 @@ internal object IntegrityCheckingUniffiLib {
     }
 
     internal fun ensureInitialized() = Unit
+    external fun uniffi_cicada_ffi_checksum_func_review_personal_message(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_func_review_typed_data(
+    ): Int
     external fun uniffi_cicada_ffi_checksum_func_supported_chains(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_func_validate_address(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_method_walletsession_account_address(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_method_walletsession_accounts(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_method_walletsession_add_watch_only(
     ): Int
     external fun uniffi_cicada_ffi_checksum_method_walletsession_address(
     ): Int
+    external fun uniffi_cicada_ffi_checksum_method_walletsession_evm_replacement(
+    ): Int
     external fun uniffi_cicada_ffi_checksum_method_walletsession_export_mnemonic(
     ): Int
+    external fun uniffi_cicada_ffi_checksum_method_walletsession_import_private_key(
+    ): Int
     external fun uniffi_cicada_ffi_checksum_method_walletsession_personal_sign(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_method_walletsession_remove_account(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_method_walletsession_review_evm_transaction(
     ): Int
     external fun uniffi_cicada_ffi_checksum_method_walletsession_seal(
     ): Int
@@ -690,6 +710,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction(
     ): Int
     external fun uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_method_walletsession_sign_with_account(
     ): Int
     external fun uniffi_cicada_ffi_checksum_method_walletsession_taproot_address(
     ): Int
@@ -729,11 +751,25 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_cicada_ffi_fn_constructor_walletsession_restore(`phrase`: RustBuffer.ByValue,`passphrase`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
+    external fun uniffi_cicada_ffi_fn_method_walletsession_account_address(`ptr`: Long,`id`: Int,`change`: Byte,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_method_walletsession_accounts(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_method_walletsession_add_watch_only(`ptr`: Long,`chain`: RustBuffer.ByValue,`addressOrXpub`: RustBuffer.ByValue,`label`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_address(`ptr`: Long,`chain`: RustBuffer.ByValue,`account`: Int,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_method_walletsession_evm_replacement(`ptr`: Long,`txJson`: RustBuffer.ByValue,`cancel`: Byte,`feesJson`: RustBuffer.ByValue,`account`: Int,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_export_mnemonic(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_method_walletsession_import_private_key(`ptr`: Long,`chain`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,`label`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_personal_sign(`ptr`: Long,`message`: RustBuffer.ByValue,`account`: Int,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_method_walletsession_remove_account(`ptr`: Long,`id`: Int,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    external fun uniffi_cicada_ffi_fn_method_walletsession_review_evm_transaction(`ptr`: Long,`txJson`: RustBuffer.ByValue,`account`: Int,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_seal(`ptr`: Long,`passphrase`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -743,9 +779,17 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data(`ptr`: Long,`typedJson`: RustBuffer.ByValue,`account`: Int,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_method_walletsession_sign_with_account(`ptr`: Long,`id`: Int,`txJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_taproot_address(`ptr`: Long,`account`: Int,`change`: Byte,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_review_personal_message(`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_review_typed_data(`typedJson`: RustBuffer.ByValue,`expectedChainId`: RustBuffer.ByValue,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_func_supported_chains(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_validate_address(`chain`: RustBuffer.ByValue,`address`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun ffi_cicada_ffi_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -866,16 +910,46 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if ((lib.uniffi_cicada_ffi_checksum_func_review_personal_message() and 0xFFFF) != 12087) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_func_review_typed_data() and 0xFFFF) != 13867) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_cicada_ffi_checksum_func_supported_chains() and 0xFFFF) != 34854) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_func_validate_address() and 0xFFFF) != 44915) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_account_address() and 0xFFFF) != 62287) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_accounts() and 0xFFFF) != 18218) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_add_watch_only() and 0xFFFF) != 65521) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_address() and 0xFFFF) != 19630) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_evm_replacement() and 0xFFFF) != 20587) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_export_mnemonic() and 0xFFFF) != 31346) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_import_private_key() and 0xFFFF) != 22194) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_personal_sign() and 0xFFFF) != 64801) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_remove_account() and 0xFFFF) != 42932) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_review_evm_transaction() and 0xFFFF) != 32907) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_seal() and 0xFFFF) != 36651) {
@@ -888,6 +962,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data() and 0xFFFF) != 13198) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_with_account() and 0xFFFF) != 59559) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_taproot_address() and 0xFFFF) != 49812) {
@@ -1302,11 +1379,25 @@ public object FfiConverterByteArray: FfiConverterRustBuffer<ByteArray> {
 
 public interface WalletSessionInterface {
     
+    fun `accountAddress`(`id`: kotlin.UInt, `change`: kotlin.Boolean, `index`: kotlin.UInt): kotlin.String
+    
+    fun `accounts`(): List<Account>
+    
+    fun `addWatchOnly`(`chain`: kotlin.String, `addressOrXpub`: kotlin.String, `label`: kotlin.String): Account
+    
     fun `address`(`chain`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.String
+    
+    fun `evmReplacement`(`txJson`: kotlin.String, `cancel`: kotlin.Boolean, `feesJson`: kotlin.String?, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.String
     
     fun `exportMnemonic`(): kotlin.String
     
+    fun `importPrivateKey`(`chain`: kotlin.String, `key`: kotlin.String, `label`: kotlin.String): Account
+    
     fun `personalSign`(`message`: kotlin.ByteArray, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.ByteArray
+    
+    fun `removeAccount`(`id`: kotlin.UInt)
+    
+    fun `reviewEvmTransaction`(`txJson`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.String
     
     fun `seal`(`passphrase`: kotlin.String): kotlin.ByteArray
     
@@ -1315,6 +1406,8 @@ public interface WalletSessionInterface {
     fun `signTransaction`(`chain`: kotlin.String, `txJson`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): SignedTransaction
     
     fun `signTypedData`(`typedJson`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.ByteArray
+    
+    fun `signWithAccount`(`id`: kotlin.UInt, `txJson`: kotlin.String): SignedTransaction
     
     fun `taprootAddress`(`account`: kotlin.UInt, `change`: kotlin.Boolean, `index`: kotlin.UInt): kotlin.String
     
@@ -1423,6 +1516,54 @@ open class WalletSession: Disposable, AutoCloseable, WalletSessionInterface
     }
 
     
+    @Throws(FfiException::class)override fun `accountAddress`(`id`: kotlin.UInt, `change`: kotlin.Boolean, `index`: kotlin.UInt): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_account_address(
+        it,
+        
+        FfiConverterUInt.lower(`id`),
+        FfiConverterBoolean.lower(`change`),
+        FfiConverterUInt.lower(`index`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FfiException::class)override fun `accounts`(): List<Account> {
+            return FfiConverterSequenceTypeAccount.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_accounts(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FfiException::class)override fun `addWatchOnly`(`chain`: kotlin.String, `addressOrXpub`: kotlin.String, `label`: kotlin.String): Account {
+            return FfiConverterTypeAccount.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_add_watch_only(
+        it,
+        
+        FfiConverterString.lower(`chain`),
+        FfiConverterString.lower(`addressOrXpub`),
+        FfiConverterString.lower(`label`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(FfiException::class)override fun `address`(`chain`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.String {
             return FfiConverterString.lift(
     callWithHandle {
@@ -1431,6 +1572,25 @@ open class WalletSession: Disposable, AutoCloseable, WalletSessionInterface
         it,
         
         FfiConverterString.lower(`chain`),
+        FfiConverterUInt.lower(`account`),
+        FfiConverterUInt.lower(`index`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FfiException::class)override fun `evmReplacement`(`txJson`: kotlin.String, `cancel`: kotlin.Boolean, `feesJson`: kotlin.String?, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_evm_replacement(
+        it,
+        
+        FfiConverterString.lower(`txJson`),
+        FfiConverterBoolean.lower(`cancel`),
+        FfiConverterOptionalString.lower(`feesJson`),
         FfiConverterUInt.lower(`account`),
         FfiConverterUInt.lower(`index`),_status)
 }
@@ -1453,6 +1613,23 @@ open class WalletSession: Disposable, AutoCloseable, WalletSessionInterface
     
 
     
+    @Throws(FfiException::class)override fun `importPrivateKey`(`chain`: kotlin.String, `key`: kotlin.String, `label`: kotlin.String): Account {
+            return FfiConverterTypeAccount.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_import_private_key(
+        it,
+        
+        FfiConverterString.lower(`chain`),
+        FfiConverterString.lower(`key`),
+        FfiConverterString.lower(`label`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(FfiException::class)override fun `personalSign`(`message`: kotlin.ByteArray, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.ByteArray {
             return FfiConverterByteArray.lift(
     callWithHandle {
@@ -1461,6 +1638,37 @@ open class WalletSession: Disposable, AutoCloseable, WalletSessionInterface
         it,
         
         FfiConverterByteArray.lower(`message`),
+        FfiConverterUInt.lower(`account`),
+        FfiConverterUInt.lower(`index`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FfiException::class)override fun `removeAccount`(`id`: kotlin.UInt)
+        = 
+    callWithHandle {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_remove_account(
+        it,
+        
+        FfiConverterUInt.lower(`id`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(FfiException::class)override fun `reviewEvmTransaction`(`txJson`: kotlin.String, `account`: kotlin.UInt, `index`: kotlin.UInt): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_review_evm_transaction(
+        it,
+        
+        FfiConverterString.lower(`txJson`),
         FfiConverterUInt.lower(`account`),
         FfiConverterUInt.lower(`index`),_status)
 }
@@ -1528,6 +1736,22 @@ open class WalletSession: Disposable, AutoCloseable, WalletSessionInterface
         FfiConverterString.lower(`typedJson`),
         FfiConverterUInt.lower(`account`),
         FfiConverterUInt.lower(`index`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(FfiException::class)override fun `signWithAccount`(`id`: kotlin.UInt, `txJson`: kotlin.String): SignedTransaction {
+            return FfiConverterTypeSignedTransaction.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_with_account(
+        it,
+        
+        FfiConverterUInt.lower(`id`),
+        FfiConverterString.lower(`txJson`),_status)
 }
     }
     )
@@ -1625,6 +1849,64 @@ public object FfiConverterTypeWalletSession: FfiConverter<WalletSession, Long> {
 
     override fun write(value: WalletSession, buf: ByteBuffer) {
         buf.putLong(lower(value))
+    }
+}
+
+
+
+data class Account (
+    var `id`: kotlin.UInt
+    , 
+    var `chain`: kotlin.String
+    , 
+    var `kind`: kotlin.String
+    , 
+    var `label`: kotlin.String
+    , 
+    var `address`: kotlin.String
+    , 
+    var `canSign`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAccount: FfiConverterRustBuffer<Account> {
+    override fun read(buf: ByteBuffer): Account {
+        return Account(
+            FfiConverterUInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Account) = (
+            FfiConverterUInt.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`chain`) +
+            FfiConverterString.allocationSize(value.`kind`) +
+            FfiConverterString.allocationSize(value.`label`) +
+            FfiConverterString.allocationSize(value.`address`) +
+            FfiConverterBoolean.allocationSize(value.`canSign`)
+    )
+
+    override fun write(value: Account, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`id`, buf)
+            FfiConverterString.write(value.`chain`, buf)
+            FfiConverterString.write(value.`kind`, buf)
+            FfiConverterString.write(value.`label`, buf)
+            FfiConverterString.write(value.`address`, buf)
+            FfiConverterBoolean.write(value.`canSign`, buf)
     }
 }
 
@@ -1822,6 +2104,49 @@ public object FfiConverterTypeSignedTransaction: FfiConverterRustBuffer<SignedTr
 
 
 
+data class ValidatedAddress (
+    var `normalized`: kotlin.String
+    , 
+    var `kind`: kotlin.String
+    , 
+    var `tag`: kotlin.UInt?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeValidatedAddress: FfiConverterRustBuffer<ValidatedAddress> {
+    override fun read(buf: ByteBuffer): ValidatedAddress {
+        return ValidatedAddress(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ValidatedAddress) = (
+            FfiConverterString.allocationSize(value.`normalized`) +
+            FfiConverterString.allocationSize(value.`kind`) +
+            FfiConverterOptionalUInt.allocationSize(value.`tag`)
+    )
+
+    override fun write(value: ValidatedAddress, buf: ByteBuffer) {
+            FfiConverterString.write(value.`normalized`, buf)
+            FfiConverterString.write(value.`kind`, buf)
+            FfiConverterOptionalUInt.write(value.`tag`, buf)
+    }
+}
+
+
+
 
 
 sealed class FfiException: kotlin.Exception() {
@@ -1916,6 +2241,38 @@ public object FfiConverterTypeFfiError : FfiConverterRustBuffer<FfiException> {
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
     }
 
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalUInt: FfiConverterRustBuffer<kotlin.UInt?> {
+    override fun read(buf: ByteBuffer): kotlin.UInt? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterUInt.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.UInt?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterUInt.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.UInt?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterUInt.write(value, buf)
+        }
+    }
 }
 
 
@@ -2080,6 +2437,34 @@ public object FfiConverterSequenceUInt: FfiConverterRustBuffer<List<kotlin.UInt>
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeAccount: FfiConverterRustBuffer<List<Account>> {
+    override fun read(buf: ByteBuffer): List<Account> {
+        val len = buf.getInt()
+        return List<Account>(len) {
+            FfiConverterTypeAccount.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<Account>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAccount.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<Account>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAccount.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeChainInfo: FfiConverterRustBuffer<List<ChainInfo>> {
     override fun read(buf: ByteBuffer): List<ChainInfo> {
         val len = buf.getInt()
@@ -2128,12 +2513,50 @@ public object FfiConverterSequenceTypePsbtOutput: FfiConverterRustBuffer<List<Ps
             FfiConverterTypePsbtOutput.write(it, buf)
         }
     }
-} fun `supportedChains`(): List<ChainInfo> {
+} fun `reviewPersonalMessage`(`message`: kotlin.ByteArray): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_review_personal_message(
+    
+        
+        FfiConverterByteArray.lower(`message`),_status)
+}
+    )
+    }
+    
+
+    @Throws(FfiException::class) fun `reviewTypedData`(`typedJson`: kotlin.String, `expectedChainId`: kotlin.ULong?, `now`: kotlin.ULong): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_review_typed_data(
+    
+        
+        FfiConverterString.lower(`typedJson`),
+        FfiConverterOptionalULong.lower(`expectedChainId`),
+        FfiConverterULong.lower(`now`),_status)
+}
+    )
+    }
+    
+ fun `supportedChains`(): List<ChainInfo> {
             return FfiConverterSequenceTypeChainInfo.lift(
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_cicada_ffi_fn_func_supported_chains(
     
         _status)
+}
+    )
+    }
+    
+
+    @Throws(FfiException::class) fun `validateAddress`(`chain`: kotlin.String, `address`: kotlin.String): ValidatedAddress {
+            return FfiConverterTypeValidatedAddress.lift(
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_validate_address(
+    
+        
+        FfiConverterString.lower(`chain`),
+        FfiConverterString.lower(`address`),_status)
 }
     )
     }

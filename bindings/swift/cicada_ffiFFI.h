@@ -268,9 +268,29 @@ uint64_t uniffi_cicada_ffi_fn_constructor_walletsession_open(RustBuffer vault, R
 uint64_t uniffi_cicada_ffi_fn_constructor_walletsession_restore(RustBuffer phrase, RustBuffer passphrase, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_ACCOUNT_ADDRESS
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_ACCOUNT_ADDRESS
+RustBuffer uniffi_cicada_ffi_fn_method_walletsession_account_address(uint64_t ptr, uint32_t id, int8_t change, uint32_t index, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_ACCOUNTS
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_ACCOUNTS
+RustBuffer uniffi_cicada_ffi_fn_method_walletsession_accounts(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_ADD_WATCH_ONLY
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_ADD_WATCH_ONLY
+RustBuffer uniffi_cicada_ffi_fn_method_walletsession_add_watch_only(uint64_t ptr, RustBuffer chain, RustBuffer address_or_xpub, RustBuffer label, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_ADDRESS
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_ADDRESS
 RustBuffer uniffi_cicada_ffi_fn_method_walletsession_address(uint64_t ptr, RustBuffer chain, uint32_t account, uint32_t index, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_EVM_REPLACEMENT
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_EVM_REPLACEMENT
+RustBuffer uniffi_cicada_ffi_fn_method_walletsession_evm_replacement(uint64_t ptr, RustBuffer tx_json, int8_t cancel, RustBuffer fees_json, uint32_t account, uint32_t index, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_EXPORT_MNEMONIC
@@ -278,9 +298,24 @@ RustBuffer uniffi_cicada_ffi_fn_method_walletsession_address(uint64_t ptr, RustB
 RustBuffer uniffi_cicada_ffi_fn_method_walletsession_export_mnemonic(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_IMPORT_PRIVATE_KEY
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_IMPORT_PRIVATE_KEY
+RustBuffer uniffi_cicada_ffi_fn_method_walletsession_import_private_key(uint64_t ptr, RustBuffer chain, RustBuffer key, RustBuffer label, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_PERSONAL_SIGN
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_PERSONAL_SIGN
 RustBuffer uniffi_cicada_ffi_fn_method_walletsession_personal_sign(uint64_t ptr, RustBuffer message, uint32_t account, uint32_t index, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_REMOVE_ACCOUNT
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_REMOVE_ACCOUNT
+void uniffi_cicada_ffi_fn_method_walletsession_remove_account(uint64_t ptr, uint32_t id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_REVIEW_EVM_TRANSACTION
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_REVIEW_EVM_TRANSACTION
+RustBuffer uniffi_cicada_ffi_fn_method_walletsession_review_evm_transaction(uint64_t ptr, RustBuffer tx_json, uint32_t account, uint32_t index, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_SEAL
@@ -303,15 +338,35 @@ RustBuffer uniffi_cicada_ffi_fn_method_walletsession_sign_transaction(uint64_t p
 RustBuffer uniffi_cicada_ffi_fn_method_walletsession_sign_typed_data(uint64_t ptr, RustBuffer typed_json, uint32_t account, uint32_t index, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_SIGN_WITH_ACCOUNT
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_SIGN_WITH_ACCOUNT
+RustBuffer uniffi_cicada_ffi_fn_method_walletsession_sign_with_account(uint64_t ptr, uint32_t id, RustBuffer tx_json, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_TAPROOT_ADDRESS
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_TAPROOT_ADDRESS
 RustBuffer uniffi_cicada_ffi_fn_method_walletsession_taproot_address(uint64_t ptr, uint32_t account, int8_t change, uint32_t index, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_REVIEW_PERSONAL_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_REVIEW_PERSONAL_MESSAGE
+RustBuffer uniffi_cicada_ffi_fn_func_review_personal_message(RustBuffer message, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_REVIEW_TYPED_DATA
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_REVIEW_TYPED_DATA
+RustBuffer uniffi_cicada_ffi_fn_func_review_typed_data(RustBuffer typed_json, RustBuffer expected_chain_id, uint64_t now, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_SUPPORTED_CHAINS
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_SUPPORTED_CHAINS
 RustBuffer uniffi_cicada_ffi_fn_func_supported_chains(RustCallStatus *_Nonnull out_status
     
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_VALIDATE_ADDRESS
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_VALIDATE_ADDRESS
+RustBuffer uniffi_cicada_ffi_fn_func_validate_address(RustBuffer chain, RustBuffer address, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_FFI_CICADA_FFI_RUSTBUFFER_ALLOC
@@ -574,9 +629,45 @@ void ffi_cicada_ffi_rust_future_free_void(uint64_t handle
 void ffi_cicada_ffi_rust_future_complete_void(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_REVIEW_PERSONAL_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_REVIEW_PERSONAL_MESSAGE
+uint16_t uniffi_cicada_ffi_checksum_func_review_personal_message(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_REVIEW_TYPED_DATA
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_REVIEW_TYPED_DATA
+uint16_t uniffi_cicada_ffi_checksum_func_review_typed_data(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_SUPPORTED_CHAINS
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_SUPPORTED_CHAINS
 uint16_t uniffi_cicada_ffi_checksum_func_supported_chains(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_VALIDATE_ADDRESS
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_VALIDATE_ADDRESS
+uint16_t uniffi_cicada_ffi_checksum_func_validate_address(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_ACCOUNT_ADDRESS
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_ACCOUNT_ADDRESS
+uint16_t uniffi_cicada_ffi_checksum_method_walletsession_account_address(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_ACCOUNTS
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_ACCOUNTS
+uint16_t uniffi_cicada_ffi_checksum_method_walletsession_accounts(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_ADD_WATCH_ONLY
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_ADD_WATCH_ONLY
+uint16_t uniffi_cicada_ffi_checksum_method_walletsession_add_watch_only(void
     
 );
 #endif
@@ -586,15 +677,39 @@ uint16_t uniffi_cicada_ffi_checksum_method_walletsession_address(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_EVM_REPLACEMENT
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_EVM_REPLACEMENT
+uint16_t uniffi_cicada_ffi_checksum_method_walletsession_evm_replacement(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_EXPORT_MNEMONIC
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_EXPORT_MNEMONIC
 uint16_t uniffi_cicada_ffi_checksum_method_walletsession_export_mnemonic(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_IMPORT_PRIVATE_KEY
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_IMPORT_PRIVATE_KEY
+uint16_t uniffi_cicada_ffi_checksum_method_walletsession_import_private_key(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_PERSONAL_SIGN
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_PERSONAL_SIGN
 uint16_t uniffi_cicada_ffi_checksum_method_walletsession_personal_sign(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_REMOVE_ACCOUNT
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_REMOVE_ACCOUNT
+uint16_t uniffi_cicada_ffi_checksum_method_walletsession_remove_account(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_REVIEW_EVM_TRANSACTION
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_REVIEW_EVM_TRANSACTION
+uint16_t uniffi_cicada_ffi_checksum_method_walletsession_review_evm_transaction(void
     
 );
 #endif
@@ -619,6 +734,12 @@ uint16_t uniffi_cicada_ffi_checksum_method_walletsession_sign_transaction(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_SIGN_TYPED_DATA
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_SIGN_TYPED_DATA
 uint16_t uniffi_cicada_ffi_checksum_method_walletsession_sign_typed_data(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_SIGN_WITH_ACCOUNT
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_SIGN_WITH_ACCOUNT
+uint16_t uniffi_cicada_ffi_checksum_method_walletsession_sign_with_account(void
     
 );
 #endif

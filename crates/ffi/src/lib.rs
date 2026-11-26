@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 
 use cicada_core::vault::KdfParams;
 use cicada_core::{Chain, Wallet};
@@ -78,37 +78,97 @@ fn chain(id: String) -> Result<Chain, FfiError> {
 }
 
 #[derive(uniffi::Object)]
-pub struct WalletSession(Wallet);
+pub struct WalletSession(RwLock<Wallet>);
+
+impl WalletSession {
+    fn new(w: Wallet) -> Arc<Self> {
+        Arc::new(WalletSession(RwLock::new(w)))
+    }
+
+    fn read(&self) -> std::sync::RwLockReadGuard<'_, Wallet> {
+        self.0.read().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn write(&self) -> std::sync::RwLockWriteGuard<'_, Wallet> {
+        self.0.write().unwrap_or_else(|e| e.into_inner())
+    }
+}
+
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct Account {
+    pub id: u32,
+    pub chain: String,
+    pub kind: String,
+    pub label: String,
+    pub address: String,
+    pub can_sign: bool,
+}
+
+impl From<cicada_core::accounts::AccountInfo> for Account {
+    fn from(a: cicada_core::accounts::AccountInfo) -> Self {
+        Account {
+            id: a.id,
+            chain: a.chain.id().into(),
+            kind: a.kind.into(),
+            label: a.label,
+            address: a.address,
+            can_sign: a.can_sign,
+        }
+    }
+}
+
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ValidatedAddress {
+    pub normalized: String,
+    pub kind: String,
+    pub tag: Option<u32>,
+}
+
+#[uniffi::export]
+pub fn validate_address(chain: String, address: String) -> Result<ValidatedAddress, FfiError> {
+    let v = cicada_core::validate::validate(self::chain(chain)?, &address)?;
+    Ok(ValidatedAddress { normalized: v.normalized, kind: v.kind.into(), tag: v.tag })
+}
+
+#[uniffi::export]
+pub fn review_typed_data(typed_json: String, expected_chain_id: Option<u64>, now: u64) -> Result<String, FfiError> {
+    Ok(cicada_core::review::typed_data(&json(&typed_json)?, expected_chain_id, now)?.to_json().to_string())
+}
+
+#[uniffi::export]
+pub fn review_personal_message(message: Vec<u8>) -> String {
+    cicada_core::review::personal_message(&message).to_json().to_string()
+}
 
 #[uniffi::export]
 impl WalletSession {
     #[uniffi::constructor]
     pub fn generate(words: u32) -> Result<Arc<Self>, FfiError> {
-        Ok(Arc::new(WalletSession(Wallet::generate(words as usize)?)))
+        Ok(Self::new(Wallet::generate(words as usize)?))
     }
 
     #[uniffi::constructor]
     pub fn restore(phrase: String, passphrase: String) -> Result<Arc<Self>, FfiError> {
         let (phrase, passphrase) = (Zeroizing::new(phrase), Zeroizing::new(passphrase));
-        Ok(Arc::new(WalletSession(Wallet::restore(&phrase, &passphrase)?)))
+        Ok(Self::new(Wallet::restore(&phrase, &passphrase)?))
     }
 
     #[uniffi::constructor]
     pub fn open(vault: Vec<u8>, passphrase: String) -> Result<Arc<Self>, FfiError> {
         let passphrase = Zeroizing::new(passphrase);
-        Ok(Arc::new(WalletSession(Wallet::open(&vault, &passphrase)?.0)))
+        Ok(Self::new(Wallet::open(&vault, &passphrase)?.0))
     }
 
     pub fn seal(&self, passphrase: String) -> Result<Vec<u8>, FfiError> {
-        Ok(self.0.seal(&Zeroizing::new(passphrase), KdfParams::OWASP)?)
+        Ok(self.read().seal(&Zeroizing::new(passphrase), KdfParams::OWASP)?)
     }
 
     pub fn export_mnemonic(&self) -> String {
-        self.0.phrase().to_owned()
+        self.read().phrase().to_owned()
     }
 
     pub fn address(&self, chain: String, account: u32, index: u32) -> Result<String, FfiError> {
-        Ok(self.0.address(self::chain(chain)?, account, index)?)
+        Ok(self.read().address(self::chain(chain)?, account, index)?)
     }
 
     pub fn sign_transaction(
@@ -118,15 +178,15 @@ impl WalletSession {
         account: u32,
         index: u32,
     ) -> Result<SignedTransaction, FfiError> {
-        Ok(signed(self.0.sign_transaction(self::chain(chain)?, &json(&tx_json)?, account, index)?))
+        Ok(signed(self.read().sign_transaction(self::chain(chain)?, &json(&tx_json)?, account, index)?))
     }
 
     pub fn taproot_address(&self, account: u32, change: bool, index: u32) -> Result<String, FfiError> {
-        Ok(self.0.taproot_address(account, change, index)?)
+        Ok(self.read().taproot_address(account, change, index)?)
     }
 
     pub fn sign_psbt(&self, psbt: Vec<u8>) -> Result<SignedPsbt, FfiError> {
-        let s = self.0.sign_psbt(&psbt)?;
+        let s = self.read().sign_psbt(&psbt)?;
         Ok(SignedPsbt {
             psbt: s.psbt,
             signed_inputs: s.signed_inputs,
@@ -141,11 +201,52 @@ impl WalletSession {
     }
 
     pub fn personal_sign(&self, message: Vec<u8>, account: u32, index: u32) -> Result<Vec<u8>, FfiError> {
-        Ok(self.0.personal_sign(&message, account, index)?.to_vec())
+        Ok(self.read().personal_sign(&message, account, index)?.to_vec())
     }
 
     pub fn sign_typed_data(&self, typed_json: String, account: u32, index: u32) -> Result<Vec<u8>, FfiError> {
-        Ok(self.0.sign_typed_data(&json(&typed_json)?, account, index)?.to_vec())
+        Ok(self.read().sign_typed_data(&json(&typed_json)?, account, index)?.to_vec())
+    }
+
+    pub fn review_evm_transaction(&self, tx_json: String, account: u32, index: u32) -> Result<String, FfiError> {
+        Ok(self.read().review_evm_transaction(&json(&tx_json)?, account, index)?.to_json().to_string())
+    }
+
+    pub fn evm_replacement(
+        &self,
+        tx_json: String,
+        cancel: bool,
+        fees_json: Option<String>,
+        account: u32,
+        index: u32,
+    ) -> Result<String, FfiError> {
+        let fees = fees_json.map(|f| json(&f)).transpose()?;
+        Ok(self.read().evm_replacement(&json(&tx_json)?, cancel, fees.as_ref(), account, index)?.to_string())
+    }
+
+    pub fn import_private_key(&self, chain: String, key: String, label: String) -> Result<Account, FfiError> {
+        let key = Zeroizing::new(key);
+        Ok(self.write().import_private_key(self::chain(chain)?, &key, &label)?.into())
+    }
+
+    pub fn add_watch_only(&self, chain: String, address_or_xpub: String, label: String) -> Result<Account, FfiError> {
+        Ok(self.write().add_watch_only(self::chain(chain)?, &address_or_xpub, &label)?.into())
+    }
+
+    pub fn accounts(&self) -> Result<Vec<Account>, FfiError> {
+        Ok(self.read().accounts()?.into_iter().map(Account::from).collect())
+    }
+
+    pub fn remove_account(&self, id: u32) -> Result<(), FfiError> {
+        Ok(self.write().remove_account(id)?)
+    }
+
+    pub fn account_address(&self, id: u32, change: bool, index: u32) -> Result<String, FfiError> {
+        Ok(self.read().account_address(id, change, index)?)
+    }
+
+    pub fn sign_with_account(&self, id: u32, tx_json: String) -> Result<SignedTransaction, FfiError> {
+        Ok(signed(self.read().sign_with_account(id, &json(&tx_json)?)?))
     }
 }
 

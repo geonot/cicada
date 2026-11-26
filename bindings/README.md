@@ -19,6 +19,17 @@ All three wrap the same `cicada_core::Wallet`, so they share one surface:
 | any chain tx | `sign_transaction(chain_id, tx_json, account, index) -> {raw, id, signature?, vsize?}` | `signTransaction` |
 | taproot address | `taproot_address(account, change, index)` (BIP-86) | `taprootAddress` |
 | PSBT | `sign_psbt(bytes) -> {psbt, signed_inputs, fee, outputs, transaction?}` | `signPsbt` (fee as string, `outputsJson`) |
+| validate address | `validate_address(chain_id, address) -> {normalized, kind, tag?}` (free function) | `validateAddress` -> JSON |
+| review before signing | `review_evm_transaction(tx_json, account, index)`, free `review_typed_data(json, expected_chain_id?, now)`, `review_personal_message(bytes)` -> `{action, details, flags}` JSON | `reviewEvmTransaction`, `reviewTypedData`, `reviewPersonalMessage` |
+| speed-up / cancel | `evm_replacement(tx_json, cancel, fees_json?, account, index) -> tx_json` | `evmReplacement` |
+| imported / watch-only | `import_private_key(chain, key, label)`, `add_watch_only(chain, address_or_xpub, label)`, `accounts()`, `remove_account(id)`, `account_address(id, change, index)`, `sign_with_account(id, tx_json)` | camelCase; accounts as JSON |
+
+Imported and watch-only accounts live inside the sealed vault, so call `seal` after changing them.
+`WalletSession` is internally locked; `WasmWallet` methods that add or remove accounts take `&mut self`.
+Review flags are the contract with the UI: `unlimited-approval`, `approval-for-all`, `blind-signing`,
+`permit`, `expired`, `long-expiry`, `chain-mismatch`, `transfer-from-other`, `zero-address-recipient`,
+`contract-deployment` and the others in `crates/core/src/review.rs`. Any flag present should be shown
+to the user before signing.
 | EIP-191 | `personal_sign(message, account, index) -> r‖s‖v` | `personalSign` |
 | EIP-712 | `sign_typed_data(typed_json, account, index) -> r‖s‖v` | `signTypedData` |
 | chains | `supported_chains()` | `supportedChains()` |
