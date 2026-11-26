@@ -1,10 +1,10 @@
 use serde_json::Value;
 use zeroize::Zeroizing;
 
-use crate::derivation::{derive, Key, SecpKey};
+use crate::derivation::{derive, derive_secp, Key, SecpKey};
 use crate::error::{Error, Result};
 use crate::seed::{Mnemonic, Seed};
-use crate::signing::{eip712, evm, sign_prehash};
+use crate::signing::{eip712, evm, sign_prehash, utxo};
 use crate::vault::{self, KdfParams};
 use crate::{address, Chain};
 
@@ -61,6 +61,11 @@ impl Wallet {
 
     pub fn sign_typed_data(&self, typed: &Value, account: u32, index: u32) -> Result<[u8; 65]> {
         Ok(sign_prehash(&self.evm_key(account, index)?, &eip712::digest(typed)?).rsv())
+    }
+
+    pub fn sign_utxo(&self, chain: Chain, tx: &Value, account: u32) -> Result<Vec<u8>> {
+        let key = |change: bool, index: u32| derive_secp(&self.seed, &chain.branch_path(account, change, index));
+        utxo::Transaction::from_json(chain, tx, &key)?.sign(&key)
     }
 
     fn evm_key(&self, account: u32, index: u32) -> Result<SecpKey> {

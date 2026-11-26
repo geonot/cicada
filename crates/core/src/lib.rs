@@ -120,11 +120,15 @@ impl Chain {
     }
 
     pub fn path(self, account: u32, index: u32) -> String {
-        let coin = self.slip44();
+        self.branch_path(account, false, index)
+    }
+
+    pub fn branch_path(self, account: u32, change: bool, index: u32) -> String {
+        let (coin, branch) = (self.slip44(), change as u8);
         match self {
-            Chain::Bitcoin | Chain::Litecoin => format!("m/84'/{coin}'/{account}'/0/{index}"),
+            Chain::Bitcoin | Chain::Litecoin => format!("m/84'/{coin}'/{account}'/{branch}/{index}"),
             Chain::BitcoinCash | Chain::Dogecoin | Chain::Ethereum | Chain::Tron | Chain::Xrp => {
-                format!("m/44'/{coin}'/{account}'/0/{index}")
+                format!("m/44'/{coin}'/{account}'/{branch}/{index}")
             }
             Chain::Solana => format!("m/44'/{coin}'/{account}'/0'"),
             Chain::Sui | Chain::Aptos => format!("m/44'/{coin}'/{account}'/0'/0'"),

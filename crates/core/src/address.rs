@@ -94,6 +94,59 @@ pub fn cashaddr(prefix: &str, kind: u8, hash: &[u8]) -> Result<String> {
     Ok(format!("{prefix}:{body}"))
 }
 
+pub fn decode_cashaddr(addr: &str, prefix: &str) -> Result<(u8, Vec<u8>)> {
+    let bad = |why: &str| Error::InvalidAddress(format!("{why}: {addr}"));
+    if addr.bytes().any(|b| b.is_ascii_lowercase()) && addr.bytes().any(|b| b.is_ascii_uppercase()) {
+        return Err(bad("mixed case"));
+    }
+    let lower = addr.to_ascii_lowercase();
+    let body = match lower.split_once(':') {
+        Some((p, b)) if p == prefix => b,
+        Some(_) => return Err(bad("wrong network prefix")),
+        None => &lower,
+    };
+    let values = body
+        .bytes()
+        .map(|c| b"qpzry9x8gf2tvdw0s3jn54khce6mua7l".iter().position(|x| *x == c).map(|v| v as u8))
+        .collect::<Option<Vec<u8>>>()
+        .ok_or_else(|| bad("invalid character"))?;
+    let checked: Vec<u8> = prefix.bytes().map(|b| b & 0x1f).chain([0]).chain(values.iter().copied()).collect();
+    if values.len() < 9 || cashaddr_polymod(&checked) != 1 {
+        return Err(bad("bad checksum"));
+    }
+    let data = values[..values.len() - 8].to_vec();
+    let bytes = ungroup(&data, 5).ok_or_else(|| bad("bad padding"))?;
+    let (version, hash) = bytes.split_first().ok_or_else(|| bad("empty payload"))?;
+    if version & 0x80 != 0 || cashaddr(prefix, version >> 3, hash).ok().as_deref() != Some(&format!("{prefix}:{body}"))
+    {
+        return Err(bad("inconsistent version byte"));
+    }
+    Ok((version >> 3, hash.to_vec()))
+}
+
+pub fn decode_base58check(addr: &str) -> Result<Vec<u8>> {
+    let bad = || Error::InvalidAddress(format!("bad base58check: {addr}"));
+    let raw = bs58::decode(addr).into_vec().map_err(|_| bad())?;
+    let (payload, check) = raw.split_at(raw.len().checked_sub(4).ok_or_else(bad)?);
+    match dsha256(payload)[..4] == *check {
+        true => Ok(payload.to_vec()),
+        false => Err(bad()),
+    }
+}
+
+fn ungroup(data: &[u8], bits: u32) -> Option<Vec<u8>> {
+    let (mut acc, mut n, mut out) = (0u32, 0u32, vec![]);
+    for v in data {
+        acc = (acc << bits | u32::from(*v)) & 0xfff;
+        n += bits;
+        if n >= 8 {
+            n -= 8;
+            out.push((acc >> n) as u8);
+        }
+    }
+    (n < bits && acc & ((1 << n) - 1) == 0).then_some(out)
+}
+
 fn cashaddr_polymod(values: &[u8]) -> u64 {
     const GEN: [u64; 5] = [0x98f2bc8e61, 0x79b76d99e2, 0xf33e5fb3c4, 0xae2eabe2a8, 0x1e4f43e470];
     values.iter().fold(1u64, |chk, v| {
@@ -223,6 +276,29 @@ mod tests {
             assert_eq!(cashaddr(prefix, kind, &hex::decode(hash).unwrap()).unwrap(), want);
         }
         assert!(cashaddr("bitcoincash", 0, &[0; 21]).is_err());
+        let (kind, hash) =
+            decode_cashaddr("bitcoincash:qr6m7j9njldwwzlg9v7v53unlr4jkmx6eylep8ekg2", "bitcoincash").unwrap();
+        assert_eq!((kind, hex::encode_upper(hash)), (0, h20.to_owned()));
+        assert_eq!(decode_cashaddr("QR6M7J9NJLDWWZLG9V7V53UNLR4JKMX6EYLEP8EKG2", "bitcoincash").unwrap().0, 0);
+        for bad in [
+            "bitcoincash:qr6m7j9njldwwzlg9v7v53unlr4jkmx6eylep8ekg3",
+            "bchtest:pr6m7j9njldwwzlg9v7v53unlr4jkmx6eyvwc0uz5t",
+            "bitcoincash:Qr6m7j9njldwwzlg9v7v53unlr4jkmx6eylep8ekg2",
+            "bitcoincash:qr6m7j9njldwwzlg9v7v53unlr4jkmx6eylep8ekgb",
+        ] {
+            assert!(decode_cashaddr(bad, "bitcoincash").is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn base58check_roundtrip_and_checksum() {
+        let a = p2pkh(0, &[2; 33]);
+        assert_eq!(decode_base58check(&a).unwrap()[0], 0);
+        let mut broken = a.into_bytes();
+        broken[5] = if broken[5] == b'2' { b'3' } else { b'2' };
+        assert!(decode_base58check(std::str::from_utf8(&broken).unwrap()).is_err());
+        assert!(decode_base58check("1").is_err());
+        assert!(decode_base58check("0OIl").is_err());
     }
 
     #[test]

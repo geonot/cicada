@@ -1,8 +1,19 @@
-pub mod bitcoin;
 pub mod eip712;
 pub mod evm;
+pub mod utxo;
+
+use serde_json::{Map, Value};
 
 use crate::derivation::SecpKey;
+use crate::error::{invalid, Result};
+
+pub(crate) fn object<'a>(v: &'a Value, allowed: &[&str]) -> Result<&'a Map<String, Value>> {
+    let m = v.as_object().ok_or_else(|| invalid(format!("expected an object, got {v}")))?;
+    match m.keys().find(|k| !allowed.contains(&k.as_str())) {
+        Some(k) => Err(invalid(format!("unexpected field {k}"))),
+        None => Ok(m),
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Signature {

@@ -208,3 +208,54 @@ fn vault_preserves_bip39_passphrase() {
     assert_eq!(back.phrase(), ABANDON);
     assert_eq!(back.address(Chain::Ethereum, 0, 0).unwrap(), "0x9c32F71D4DB8Fb9e1A58B0a80dF79935e7256FA6");
 }
+
+#[test]
+fn utxo_transactions_match_bitcoinjs_and_bitcore() {
+    let w = Wallet::restore(ABANDON, "").unwrap();
+    let cases = fixture("utxo.json");
+    assert_eq!(cases.as_array().unwrap().len(), 7);
+    for case in cases.as_array().unwrap() {
+        let chain = Chain::from_id(case["chain"].as_str().unwrap()).unwrap();
+        let raw = w.sign_utxo(chain, &case["tx"], 0).unwrap_or_else(|e| panic!("{chain:?}: {e}"));
+        assert_eq!(hex::encode(&raw), case["raw"].as_str().unwrap(), "{chain:?} {}", case["tx"]);
+        let mut id = cicada_core::signing::utxo::decode(&raw).unwrap().txid;
+        id.reverse();
+        assert_eq!(hex::encode(id), case["txid"].as_str().unwrap());
+    }
+}
+
+#[test]
+fn utxo_rejects_unsafe_requests() {
+    let w = Wallet::restore(ABANDON, "").unwrap();
+    let cases = fixture("utxo.json");
+    let base = |i: usize| (Chain::from_id(cases[i]["chain"].as_str().unwrap()).unwrap(), cases[i]["tx"].clone());
+    let reject = |i: usize, edit: &dyn Fn(&mut Value)| {
+        let (chain, mut tx) = base(i);
+        edit(&mut tx);
+        assert!(w.sign_utxo(chain, &tx, 0).is_err(), "{chain:?} accepted {tx}");
+    };
+    reject(0, &|t| t["fee"] = "1001".into());
+    reject(0, &|t| t["outputs"][0]["value"] = "100".into());
+    reject(0, &|t| t["outputs"][0]["address"] = "ltc1qyeljcy9v88jg8sqvnqh0m5q390xruc5r98q9yy".into());
+    reject(0, &|t| t["outputs"][0]["address"] = "bc1zw508d6qejxtdg4y5r3zarvaryvaxxpcs".into());
+    reject(0, &|t| t["inputs"][0]["value"] = "0".into());
+    reject(0, &|t| t["extra"] = true.into());
+    reject(0, &|t| t["inputs"] = serde_json::json!([]));
+    reject(1, &|t| t["inputs"][1] = t["inputs"][0].clone());
+    reject(4, &|t| {
+        t["inputs"][0].as_object_mut().unwrap().remove("prevTx");
+    });
+    reject(4, &|t| t["inputs"][0]["value"] = "99999".into());
+    reject(4, &|t| t["inputs"][0]["index"] = 1.into());
+    reject(4, &|t| t["outputs"][0]["value"] = "999999".into());
+    reject(6, &|t| t["outputs"][0]["address"] = "bchtest:pr6m7j9njldwwzlg9v7v53unlr4jkmx6eyvwc0uz5t".into());
+}
+
+#[test]
+fn utxo_change_output_derives_from_wallet() {
+    let w = Wallet::restore(ABANDON, "").unwrap();
+    let (_, mut tx) = (0, fixture("utxo.json")[0]["tx"].clone());
+    let want = w.sign_utxo(Chain::Bitcoin, &tx, 0).unwrap();
+    tx["outputs"][1] = serde_json::json!({ "change": 0, "value": "39000" });
+    assert_eq!(w.sign_utxo(Chain::Bitcoin, &tx, 0).unwrap(), want);
+}
