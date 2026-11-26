@@ -47,7 +47,7 @@ pub fn sign(tx: &Value, key: &EdKey) -> Result<Signed> {
     Ok(Signed { signature: Some([&[0][..], &signature, &public].concat()), ..Signed::new(data, id) })
 }
 
-fn address(s: &str) -> Result<[u8; 32]> {
+pub(crate) fn address(s: &str) -> Result<[u8; 32]> {
     match s.strip_prefix("0x").filter(|h| h.len() == 64) {
         Some(_) => hex_fixed("Sui address", s),
         None => Err(invalid(format!("Sui addresses are 0x + 64 hex: {s}"))),

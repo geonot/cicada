@@ -434,6 +434,10 @@ impl Reader<'_> {
     }
 }
 
+pub(crate) fn output_script(chain: Chain, addr: &str) -> Result<Vec<u8>> {
+    destination(&params(chain)?, addr)
+}
+
 fn destination(p: &Params, addr: &str) -> Result<Vec<u8>> {
     if p.kind == Kind::ForkId {
         return match address::decode_cashaddr(addr, p.hrp)? {

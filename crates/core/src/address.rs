@@ -235,6 +235,39 @@ pub fn decode_xrp(addr: &str) -> Result<[u8; 20]> {
     }
 }
 
+const X_MAIN: [u8; 2] = [0x05, 0x44];
+const X_TEST: [u8; 2] = [0x04, 0x93];
+
+pub fn decode_x_address(addr: &str) -> Result<([u8; 20], Option<u32>)> {
+    let bad = |why: &str| Error::InvalidAddress(format!("{why}: {addr}"));
+    let raw = bs58::decode(addr).with_alphabet(Alphabet::RIPPLE).into_vec().map_err(|_| bad("not base58"))?;
+    if raw.len() != 35 || dsha256(&raw[..31])[..4] != raw[31..] {
+        return Err(bad("not an X-address"));
+    }
+    match [raw[0], raw[1]] {
+        X_MAIN => {}
+        X_TEST => return Err(bad("testnet X-address")),
+        _ => return Err(bad("unknown X-address prefix")),
+    }
+    let tag = u64::from_le_bytes(raw[23..31].try_into().unwrap());
+    let account = raw[2..22].try_into().unwrap();
+    match (raw[22], tag) {
+        (0, 0) => Ok((account, None)),
+        (1, t) if t <= u64::from(u32::MAX) => Ok((account, Some(t as u32))),
+        _ => Err(bad("invalid X-address tag")),
+    }
+}
+
+pub fn x_address(account: &[u8; 20], tag: Option<u32>) -> String {
+    let mut payload = [&X_MAIN[..], account, &[tag.is_some() as u8]].concat();
+    payload.extend(u64::from(tag.unwrap_or(0)).to_le_bytes());
+    base58check(&payload, Alphabet::RIPPLE)
+}
+
+pub fn xrp_classic(account: &[u8; 20]) -> String {
+    base58check(&[&[0][..], account].concat(), Alphabet::RIPPLE)
+}
+
 pub fn decode_tron(addr: &str) -> Result<[u8; 21]> {
     let payload = decode_base58check(addr)?;
     match payload.first() {

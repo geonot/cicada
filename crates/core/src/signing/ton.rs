@@ -247,7 +247,7 @@ fn string_tail(b: Builder, s: &[u8]) -> Result<Builder> {
     }
 }
 
-fn parse_address(s: &str) -> Result<(Address, bool)> {
+pub(crate) fn parse_address(s: &str) -> Result<(Address, bool)> {
     let bad = |why: &str| invalid(format!("{why}: {s}"));
     if let Some((wc, h)) = s.split_once(':') {
         let wc: i8 = wc.parse().map_err(|_| bad("bad workchain"))?;

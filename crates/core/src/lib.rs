@@ -7,6 +7,7 @@ pub mod rlp;
 pub mod seed;
 pub mod signing;
 pub mod swap;
+pub mod validate;
 pub mod vault;
 pub mod wallet;
 

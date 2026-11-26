@@ -348,6 +348,115 @@ fn psbt_rejects_unsafe_or_malformed() {
 }
 
 #[test]
+fn address_validation_accepts_every_supported_form() {
+    use cicada_core::validate::validate;
+    let w = Wallet::restore(ABANDON, "").unwrap();
+    for chain in Chain::ALL {
+        let own = w.address(chain, 0, 0).unwrap();
+        let v = validate(chain, &own).unwrap_or_else(|e| panic!("{chain:?} own address {own}: {e}"));
+        assert!(v.tag.is_none());
+    }
+    let tr = w.taproot_address(0, false, 0).unwrap();
+    for (chain, addr, kind, normalized) in [
+        (Chain::Bitcoin, "1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA", "p2pkh", "1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA"),
+        (Chain::Bitcoin, "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy", "p2sh", "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy"),
+        (
+            Chain::Bitcoin,
+            "BC1QCR8TE4KR609GCAWUTMRZA0J4XV80JY8Z306FYU",
+            "p2wpkh",
+            "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu",
+        ),
+        (
+            Chain::Bitcoin,
+            "bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3",
+            "p2wsh",
+            "bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3",
+        ),
+        (Chain::Bitcoin, tr.as_str(), "p2tr", tr.as_str()),
+        (Chain::Litecoin, "LUWPbpM43E2p7ZSh8cyTBEkvpHmr3cB8Ez", "p2pkh", "LUWPbpM43E2p7ZSh8cyTBEkvpHmr3cB8Ez"),
+        (Chain::Dogecoin, "DBus3bamQjgJULBJtYXpEzDWQRwF5iwxgC", "p2pkh", "DBus3bamQjgJULBJtYXpEzDWQRwF5iwxgC"),
+        (
+            Chain::BitcoinCash,
+            "qr6m7j9njldwwzlg9v7v53unlr4jkmx6eylep8ekg2",
+            "p2pkh",
+            "bitcoincash:qr6m7j9njldwwzlg9v7v53unlr4jkmx6eylep8ekg2",
+        ),
+        (
+            Chain::Ethereum,
+            "0x9858effd232b4033e47d90003d41ec34ecaeda94",
+            "account",
+            "0x9858EfFD232B4033E47d90003D41EC34EcaEda94",
+        ),
+        (
+            Chain::Ethereum,
+            "0x0000000000000000000000000000000000000000",
+            "zero",
+            "0x0000000000000000000000000000000000000000",
+        ),
+        (Chain::Aptos, "0x1", "account", "0x0000000000000000000000000000000000000000000000000000000000000001"),
+        (Chain::Near, "cicada.near", "named", "cicada.near"),
+        (
+            Chain::Ton,
+            "EQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-U9d",
+            "bounceable",
+            "0:335996ba9cce6625ebfdd7019ced50927c1a08b1846a289a55efc37c01d77df9",
+        ),
+    ] {
+        let v = validate(chain, addr).unwrap_or_else(|e| panic!("{chain:?} {addr}: {e}"));
+        assert_eq!((v.kind, v.normalized.as_str()), (kind, normalized), "{chain:?} {addr}");
+    }
+    for (x, tag) in [
+        ("XVMFQQBMhdouRqhPMuawgBMN1AVFTofPAdRsXG5RkPtUPNQ", None),
+        ("XVMFQQBMhdouRqhPMuawgBMN1AVFToDJjGL3vhmPNrNxcgS", Some(12345)),
+        ("XVMFQQBMhdouRqhPMuawgBMN1AVFToHhLULG9epfqbfPuTW", Some(u32::MAX)),
+        ("XVMFQQBMhdouRqhPMuawgBMN1AVFToUN3u1CU1342EmLWLX", Some(0)),
+    ] {
+        let v = validate(Chain::Xrp, x).unwrap();
+        assert_eq!((v.normalized.as_str(), v.kind, v.tag), ("rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v3", "x-address", tag));
+        let account = cicada_core::address::decode_xrp("rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v3").unwrap();
+        assert_eq!(cicada_core::address::x_address(&account, tag), x);
+    }
+}
+
+#[test]
+fn address_validation_rejects_wrong_chain_network_and_typos() {
+    use cicada_core::validate::validate;
+    let w = Wallet::restore(ABANDON, "").unwrap();
+    for a in Chain::ALL {
+        let addr = w.address(a, 0, 0).unwrap();
+        for b in Chain::ALL.into_iter().filter(|b| *b != a) {
+            match (b, validate(b, &addr)) {
+                (_, Err(_)) => {}
+                (Chain::Near, Ok(v)) if v.kind == "top-level" || v.kind == "eth-implicit" => {}
+                (Chain::Sui | Chain::Aptos, Ok(_)) if matches!(a, Chain::Sui | Chain::Aptos) => {}
+                (_, Ok(v)) => panic!("{b:?} accepted {a:?} address {addr} as {}", v.kind),
+            }
+        }
+    }
+    for (chain, addr) in [
+        (Chain::Bitcoin, "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx"),
+        (Chain::Bitcoin, "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyv"),
+        (Chain::Bitcoin, "bc1zw508d6qejxtdg4y5r3zarvaryvaxxpcs"),
+        (Chain::Bitcoin, "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306FYU"),
+        (Chain::Bitcoin, "mipcBbFg9gMiCh81Kj8tqqdgoZub1ZJRfn"),
+        (Chain::Bitcoin, " bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"),
+        (Chain::Bitcoin, ""),
+        (Chain::BitcoinCash, "bchtest:pr6m7j9njldwwzlg9v7v53unlr4jkmx6eyvwc0uz5t"),
+        (Chain::Ethereum, "0x9858EfFD232B4033E47d90003D41EC34EcaEda95"),
+        (Chain::Ethereum, "0x9858EFFD232B4033E47d90003D41EC34EcaEda94"),
+        (Chain::Ethereum, "9858effd232b4033e47d90003d41ec34ecaeda94"),
+        (Chain::Xrp, "TVHLFWLKvbMv1LFzd6FA2Bf9MPpcy41LgSHbDjzuFYWrX2S"),
+        (Chain::Xrp, "XVMFQQBMhdouRqhPMuawgBMN1AVFToDJjGL3vhmPNrNxcgT"),
+        (Chain::Solana, "11111111111111111111111111111111111"),
+        (Chain::Ton, "kQAzWZa6nM5mJev91wGc7VCSfBoIsYRqKJpV78N8Add9-fTX"),
+        (Chain::Near, "Cicada.near"),
+        (Chain::Sui, "0x1"),
+    ] {
+        assert!(validate(chain, addr).is_err(), "{chain:?} accepted {addr:?}");
+    }
+}
+
+#[test]
 fn bip86_taproot_addresses() {
     let w = Wallet::restore(ABANDON, "").unwrap();
     for (account, change, index, want) in [

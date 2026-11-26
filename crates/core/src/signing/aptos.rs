@@ -42,7 +42,7 @@ pub fn sign(tx: &Value, key: &EdKey) -> Result<Signed> {
     Ok(Signed::new(signed, format!("0x{}", hex::encode(id))))
 }
 
-fn address(s: &str) -> Result<[u8; 32]> {
+pub(crate) fn address(s: &str) -> Result<[u8; 32]> {
     let bad = || invalid(format!("not an Aptos address: {s}"));
     let digits = s.strip_prefix("0x").ok_or_else(bad)?;
     if digits.len() != 64 && digits.len() != 1 {

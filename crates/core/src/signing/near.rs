@@ -32,7 +32,7 @@ pub fn sign(tx: &Value, key: &EdKey) -> Result<Signed> {
     Ok(Signed::new([body, vec![ED25519], signature.to_vec()].concat(), bs58::encode(hash).into_string()))
 }
 
-fn account_id(s: &str) -> Result<&str> {
+pub(crate) fn account_id(s: &str) -> Result<&str> {
     let word = |w: &str| !w.is_empty() && w.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit());
     match (2..=64).contains(&s.len()) && s.split('.').all(|part| part.split(['-', '_']).all(word)) {
         true => Ok(s),
