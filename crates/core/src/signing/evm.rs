@@ -8,6 +8,10 @@ use crate::num::{self, U256};
 use crate::rlp;
 use crate::signing::{sign_prehash, Signed};
 
+const MIN_GAS: u64 = 21_000;
+const MAX_GAS: u64 = 30_000_000;
+const MAX_FEE_WEI: u128 = 10_000_000_000_000_000_000;
+
 pub type AccessList = Vec<([u8; 20], Vec<[u8; 32]>)>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -154,15 +158,104 @@ impl Transaction {
             }
             _ => return Err(invalid("expected a type 0 transaction with gasPrice or type 2 with maxFeePerGas")),
         };
-        Ok(Transaction {
+        let gas_limit = num::u64(either("gas", "gasLimit")?.ok_or_else(|| invalid("transaction is missing gas"))?)?;
+        if !(MIN_GAS..=MAX_GAS).contains(&gas_limit) {
+            return Err(invalid(format!("gas limit {gas_limit} outside {MIN_GAS}..={MAX_GAS}")));
+        }
+        let tx = Transaction {
             chain_id: num::u64(required("chainId")?)?,
             nonce: num::u64(required("nonce")?)?,
-            gas_limit: num::u64(either("gas", "gasLimit")?.ok_or_else(|| invalid("transaction is missing gas"))?)?,
+            gas_limit,
             fee,
             to: field("to").map(|v| parse_ethereum(text(v)?)).transpose()?,
             value: field("value").map(|v| num::uint(v, 256)).transpose()?.unwrap_or_default(),
             data: either("data", "input")?.map(|v| num::hex_bytes(text(v)?)).transpose()?.unwrap_or_default(),
-        })
+        };
+        let allow = match field("allowHighFee") {
+            None => false,
+            Some(v) => v.as_bool().ok_or_else(|| invalid("allowHighFee must be a boolean"))?,
+        };
+        if tx.chain_id == 0 {
+            return Err(invalid("chainId 0 would allow cross-chain replay"));
+        }
+        if !allow && tx.max_fee().map_or(true, |f| f > MAX_FEE_WEI) {
+            return Err(invalid(format!("max network fee exceeds {MAX_FEE_WEI} wei; set allowHighFee to sign anyway")));
+        }
+        Ok(tx)
+    }
+
+    pub fn per_gas(&self) -> u128 {
+        match self.fee {
+            Fee::Legacy { gas_price } => gas_price,
+            Fee::Eip1559 { max_fee_per_gas, .. } => max_fee_per_gas,
+        }
+    }
+
+    pub fn max_fee(&self) -> Option<u128> {
+        self.per_gas().checked_mul(self.gas_limit.into())
+    }
+
+    pub fn to_json(&self) -> Value {
+        let mut v = serde_json::json!({
+            "chainId": self.chain_id,
+            "nonce": self.nonce,
+            "gas": self.gas_limit,
+            "value": format!("0x{}", hex::encode(self.value)),
+            "data": format!("0x{}", hex::encode(&self.data)),
+        });
+        if let Some(to) = self.to {
+            v["to"] = format!("0x{}", hex::encode(to)).into();
+        }
+        match &self.fee {
+            Fee::Legacy { gas_price } => v["gasPrice"] = gas_price.to_string().into(),
+            Fee::Eip1559 { max_priority_fee_per_gas, max_fee_per_gas, access_list } => {
+                v["maxFeePerGas"] = max_fee_per_gas.to_string().into();
+                v["maxPriorityFeePerGas"] = max_priority_fee_per_gas.to_string().into();
+                v["accessList"] = access_list
+                    .iter()
+                    .map(|(a, keys)| {
+                        serde_json::json!({
+                            "address": format!("0x{}", hex::encode(a)),
+                            "storageKeys": keys.iter().map(|k| format!("0x{}", hex::encode(k))).collect::<Vec<_>>(),
+                        })
+                    })
+                    .collect::<Vec<_>>()
+                    .into();
+            }
+        }
+        v
+    }
+
+    pub fn replacement(&self, cancel: bool, sender: &[u8; 20], requested: Option<&Value>) -> Result<Value> {
+        let bump = |old: u128| old.saturating_add(old.div_ceil(10)).max(old + 1);
+        let want = |k: &str| requested.and_then(|r| r.get(k)).filter(|v| !v.is_null()).map(num::u128).transpose();
+        let at_least = |k: &str, old: u128| -> Result<u128> {
+            let min = bump(old);
+            match want(k)? {
+                Some(n) if n < min => Err(invalid(format!("{k} {n} is below the replacement minimum {min}"))),
+                Some(n) => Ok(n),
+                None => Ok(min),
+            }
+        };
+        let fee = match &self.fee {
+            Fee::Legacy { gas_price } => Fee::Legacy { gas_price: at_least("gasPrice", *gas_price)? },
+            Fee::Eip1559 { max_priority_fee_per_gas, max_fee_per_gas, access_list } => {
+                let tip = at_least("maxPriorityFeePerGas", *max_priority_fee_per_gas)?;
+                let max = at_least("maxFeePerGas", *max_fee_per_gas)?.max(tip);
+                Fee::Eip1559 {
+                    max_priority_fee_per_gas: tip,
+                    max_fee_per_gas: max,
+                    access_list: if cancel { vec![] } else { access_list.clone() },
+                }
+            }
+        };
+        let next = match cancel {
+            true => {
+                Transaction { fee, to: Some(*sender), value: [0; 32], data: vec![], gas_limit: MIN_GAS, ..self.clone() }
+            }
+            false => Transaction { fee, ..self.clone() },
+        };
+        Ok(next.to_json())
     }
 
     pub fn signing_hash(&self) -> [u8; 32] {
@@ -282,14 +375,63 @@ mod tests {
         assert!(with("value", json!("-1")).is_err());
         assert!(with("data", json!("abcd")).is_err());
         assert!(with("nonce", Value::Null).is_err());
-        let fees = json!({ "chainId": 1, "nonce": 0, "gas": 1, "maxFeePerGas": 1, "maxPriorityFeePerGas": 2 });
+        let fees = json!({ "chainId": 1, "nonce": 0, "gas": 21000, "maxFeePerGas": 1, "maxPriorityFeePerGas": 2 });
         assert!(Transaction::from_json(&fees).is_err());
+    }
+
+    #[test]
+    fn gas_and_fee_ceilings() {
+        let with = |k: &str, v: Value| {
+            let mut tx = eip155_spec();
+            tx[k] = v;
+            Transaction::from_json(&tx)
+        };
+        assert!(with("gas", json!(20999)).is_err());
+        assert!(with("gas", json!(30_000_001)).is_err());
+        assert!(with("chainId", json!(0)).is_err());
+        assert!(with("gasPrice", json!("476190476190476")).is_ok());
+        assert!(with("gasPrice", json!("476190476190477")).is_err());
+        let mut high = eip155_spec();
+        high["gasPrice"] = json!("476190476190477");
+        high["allowHighFee"] = json!(true);
+        assert!(Transaction::from_json(&high).is_ok());
+        high["allowHighFee"] = json!("yes");
+        assert!(Transaction::from_json(&high).is_err());
+        assert!(with("gasPrice", json!(u128::MAX.to_string())).is_err());
+    }
+
+    #[test]
+    fn replacement_bumps_fees_and_keeps_nonce() {
+        let me = [0x98; 20];
+        let legacy = Transaction::from_json(&eip155_spec()).unwrap();
+        let up = Transaction::from_json(&legacy.replacement(false, &me, None).unwrap()).unwrap();
+        assert_eq!(
+            (up.nonce, up.to, up.value, up.fee.clone()),
+            (9, legacy.to, legacy.value, Fee::Legacy { gas_price: 22_000_000_000 })
+        );
+        let cancel = Transaction::from_json(&legacy.replacement(true, &me, None).unwrap()).unwrap();
+        assert_eq!((cancel.nonce, cancel.to, cancel.value, cancel.gas_limit), (9, Some(me), [0; 32], 21000));
+        assert!(cancel.data.is_empty());
+
+        let tx = Transaction::from_json(&json!({ "chainId": 1, "nonce": 3, "gas": 90000, "maxFeePerGas": "100", "maxPriorityFeePerGas": "1", "to": "0x3535353535353535353535353535353535353535", "data": "0xa9059cbb" })).unwrap();
+        let up = Transaction::from_json(&tx.replacement(false, &me, None).unwrap()).unwrap();
+        assert_eq!(up.fee, Fee::Eip1559 { max_priority_fee_per_gas: 2, max_fee_per_gas: 110, access_list: vec![] });
+        assert_eq!((up.data, up.gas_limit), (tx.data.clone(), 90000));
+        assert!(tx.replacement(false, &me, Some(&json!({ "maxFeePerGas": "109" }))).is_err());
+        let chosen =
+            tx.replacement(false, &me, Some(&json!({ "maxFeePerGas": "500", "maxPriorityFeePerGas": "50" }))).unwrap();
+        let chosen = Transaction::from_json(&chosen).unwrap();
+        assert_eq!(
+            chosen.fee,
+            Fee::Eip1559 { max_priority_fee_per_gas: 50, max_fee_per_gas: 500, access_list: vec![] }
+        );
+        assert_eq!(Transaction::from_json(&chosen.to_json()).unwrap(), chosen);
     }
 
     #[test]
     fn contract_creation_has_empty_to() {
         let tx =
-            Transaction::from_json(&json!({ "chainId": 1, "nonce": 0, "gasPrice": 1, "gas": 1, "data": "0x6000" }))
+            Transaction::from_json(&json!({ "chainId": 1, "nonce": 0, "gasPrice": 1, "gas": 60000, "data": "0x6000" }))
                 .unwrap();
         assert_eq!(tx.to, None);
         assert_eq!(tx.fields()[3], vec![0x80]);

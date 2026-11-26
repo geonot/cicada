@@ -101,6 +101,18 @@ impl Wallet {
         review::transaction(tx, &self.evm_address(account, index)?)
     }
 
+    pub fn evm_replacement(
+        &self,
+        tx: &Value,
+        cancel: bool,
+        fees: Option<&Value>,
+        account: u32,
+        index: u32,
+    ) -> Result<Value> {
+        let sender = self.evm_address(account, index)?;
+        evm::Transaction::from_request(tx, &sender)?.replacement(cancel, &sender, fees)
+    }
+
     pub fn personal_sign(&self, message: &[u8], account: u32, index: u32) -> Result<[u8; 65]> {
         Ok(sign_prehash(&self.evm_key(account, index)?, &evm::personal_message_hash(message)).rsv())
     }
