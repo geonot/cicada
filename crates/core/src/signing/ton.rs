@@ -99,7 +99,7 @@ impl Builder {
 
 fn padded(bits: &[bool]) -> Vec<u8> {
     let mut b = bits.to_vec();
-    if b.len() % 8 != 0 {
+    if !b.len().is_multiple_of(8) {
         b.push(true);
         b.resize(b.len().div_ceil(8) * 8, false);
     }

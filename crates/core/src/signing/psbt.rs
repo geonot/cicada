@@ -273,7 +273,7 @@ fn wpkh_script(pubkey: &[u8]) -> Vec<u8> {
 }
 
 fn our_key(seed: &Seed, fp: [u8; 4], origin: &[u8]) -> Result<Option<SecpKey>> {
-    if origin.len() < 4 || origin.len() % 4 != 0 || origin.len() > 4 * (MAX_PATH + 1) {
+    if origin.len() < 4 || !origin.len().is_multiple_of(4) || origin.len() > 4 * (MAX_PATH + 1) {
         return Err(invalid("malformed PSBT key origin"));
     }
     if origin[..4] != fp {

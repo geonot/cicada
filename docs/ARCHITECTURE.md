@@ -323,8 +323,8 @@ future "make swaps more profitable" change fails CI rather than shipping.
 
 ### 6.2 Test coverage today
 
-97 tests (58 core unit, 32 vector/fixture, 7 FFI end-to-end), all passing; `cargo clippy` and
-`cargo fmt` clean. The WASM bundle is additionally run in Node against the same fixtures, because
+108 tests (65 core unit, 34 vector/fixture, 7 FFI end-to-end, 2 CLI), all passing; `cargo clippy`,
+`cargo fmt` and `cargo deny` clean; MSRV 1.87. The WASM bundle is additionally run in Node against the same fixtures, because
 native tests do not catch 32-bit `usize` bugs.
 
 | Area | Reference it must match |
