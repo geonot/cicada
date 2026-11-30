@@ -39,7 +39,23 @@ fn generate_seal_open_roundtrip() {
     let blob = created.seal("correct horse".into()).unwrap();
     let opened = WalletSession::open(blob.clone(), "correct horse".into()).unwrap();
     assert_eq!(opened.address("eth".into(), 0, 0).unwrap(), created.address("eth".into(), 0, 0).unwrap());
+    let params = opened.kdf_params().unwrap();
+    assert_eq!(params.profile.as_deref(), Some("owasp"));
+    assert!(!needs_rekey(params, "owasp".into()).unwrap());
     assert!(matches!(WalletSession::open(blob, "wrong".into()), Err(FfiError::BadPassphrase)));
+
+    let mobile = created.seal_with_profile("correct horse".into(), "mobile".into()).unwrap();
+    let opened_m = WalletSession::open(mobile, "correct horse".into()).unwrap();
+    let mp = opened_m.kdf_params().unwrap();
+    assert_eq!(mp.profile.as_deref(), Some("mobile"));
+    assert!(needs_rekey(mp.clone(), "owasp".into()).unwrap());
+    assert!(!needs_rekey(mp, "mobile".into()).unwrap());
+    assert!(created.seal_with_profile("pw".into(), "weak".into()).is_err());
+    let upgraded = opened_m.seal_with_profile("correct horse".into(), "owasp".into()).unwrap();
+    assert_eq!(
+        WalletSession::open(upgraded, "correct horse".into()).unwrap().kdf_params().unwrap().profile.as_deref(),
+        Some("owasp")
+    );
 }
 
 #[test]

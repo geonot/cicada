@@ -542,6 +542,8 @@ def _uniffi_check_api_checksums(lib):
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_holdings_queries() != 33488:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_needs_rekey() != 35232:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_parse_usd() != 7952:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_plan_send() != 20534:
@@ -578,6 +580,8 @@ def _uniffi_check_api_checksums(lib):
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_import_private_key() != 22194:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_kdf_params() != 43685:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_personal_sign() != 64801:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_remove_account() != 42932:
@@ -585,6 +589,8 @@ def _uniffi_check_api_checksums(lib):
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_review_evm_transaction() != 32907:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_seal() != 36651:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_method_walletsession_seal_with_profile() != 62254:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_method_walletsession_sign_psbt() != 63144:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
@@ -660,6 +666,9 @@ _UniffiLib.uniffi_cicada_ffi_checksum_func_holdings_from_responses.restype = cty
 _UniffiLib.uniffi_cicada_ffi_checksum_func_holdings_queries.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_func_holdings_queries.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_needs_rekey.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_needs_rekey.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_func_parse_usd.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_func_parse_usd.restype = ctypes.c_uint16
@@ -714,6 +723,9 @@ _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_export_mnemonic.resty
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_import_private_key.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_import_private_key.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_kdf_params.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_kdf_params.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_personal_sign.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_personal_sign.restype = ctypes.c_uint16
@@ -726,6 +738,9 @@ _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_review_evm_transactio
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_seal.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_seal.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_seal_with_profile.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_seal_with_profile.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_psbt.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_method_walletsession_sign_psbt.restype = ctypes.c_uint16
@@ -796,6 +811,12 @@ _UniffiLib.uniffi_cicada_ffi_fn_func_holdings_queries.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_cicada_ffi_fn_func_holdings_queries.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_func_needs_rekey.argtypes = (
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_needs_rekey.restype = ctypes.c_int8
 _UniffiLib.uniffi_cicada_ffi_fn_func_parse_usd.argtypes = (
     _UniffiRustBuffer,
     ctypes.POINTER(_UniffiRustCallStatus),
@@ -920,6 +941,11 @@ _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_import_private_key.argtypes
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_import_private_key.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_kdf_params.argtypes = (
+    ctypes.c_uint64,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_kdf_params.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_personal_sign.argtypes = (
     ctypes.c_uint64,
     _UniffiRustBuffer,
@@ -948,6 +974,13 @@ _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_seal.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_seal.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_seal_with_profile.argtypes = (
+    ctypes.c_uint64,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_seal_with_profile.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_sign_psbt.argtypes = (
     ctypes.c_uint64,
     _UniffiRustBuffer,
@@ -1223,6 +1256,54 @@ class _UniffiFfiConverterOptionalString(_UniffiConverterRustBuffer):
             return _UniffiFfiConverterString.read(buf)
         else:
             raise InternalError("Unexpected flag byte for optional type")
+
+@dataclass
+class KdfInfo:
+    def __init__(self, *, m_cost:int, t_cost:int, p_cost:int, profile:typing.Optional[str]):
+        self.m_cost = m_cost
+        self.t_cost = t_cost
+        self.p_cost = p_cost
+        self.profile = profile
+        
+        
+
+    
+    def __str__(self):
+        return "KdfInfo(m_cost={}, t_cost={}, p_cost={}, profile={})".format(self.m_cost, self.t_cost, self.p_cost, self.profile)
+    def __eq__(self, other):
+        if self.m_cost != other.m_cost:
+            return False
+        if self.t_cost != other.t_cost:
+            return False
+        if self.p_cost != other.p_cost:
+            return False
+        if self.profile != other.profile:
+            return False
+        return True
+
+class _UniffiFfiConverterTypeKdfInfo(_UniffiConverterRustBuffer):
+    @staticmethod
+    def read(buf):
+        return KdfInfo(
+            m_cost=_UniffiFfiConverterUInt32.read(buf),
+            t_cost=_UniffiFfiConverterUInt32.read(buf),
+            p_cost=_UniffiFfiConverterUInt32.read(buf),
+            profile=_UniffiFfiConverterOptionalString.read(buf),
+        )
+
+    @staticmethod
+    def check_lower(value):
+        _UniffiFfiConverterUInt32.check_lower(value.m_cost)
+        _UniffiFfiConverterUInt32.check_lower(value.t_cost)
+        _UniffiFfiConverterUInt32.check_lower(value.p_cost)
+        _UniffiFfiConverterOptionalString.check_lower(value.profile)
+
+    @staticmethod
+    def write(value, buf):
+        _UniffiFfiConverterUInt32.write(value.m_cost, buf)
+        _UniffiFfiConverterUInt32.write(value.t_cost, buf)
+        _UniffiFfiConverterUInt32.write(value.p_cost, buf)
+        _UniffiFfiConverterOptionalString.write(value.profile, buf)
 
 class _UniffiFfiConverterBytes(_UniffiConverterRustBuffer):
     @staticmethod
@@ -1712,6 +1793,31 @@ class _UniffiFfiConverterSequenceTypeAccount(_UniffiConverterRustBuffer):
             _UniffiFfiConverterTypeAccount.read(buf) for i in range(count)
         ]
 
+class _UniffiFfiConverterOptionalTypeKdfInfo(_UniffiConverterRustBuffer):
+    @classmethod
+    def check_lower(cls, value):
+        if value is not None:
+            _UniffiFfiConverterTypeKdfInfo.check_lower(value)
+
+    @classmethod
+    def write(cls, value, buf):
+        if value is None:
+            buf.write_u8(0)
+            return
+
+        buf.write_u8(1)
+        _UniffiFfiConverterTypeKdfInfo.write(value, buf)
+
+    @classmethod
+    def read(cls, buf):
+        flag = buf.read_u8()
+        if flag == 0:
+            return None
+        elif flag == 1:
+            return _UniffiFfiConverterTypeKdfInfo.read(buf)
+        else:
+            raise InternalError("Unexpected flag byte for optional type")
+
 
 class WalletSessionProtocol(typing.Protocol):
     
@@ -1731,6 +1837,8 @@ class WalletSessionProtocol(typing.Protocol):
         raise NotImplementedError
     def import_private_key(self, chain: str,key: str,label: str) -> Account:
         raise NotImplementedError
+    def kdf_params(self, ) -> typing.Optional[KdfInfo]:
+        raise NotImplementedError
     def personal_sign(self, message: bytes,account: int,index: int) -> bytes:
         raise NotImplementedError
     def remove_account(self, id: int) -> None:
@@ -1738,6 +1846,8 @@ class WalletSessionProtocol(typing.Protocol):
     def review_evm_transaction(self, tx_json: str,account: int,index: int) -> str:
         raise NotImplementedError
     def seal(self, passphrase: str) -> bytes:
+        raise NotImplementedError
+    def seal_with_profile(self, passphrase: str,profile: str) -> bytes:
         raise NotImplementedError
     def sign_psbt(self, psbt: bytes) -> SignedPsbt:
         raise NotImplementedError
@@ -1983,6 +2093,18 @@ class WalletSession(WalletSessionProtocol):
             *_uniffi_lowered_args,
         )
         return _uniffi_lift_return(_uniffi_ffi_result)
+    def kdf_params(self, ) -> typing.Optional[KdfInfo]:
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterOptionalTypeKdfInfo.lift
+        _uniffi_error_converter = None
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_kdf_params,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
     def personal_sign(self, message: bytes,account: int,index: int) -> bytes:
         
         _UniffiFfiConverterBytes.check_lower(message)
@@ -2052,6 +2174,24 @@ class WalletSession(WalletSessionProtocol):
         _uniffi_ffi_result = _uniffi_rust_call_with_error(
             _uniffi_error_converter,
             _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_seal,
+            *_uniffi_lowered_args,
+        )
+        return _uniffi_lift_return(_uniffi_ffi_result)
+    def seal_with_profile(self, passphrase: str,profile: str) -> bytes:
+        
+        _UniffiFfiConverterString.check_lower(passphrase)
+
+        _UniffiFfiConverterString.check_lower(profile)
+        _uniffi_lowered_args = (
+            self._uniffi_clone_handle(),
+            _UniffiFfiConverterString.lower(passphrase),
+            _UniffiFfiConverterString.lower(profile),
+        )
+        _uniffi_lift_return = _UniffiFfiConverterBytes.lift
+        _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+        _uniffi_ffi_result = _uniffi_rust_call_with_error(
+            _uniffi_error_converter,
+            _UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_seal_with_profile,
             *_uniffi_lowered_args,
         )
         return _uniffi_lift_return(_uniffi_ffi_result)
@@ -2373,6 +2513,23 @@ def holdings_queries(addresses_json: str) -> str:
         *_uniffi_lowered_args,
     )
     return _uniffi_lift_return(_uniffi_ffi_result)
+def needs_rekey(params: KdfInfo,target_profile: str) -> bool:
+    
+    _UniffiFfiConverterTypeKdfInfo.check_lower(params)
+
+    _UniffiFfiConverterString.check_lower(target_profile)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterTypeKdfInfo.lower(params),
+        _UniffiFfiConverterString.lower(target_profile),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterBoolean.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_needs_rekey,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
 def parse_usd(amount: str) -> str:
     
     _UniffiFfiConverterString.check_lower(amount)
@@ -2561,6 +2718,7 @@ __all__ = [
     "FfiError",
     "Account",
     "ChainInfo",
+    "KdfInfo",
     "PsbtOutput",
     "SignedTransaction",
     "SignedPsbt",
@@ -2574,6 +2732,7 @@ __all__ = [
     "error_codes",
     "holdings_from_responses",
     "holdings_queries",
+    "needs_rekey",
     "parse_usd",
     "plan_send",
     "prepare_queries",

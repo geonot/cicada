@@ -214,6 +214,28 @@ end
     end
   end
 
+  # The Record type KdfInfo.
+
+  def self.check_lower_TypeKdfInfo(v)
+    
+    
+    
+    RustBuffer.check_lower_Optionalstring(v.profile)
+  end
+
+  def self.alloc_from_TypeKdfInfo(v)
+    RustBuffer.allocWithBuilder do |builder|
+      builder.write_TypeKdfInfo(v)
+      return builder.finalize
+    end
+  end
+
+  def consume_into_TypeKdfInfo
+    consumeWithStream do |stream|
+      return stream.read_TypeKdfInfo
+    end
+  end
+
   # The Record type PsbtOutput.
 
   def self.check_lower_TypePsbtOutput(v)
@@ -399,6 +421,27 @@ end
   def consume_into_Optionalbytes
     consumeWithStream do |stream|
       return stream.read_Optionalbytes
+    end
+  end
+
+  # The Optional<T> type for TypeKdfInfo.
+
+  def self.check_lower_OptionalTypeKdfInfo(v)
+    if !v.nil?
+      RustBuffer.check_lower_TypeKdfInfo(v)
+    end
+  end
+
+  def self.alloc_from_OptionalTypeKdfInfo(v)
+    RustBuffer.allocWithBuilder do |builder|
+      builder.write_OptionalTypeKdfInfo(v)
+      return builder.finalize()
+    end
+  end
+
+  def consume_into_OptionalTypeKdfInfo
+    consumeWithStream do |stream|
+      return stream.read_OptionalTypeKdfInfo
     end
   end
 
@@ -637,6 +680,17 @@ class RustBufferStream
     )
   end
 
+  # The Record type KdfInfo.
+
+  def read_TypeKdfInfo
+    KdfInfo.new(
+      m_cost: read_u32,
+      t_cost: read_u32,
+      p_cost: read_u32,
+      profile: read_Optionalstring
+    )
+  end
+
   # The Record type PsbtOutput.
 
   def read_TypePsbtOutput
@@ -766,6 +820,21 @@ class RustBufferStream
       return read_bytes
     else
       raise InternalError, 'Unexpected flag byte for Optionalbytes'
+    end
+  end
+
+  
+  # The Optional<T> type for TypeKdfInfo.
+
+  def read_OptionalTypeKdfInfo
+    flag = unpack_from 1, 'c'
+
+    if flag == 0
+      return nil
+    elsif flag == 1
+      return read_TypeKdfInfo
+    else
+      raise InternalError, 'Unexpected flag byte for OptionalTypeKdfInfo'
     end
   end
 
@@ -962,6 +1031,15 @@ class RustBufferBuilder
     self.write_bool(v.is_secp256k1)
   end
 
+  # The Record type KdfInfo.
+
+  def write_TypeKdfInfo(v)
+    self.write_u32(v.m_cost)
+    self.write_u32(v.t_cost)
+    self.write_u32(v.p_cost)
+    self.write_Optionalstring(v.profile)
+  end
+
   # The Record type PsbtOutput.
 
   def write_TypePsbtOutput(v)
@@ -1060,6 +1138,17 @@ class RustBufferBuilder
     else
       pack_into(1, 'c', 1)
       self.write_bytes(v)
+    end
+  end
+
+  # The Optional<T> type for TypeKdfInfo.
+
+  def write_OptionalTypeKdfInfo(v)
+    if v.nil?
+      pack_into(1, 'c', 0)
+    else
+      pack_into(1, 'c', 1)
+      self.write_TypeKdfInfo(v)
     end
   end
 
@@ -1505,6 +1594,10 @@ module UniFFILib
     [:uint64, RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
     RustBuffer.by_value
   
+  attach_function :uniffi_cicada_ffi_fn_method_walletsession_kdf_params,
+    [:uint64, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
   attach_function :uniffi_cicada_ffi_fn_method_walletsession_personal_sign,
     [:uint64, RustBuffer.by_value, :uint32, :uint32, RustCallStatus.by_ref],
     RustBuffer.by_value
@@ -1519,6 +1612,10 @@ module UniFFILib
   
   attach_function :uniffi_cicada_ffi_fn_method_walletsession_seal,
     [:uint64, RustBuffer.by_value, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
+  attach_function :uniffi_cicada_ffi_fn_method_walletsession_seal_with_profile,
+    [:uint64, RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
     RustBuffer.by_value
   
   attach_function :uniffi_cicada_ffi_fn_method_walletsession_sign_psbt,
@@ -1580,6 +1677,10 @@ module UniFFILib
   attach_function :uniffi_cicada_ffi_fn_func_holdings_queries,
     [RustBuffer.by_value, RustCallStatus.by_ref],
     RustBuffer.by_value
+  
+  attach_function :uniffi_cicada_ffi_fn_func_needs_rekey,
+    [RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
+    :int8
   
   attach_function :uniffi_cicada_ffi_fn_func_parse_usd,
     [RustBuffer.by_value, RustCallStatus.by_ref],
@@ -1865,6 +1966,10 @@ module UniFFILib
     [],
     :uint16
   
+  attach_function :uniffi_cicada_ffi_checksum_func_needs_rekey,
+    [],
+    :uint16
+  
   attach_function :uniffi_cicada_ffi_checksum_func_parse_usd,
     [],
     :uint16
@@ -1937,6 +2042,10 @@ module UniFFILib
     [],
     :uint16
   
+  attach_function :uniffi_cicada_ffi_checksum_method_walletsession_kdf_params,
+    [],
+    :uint16
+  
   attach_function :uniffi_cicada_ffi_checksum_method_walletsession_personal_sign,
     [],
     :uint16
@@ -1950,6 +2059,10 @@ module UniFFILib
     :uint16
   
   attach_function :uniffi_cicada_ffi_checksum_method_walletsession_seal,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_method_walletsession_seal_with_profile,
     [],
     :uint16
   
@@ -2057,6 +2170,36 @@ class ChainInfo
       return false
     end
     if @is_secp256k1 != other.is_secp256k1
+      return false
+    end
+
+    true
+  end
+  
+end
+  
+  # Record type KdfInfo
+class KdfInfo
+  attr_reader :m_cost, :t_cost, :p_cost, :profile
+
+  def initialize(m_cost:, t_cost:, p_cost:, profile:)
+    @m_cost = m_cost
+    @t_cost = t_cost
+    @p_cost = p_cost
+    @profile = profile
+  end
+
+  def ==(other)
+    if @m_cost != other.m_cost
+      return false
+    end
+    if @t_cost != other.t_cost
+      return false
+    end
+    if @p_cost != other.p_cost
+      return false
+    end
+    if @profile != other.profile
       return false
     end
 
@@ -2285,6 +2428,21 @@ def self.holdings_queries(addresses_json)
     
   result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_holdings_queries,RustBuffer.alloc_from_string(addresses_json))
   return result.consume_into_string
+end
+
+
+  
+  
+
+def self.needs_rekey(params, target_profile)
+    params = params
+    RustBuffer.check_lower_TypeKdfInfo(params)
+    
+    target_profile = ::CicadaFfi::uniffi_utf8(target_profile)
+    
+    
+  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_needs_rekey,RustBuffer.alloc_from_TypeKdfInfo(params),RustBuffer.alloc_from_string(target_profile))
+  return 1 == result
 end
 
 
@@ -2604,6 +2762,10 @@ end
     result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_import_private_key,uniffi_clone_handle(),RustBuffer.alloc_from_string(chain),RustBuffer.alloc_from_string(key),RustBuffer.alloc_from_string(label))
     return result.consume_into_TypeAccount
   end
+  def kdf_params()
+    result = ::CicadaFfi.rust_call(:uniffi_cicada_ffi_fn_method_walletsession_kdf_params,uniffi_clone_handle(),)
+    return result.consume_into_OptionalTypeKdfInfo
+  end
   def personal_sign(message, account, index)
         message = ::CicadaFfi::uniffi_bytes(message)
         
@@ -2634,6 +2796,14 @@ end
         passphrase = ::CicadaFfi::uniffi_utf8(passphrase)
         
     result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_seal,uniffi_clone_handle(),RustBuffer.alloc_from_string(passphrase))
+    return result.consume_into_bytes
+  end
+  def seal_with_profile(passphrase, profile)
+        passphrase = ::CicadaFfi::uniffi_utf8(passphrase)
+        
+        profile = ::CicadaFfi::uniffi_utf8(profile)
+        
+    result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_seal_with_profile,uniffi_clone_handle(),RustBuffer.alloc_from_string(passphrase),RustBuffer.alloc_from_string(profile))
     return result.consume_into_bytes
   end
   def sign_psbt(psbt)

@@ -11,6 +11,20 @@ assert.equal(evm, "0x9858EfFD232B4033E47d90003D41EC34EcaEda94");
 assert.equal(c.apiVersion(), c.API_VERSION);
 assert.deepEqual(new Set(c.errorCodes()).size, c.errorCodes().length);
 
+assert.equal(w.kdfParams(), null);
+const mobileVault = w.seal("pw", "mobile");
+const openedMobile = c.Wallet.open(mobileVault, "pw");
+const mp = openedMobile.kdfParams();
+assert.equal(mp.profile, "mobile");
+assert.equal(c.needsRekey(mp, "owasp"), true);
+assert.equal(c.needsRekey(mp, "mobile"), false);
+const owaspVault = openedMobile.seal("pw", "owasp");
+openedMobile.free();
+const openedOwasp = c.Wallet.open(owaspVault, "pw");
+assert.equal(openedOwasp.kdfParams().profile, "owasp");
+assert.equal(c.needsRekey(openedOwasp.kdfParams(), "owasp"), false);
+openedOwasp.free();
+
 try {
   c.validateAddress("eth", "0x12");
   assert.fail("expected error");

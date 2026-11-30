@@ -4,7 +4,7 @@ use chacha20poly1305::{XChaCha20Poly1305, XNonce};
 use rand::RngCore;
 use zeroize::Zeroizing;
 
-use crate::error::{Error, Result};
+use crate::error::{invalid, Error, Result};
 
 const MAGIC: &[u8; 8] = b"CICADA01";
 const VERSION: u16 = 2;
@@ -23,6 +23,27 @@ pub struct KdfParams {
 impl KdfParams {
     pub const OWASP: KdfParams = KdfParams { m_cost: 47_104, t_cost: 1, p_cost: 1 };
     pub const MOBILE: KdfParams = KdfParams { m_cost: 19_456, t_cost: 2, p_cost: 1 };
+
+    pub fn from_profile(name: &str) -> Result<Self> {
+        match name {
+            "owasp" => Ok(Self::OWASP),
+            "mobile" => Ok(Self::MOBILE),
+            _ => Err(invalid(format!("unknown kdf profile {name:?} (expected \"owasp\" or \"mobile\")"))),
+        }
+    }
+
+    pub fn profile(self) -> Option<&'static str> {
+        match self {
+            Self::OWASP => Some("owasp"),
+            Self::MOBILE => Some("mobile"),
+            _ => None,
+        }
+    }
+
+    pub fn needs_rekey(self, target: KdfParams) -> bool {
+        let work = |p: KdfParams| u64::from(p.m_cost) * u64::from(p.t_cost);
+        self.m_cost < target.m_cost || work(self) < work(target) || self.p_cost < target.p_cost
+    }
 
     fn bounded(self) -> bool {
         self.m_cost <= 1 << 18 && self.t_cost <= 16 && self.p_cost <= 8
@@ -45,7 +66,7 @@ pub fn seal(secret: &[u8], passphrase: &str, params: KdfParams) -> Result<Vec<u8
     Ok(out)
 }
 
-pub fn open(blob: &[u8], passphrase: &str) -> Result<(Zeroizing<Vec<u8>>, KdfParams)> {
+pub fn inspect(blob: &[u8]) -> Result<KdfParams> {
     if blob.len() < HEADER + TAG || &blob[..8] != MAGIC {
         return Err(Error::VaultCorrupt);
     }
@@ -58,6 +79,11 @@ pub fn open(blob: &[u8], passphrase: &str) -> Result<(Zeroizing<Vec<u8>>, KdfPar
     if !params.bounded() {
         return Err(Error::VaultCorrupt);
     }
+    Ok(params)
+}
+
+pub fn open(blob: &[u8], passphrase: &str) -> Result<(Zeroizing<Vec<u8>>, KdfParams)> {
+    let params = inspect(blob)?;
     let (header, ct) = blob.split_at(HEADER);
     let pt = cipher(passphrase, header, params)?
         .decrypt(XNonce::from_slice(&header[NONCE]), Payload { msg: ct, aad: header })
@@ -123,5 +149,22 @@ mod tests {
         let mut blob = seal(b"x", "pw", FAST).unwrap();
         blob[8] = 1;
         assert!(matches!(open(&blob, "pw"), Err(Error::VaultVersion(1))));
+    }
+
+    #[test]
+    fn profile_and_rekey_rules() {
+        assert_eq!(KdfParams::from_profile("owasp").unwrap(), KdfParams::OWASP);
+        assert_eq!(KdfParams::from_profile("mobile").unwrap(), KdfParams::MOBILE);
+        assert!(KdfParams::from_profile("fast").is_err());
+        assert_eq!(KdfParams::OWASP.profile(), Some("owasp"));
+        assert_eq!(KdfParams::MOBILE.profile(), Some("mobile"));
+        assert_eq!(FAST.profile(), None);
+
+        assert!(KdfParams::MOBILE.needs_rekey(KdfParams::OWASP));
+        assert!(!KdfParams::OWASP.needs_rekey(KdfParams::OWASP));
+        assert!(!KdfParams::MOBILE.needs_rekey(KdfParams::MOBILE));
+        assert!(!KdfParams::OWASP.needs_rekey(KdfParams::MOBILE));
+        assert!(FAST.needs_rekey(KdfParams::MOBILE));
+        assert!(FAST.needs_rekey(KdfParams::OWASP));
     }
 }

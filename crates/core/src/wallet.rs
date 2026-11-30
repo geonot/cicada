@@ -16,6 +16,7 @@ pub struct Wallet {
     phrase: Zeroizing<String>,
     passphrase: Zeroizing<String>,
     extras: Vec<Entry>,
+    kdf: Option<KdfParams>,
 }
 
 impl Wallet {
@@ -36,6 +37,7 @@ impl Wallet {
         if let Some(extras) = parts.next() {
             wallet.extras = accounts::deserialize(extras)?;
         }
+        wallet.kdf = Some(params);
         Ok((wallet, params))
     }
 
@@ -45,7 +47,12 @@ impl Wallet {
             phrase: m.phrase(),
             passphrase: Zeroizing::new(passphrase.into()),
             extras: vec![],
+            kdf: None,
         }
+    }
+
+    pub fn kdf_params(&self) -> Option<KdfParams> {
+        self.kdf
     }
 
     pub fn seal(&self, vault_passphrase: &str, params: KdfParams) -> Result<Vec<u8>> {

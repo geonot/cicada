@@ -40,13 +40,14 @@ export class WasmWallet {
     evmReplacement(tx_json: string, cancel: boolean, fees_json: string | null | undefined, account: number, index: number): string;
     static generate(words: number): WasmWallet;
     importPrivateKey(chain: string, key: string, label: string): string;
+    kdfParams(): string | undefined;
     mnemonic(): string;
     static open(vault: Uint8Array | number[], passphrase: string): WasmWallet;
     personalSign(message: Uint8Array | number[], account: number, index: number): Uint8Array;
     removeAccount(id: number): void;
     static restore(phrase: string, passphrase: string): WasmWallet;
     reviewEvmTransaction(tx_json: string, account: number, index: number): string;
-    seal(passphrase: string): Uint8Array;
+    seal(passphrase: string, profile?: string | null): Uint8Array;
     signPsbt(psbt: Uint8Array | number[]): SignedPsbt;
     signTransaction(chain: string, tx_json: string, account: number, index: number): SignedTransaction;
     signTypedData(typed_json: string, account: number, index: number): Uint8Array;
@@ -70,6 +71,8 @@ export function errorCodes(): string[];
 export function holdingsFromResponses(responses_json: string): string;
 
 export function holdingsQueries(addresses_json: string): string;
+
+export function needsRekey(params_json: string, target_profile: string): boolean;
 
 export function parseUsd(amount: string): string;
 
@@ -126,6 +129,7 @@ export interface InitOutput {
     readonly errorCodes: () => [number, number];
     readonly holdingsFromResponses: (a: number, b: number) => [number, number, number, number];
     readonly holdingsQueries: (a: number, b: number) => [number, number, number, number];
+    readonly needsRekey: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly parseUsd: (a: number, b: number) => [number, number, number, number];
     readonly planSend: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly prepareQueries: (a: number, b: number, c: number, d: number) => [number, number, number, number];
@@ -145,13 +149,14 @@ export interface InitOutput {
     readonly wasmwallet_evmReplacement: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly wasmwallet_generate: (a: number) => [number, number, number];
     readonly wasmwallet_importPrivateKey: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+    readonly wasmwallet_kdfParams: (a: number) => [number, number];
     readonly wasmwallet_mnemonic: (a: number) => [number, number];
     readonly wasmwallet_open: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly wasmwallet_personalSign: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly wasmwallet_removeAccount: (a: number, b: number) => [number, number];
     readonly wasmwallet_restore: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly wasmwallet_reviewEvmTransaction: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
-    readonly wasmwallet_seal: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly wasmwallet_seal: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly wasmwallet_signPsbt: (a: number, b: number, c: number) => [number, number, number];
     readonly wasmwallet_signTransaction: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
     readonly wasmwallet_signTypedData: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];

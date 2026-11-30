@@ -57,6 +57,26 @@ pub struct ChainInfo {
     pub is_secp256k1: bool,
 }
 
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct KdfInfo {
+    pub m_cost: u32,
+    pub t_cost: u32,
+    pub p_cost: u32,
+    pub profile: Option<String>,
+}
+
+impl From<KdfParams> for KdfInfo {
+    fn from(p: KdfParams) -> Self {
+        KdfInfo { m_cost: p.m_cost, t_cost: p.t_cost, p_cost: p.p_cost, profile: p.profile().map(str::to_owned) }
+    }
+}
+
+#[uniffi::export]
+pub fn needs_rekey(params: KdfInfo, target_profile: String) -> Result<bool, FfiError> {
+    let cur = KdfParams { m_cost: params.m_cost, t_cost: params.t_cost, p_cost: params.p_cost };
+    Ok(cur.needs_rekey(KdfParams::from_profile(&target_profile)?))
+}
+
 #[uniffi::export]
 pub fn supported_chains() -> Vec<ChainInfo> {
     Chain::ALL
@@ -277,6 +297,15 @@ impl WalletSession {
 
     pub fn seal(&self, passphrase: String) -> Result<Vec<u8>, FfiError> {
         Ok(self.read().seal(&Zeroizing::new(passphrase), KdfParams::OWASP)?)
+    }
+
+    pub fn seal_with_profile(&self, passphrase: String, profile: String) -> Result<Vec<u8>, FfiError> {
+        let params = KdfParams::from_profile(&profile)?;
+        Ok(self.read().seal(&Zeroizing::new(passphrase), params)?)
+    }
+
+    pub fn kdf_params(&self) -> Option<KdfInfo> {
+        self.read().kdf_params().map(KdfInfo::from)
     }
 
     pub fn export_mnemonic(&self) -> String {

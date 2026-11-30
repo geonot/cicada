@@ -58,8 +58,14 @@ to 6 decimals (`"12.5"`, `"$1,234.56"`). A `Usd` object is
 
 ```
 generate(words) | restore(phrase, passphrase) | open(vault, passphrase)
-  -> seal(passphrase) -> bytes   store these; they are the only persistent secret
+  -> seal(passphrase, profile?) -> bytes   store these; they are the only persistent secret
 ```
+
+`profile` is `"owasp"` (46 MiB, t=1, p=1; desktop default in FFI) or `"mobile"` (19 MiB, t=2, p=1;
+default in WASM / mobile). In FFI, `seal` uses `"owasp"` and `seal_with_profile(passphrase, profile)`
+selects a profile. After `open`, `kdfParams()` / `kdf_params()` reports the vault's KDF parameters;
+if `needsRekey(params, targetProfile)` returns `true`, re-seal with the stronger profile and replace
+the stored bytes.
 
 Call `seal` again after `importPrivateKey`, `addWatchOnly` or `removeAccount`. No private key ever
 crosses the boundary in either direction except into `importPrivateKey`.

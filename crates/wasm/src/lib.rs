@@ -63,8 +63,25 @@ impl WasmWallet {
         Wallet::open(vault, passphrase).map(|(w, _)| WasmWallet(w)).map_err(err)
     }
 
-    pub fn seal(&self, passphrase: &str) -> Result<Vec<u8>, JsValue> {
-        self.0.seal(passphrase, KdfParams::MOBILE).map_err(err)
+    pub fn seal(&self, passphrase: &str, profile: Option<String>) -> Result<Vec<u8>, JsValue> {
+        let params = match profile.as_deref() {
+            Some(p) => KdfParams::from_profile(p).map_err(err)?,
+            None => KdfParams::MOBILE,
+        };
+        self.0.seal(passphrase, params).map_err(err)
+    }
+
+    #[wasm_bindgen(js_name = kdfParams)]
+    pub fn kdf_params(&self) -> Option<String> {
+        self.0.kdf_params().map(|p| {
+            serde_json::json!({
+                "mCost": p.m_cost,
+                "tCost": p.t_cost,
+                "pCost": p.p_cost,
+                "profile": p.profile(),
+            })
+            .to_string()
+        })
     }
 
     pub fn mnemonic(&self) -> String {
@@ -316,6 +333,21 @@ pub fn broadcast_query(network: &str, raw: &[u8]) -> Result<String, JsValue> {
 #[wasm_bindgen(js_name = broadcastResult)]
 pub fn broadcast_result(network: &str, response_json: &str) -> Result<String, JsValue> {
     cicada_core::dollars::rpc::broadcast_result(network, &json(response_json)?).map_err(err)
+}
+
+#[wasm_bindgen(js_name = needsRekey)]
+pub fn needs_rekey(params_json: &str, target_profile: &str) -> Result<bool, JsValue> {
+    let v = json(params_json)?;
+    let obj = v.as_object().ok_or_else(|| fail("invalid_input", "params must be an object"))?;
+    let u = |k: &str| {
+        obj.get(k)
+            .and_then(|x| x.as_u64())
+            .and_then(|n| u32::try_from(n).ok())
+            .ok_or_else(|| fail("invalid_input", format!("{k} must be a u32")))
+    };
+    let cur = KdfParams { m_cost: u("mCost")?, t_cost: u("tCost")?, p_cost: u("pCost")? };
+    let target = KdfParams::from_profile(target_profile).map_err(err)?;
+    Ok(cur.needs_rekey(target))
 }
 
 #[wasm_bindgen(js_name = supportedChains)]

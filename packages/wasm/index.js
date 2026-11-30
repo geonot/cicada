@@ -38,8 +38,12 @@ export class Wallet {
   static open(vault, passphrase) {
     return new Wallet(w.WasmWallet.open(vault, passphrase));
   }
-  seal(passphrase) {
-    return this.#w.seal(passphrase);
+  seal(passphrase, profile) {
+    return this.#w.seal(passphrase, profile);
+  }
+  kdfParams() {
+    const raw = this.#w.kdfParams();
+    return raw === undefined ? null : p(raw);
   }
   mnemonic() {
     return this.#w.mnemonic();
@@ -130,6 +134,7 @@ export function nowSeconds() {
 export const version = () => w.version();
 export const apiVersion = () => w.apiVersion();
 export const errorCodes = () => w.errorCodes();
+export const needsRekey = (params, targetProfile) => w.needsRekey(j(params), targetProfile);
 export const supportedChains = () => w.supportedChains();
 export const validateAddress = (chain, address) => p(w.validateAddress(chain, address));
 export const dollarTokens = () => p(w.dollarTokens());

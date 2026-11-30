@@ -34,6 +34,15 @@ export interface CicadaError extends Error {
   code: ErrorCode;
 }
 
+export type KdfProfile = "owasp" | "mobile";
+
+export interface KdfParams {
+  mCost: number;
+  tCost: number;
+  pCost: number;
+  profile: KdfProfile | null;
+}
+
 export interface SignedTransaction {
   raw: Uint8Array;
   id: string;
@@ -216,7 +225,8 @@ export declare class Wallet {
   static generate(words?: 12 | 15 | 18 | 21 | 24): Wallet;
   static restore(phrase: string, passphrase?: string): Wallet;
   static open(vault: Uint8Array, passphrase: string): Wallet;
-  seal(passphrase: string): Uint8Array;
+  seal(passphrase: string, profile?: KdfProfile): Uint8Array;
+  kdfParams(): KdfParams | null;
   mnemonic(): string;
   address(chain: ChainId, account?: number, index?: number): string;
   taprootAddress(account?: number, change?: boolean, index?: number): string;
@@ -242,6 +252,7 @@ export declare function nowSeconds(): number;
 export declare function version(): string;
 export declare function apiVersion(): number;
 export declare function errorCodes(): ErrorCode[];
+export declare function needsRekey(params: KdfParams, targetProfile: KdfProfile): boolean;
 export declare function isCicadaError(e: unknown): e is CicadaError;
 export declare function supportedChains(): ChainId[];
 export declare function validateAddress(chain: ChainId, address: string): ValidatedAddress;

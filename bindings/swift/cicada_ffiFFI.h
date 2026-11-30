@@ -308,6 +308,11 @@ RustBuffer uniffi_cicada_ffi_fn_method_walletsession_export_mnemonic(uint64_t pt
 RustBuffer uniffi_cicada_ffi_fn_method_walletsession_import_private_key(uint64_t ptr, RustBuffer chain, RustBuffer key, RustBuffer label, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_KDF_PARAMS
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_KDF_PARAMS
+RustBuffer uniffi_cicada_ffi_fn_method_walletsession_kdf_params(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_PERSONAL_SIGN
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_PERSONAL_SIGN
 RustBuffer uniffi_cicada_ffi_fn_method_walletsession_personal_sign(uint64_t ptr, RustBuffer message, uint32_t account, uint32_t index, RustCallStatus *_Nonnull out_status
@@ -326,6 +331,11 @@ RustBuffer uniffi_cicada_ffi_fn_method_walletsession_review_evm_transaction(uint
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_SEAL
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_SEAL
 RustBuffer uniffi_cicada_ffi_fn_method_walletsession_seal(uint64_t ptr, RustBuffer passphrase, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_SEAL_WITH_PROFILE
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_SEAL_WITH_PROFILE
+RustBuffer uniffi_cicada_ffi_fn_method_walletsession_seal_with_profile(uint64_t ptr, RustBuffer passphrase, RustBuffer profile, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_METHOD_WALLETSESSION_SIGN_PSBT
@@ -405,6 +415,11 @@ RustBuffer uniffi_cicada_ffi_fn_func_holdings_from_responses(RustBuffer response
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_HOLDINGS_QUERIES
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_HOLDINGS_QUERIES
 RustBuffer uniffi_cicada_ffi_fn_func_holdings_queries(RustBuffer addresses_json, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_NEEDS_REKEY
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_NEEDS_REKEY
+int8_t uniffi_cicada_ffi_fn_func_needs_rekey(RustBuffer params, RustBuffer target_profile, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_PARSE_USD
@@ -772,6 +787,12 @@ uint16_t uniffi_cicada_ffi_checksum_func_holdings_queries(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_NEEDS_REKEY
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_NEEDS_REKEY
+uint16_t uniffi_cicada_ffi_checksum_func_needs_rekey(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_PARSE_USD
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_PARSE_USD
 uint16_t uniffi_cicada_ffi_checksum_func_parse_usd(void
@@ -880,6 +901,12 @@ uint16_t uniffi_cicada_ffi_checksum_method_walletsession_import_private_key(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_KDF_PARAMS
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_KDF_PARAMS
+uint16_t uniffi_cicada_ffi_checksum_method_walletsession_kdf_params(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_PERSONAL_SIGN
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_PERSONAL_SIGN
 uint16_t uniffi_cicada_ffi_checksum_method_walletsession_personal_sign(void
@@ -901,6 +928,12 @@ uint16_t uniffi_cicada_ffi_checksum_method_walletsession_review_evm_transaction(
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_SEAL
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_SEAL
 uint16_t uniffi_cicada_ffi_checksum_method_walletsession_seal(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_SEAL_WITH_PROFILE
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_METHOD_WALLETSESSION_SEAL_WITH_PROFILE
+uint16_t uniffi_cicada_ffi_checksum_method_walletsession_seal_with_profile(void
     
 );
 #endif

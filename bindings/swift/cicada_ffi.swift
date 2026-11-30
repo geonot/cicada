@@ -603,6 +603,8 @@ public protocol WalletSessionProtocol: AnyObject, Sendable {
     
     func importPrivateKey(chain: String, key: String, label: String) throws  -> Account
     
+    func kdfParams()  -> KdfInfo?
+    
     func personalSign(message: Data, account: UInt32, index: UInt32) throws  -> Data
     
     func removeAccount(id: UInt32) throws 
@@ -610,6 +612,8 @@ public protocol WalletSessionProtocol: AnyObject, Sendable {
     func reviewEvmTransaction(txJson: String, account: UInt32, index: UInt32) throws  -> String
     
     func seal(passphrase: String) throws  -> Data
+    
+    func sealWithProfile(passphrase: String, profile: String) throws  -> Data
     
     func signPsbt(psbt: Data) throws  -> SignedPsbt
     
@@ -798,6 +802,15 @@ open func importPrivateKey(chain: String, key: String, label: String)throws  -> 
 })
 }
     
+open func kdfParams() -> KdfInfo?  {
+    return try!  FfiConverterOptionTypeKdfInfo.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_method_walletsession_kdf_params(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
 open func personalSign(message: Data, account: UInt32, index: UInt32)throws  -> Data  {
     return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
         uniffiCallStatus in
@@ -837,6 +850,17 @@ open func seal(passphrase: String)throws  -> Data  {
     uniffi_cicada_ffi_fn_method_walletsession_seal(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(passphrase),uniffiCallStatus
+    )
+})
+}
+    
+open func sealWithProfile(passphrase: String, profile: String)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_method_walletsession_seal_with_profile(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(passphrase),
+        FfiConverterString.lower(profile),uniffiCallStatus
     )
 })
 }
@@ -1085,6 +1109,68 @@ public func FfiConverterTypeChainInfo_lift(_ buf: RustBuffer) throws -> ChainInf
 #endif
 public func FfiConverterTypeChainInfo_lower(_ value: ChainInfo) -> RustBuffer {
     return FfiConverterTypeChainInfo.lower(value)
+}
+
+
+public struct KdfInfo: Equatable, Hashable {
+    public var mCost: UInt32
+    public var tCost: UInt32
+    public var pCost: UInt32
+    public var profile: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(mCost: UInt32, tCost: UInt32, pCost: UInt32, profile: String?) {
+        self.mCost = mCost
+        self.tCost = tCost
+        self.pCost = pCost
+        self.profile = profile
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension KdfInfo: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeKdfInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> KdfInfo {
+        return
+            try KdfInfo(
+                mCost: FfiConverterUInt32.read(from: &buf), 
+                tCost: FfiConverterUInt32.read(from: &buf), 
+                pCost: FfiConverterUInt32.read(from: &buf), 
+                profile: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: KdfInfo, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.mCost, into: &buf)
+        FfiConverterUInt32.write(value.tCost, into: &buf)
+        FfiConverterUInt32.write(value.pCost, into: &buf)
+        FfiConverterOptionString.write(value.profile, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeKdfInfo_lift(_ buf: RustBuffer) throws -> KdfInfo {
+    return try FfiConverterTypeKdfInfo.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeKdfInfo_lower(_ value: KdfInfo) -> RustBuffer {
+    return FfiConverterTypeKdfInfo.lower(value)
 }
 
 
@@ -1527,6 +1613,30 @@ fileprivate struct FfiConverterOptionData: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeKdfInfo: FfiConverterRustBuffer {
+    typealias SwiftType = KdfInfo?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeKdfInfo.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeKdfInfo.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeSignedTransaction: FfiConverterRustBuffer {
     typealias SwiftType = SignedTransaction?
 
@@ -1742,6 +1852,15 @@ public func holdingsQueries(addressesJson: String)throws  -> String  {
     )
 })
 }
+public func needsRekey(params: KdfInfo, targetProfile: String)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_needs_rekey(
+        FfiConverterTypeKdfInfo_lower(params),
+        FfiConverterString.lower(targetProfile),uniffiCallStatus
+    )
+})
+}
 public func parseUsd(amount: String)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
         uniffiCallStatus in
@@ -1879,6 +1998,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_cicada_ffi_checksum_func_holdings_queries() != 33488) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_cicada_ffi_checksum_func_needs_rekey() != 35232) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_cicada_ffi_checksum_func_parse_usd() != 7952) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -1933,6 +2055,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_cicada_ffi_checksum_method_walletsession_import_private_key() != 22194) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_cicada_ffi_checksum_method_walletsession_kdf_params() != 43685) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_cicada_ffi_checksum_method_walletsession_personal_sign() != 64801) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -1943,6 +2068,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_cicada_ffi_checksum_method_walletsession_seal() != 36651) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_method_walletsession_seal_with_profile() != 62254) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_cicada_ffi_checksum_method_walletsession_sign_psbt() != 63144) {
