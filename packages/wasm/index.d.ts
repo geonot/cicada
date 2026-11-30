@@ -126,6 +126,26 @@ export type Leg =
 
 export type Plan = Leg[];
 
+export interface GasNeed {
+  network: Network;
+  minNative: Decimal;
+  unit: "wei" | "lamports" | "sun";
+  symbol: string;
+  blockedUsd: Usd;
+}
+
+export type SendDiagnosis =
+  | { ok: true; legs: Plan }
+  | {
+      ok: false;
+      reason: "insufficient_funds" | "needs_gas" | "no_shared_rail";
+      message: string;
+      available: Usd;
+      total: Usd;
+      shortfall: Usd;
+      needsGas: GasNeed[];
+    };
+
 export interface Addresses {
   evm?: string;
   solana?: string;
@@ -262,6 +282,7 @@ export declare function dollarTokens(): DollarToken[];
 export declare function parseUsd(amount: string): Usd;
 export declare function dollarBalance(holdings: Holding[]): Balance;
 export declare function planSend(holdings: Holding[], rails: Rail[], amount: string, gasNetworks: Network[]): Plan;
+export declare function diagnoseSend(holdings: Holding[], rails: Rail[], amount: string, gasNetworks: Network[]): SendDiagnosis;
 export declare function readPayRequest(uri: string, now?: number): PayRequest;
 export declare function reviewTypedData(typed: Json, expectedChainId?: number, now?: number): Review;
 export declare function reviewPersonalMessage(message: string | Uint8Array): Review;

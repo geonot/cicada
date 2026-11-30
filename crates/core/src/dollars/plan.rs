@@ -33,6 +33,46 @@ pub struct Leg {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GasNeed {
+    pub network: &'static str,
+    pub min_native: u128,
+    pub unit: &'static str,
+    pub symbol: &'static str,
+    pub blocked_usd: Usd,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Shortfall {
+    pub reason: &'static str,
+    pub message: String,
+    pub available: Usd,
+    pub total: Usd,
+    pub shortfall: Usd,
+    pub needs_gas: Vec<GasNeed>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PlanOutcome {
+    Ready(Vec<Leg>),
+    Shortfall(Shortfall),
+}
+
+pub fn min_native_gas(network: &str) -> Option<(&'static str, u128, &'static str, &'static str)> {
+    Some(match network {
+        "ethereum" => ("ethereum", 2_000_000_000_000_000, "wei", "ETH"),
+        "base" => ("base", 100_000_000_000_000, "wei", "ETH"),
+        "arbitrum" => ("arbitrum", 200_000_000_000_000, "wei", "ETH"),
+        "optimism" => ("optimism", 100_000_000_000_000, "wei", "ETH"),
+        "polygon" => ("polygon", 50_000_000_000_000_000, "wei", "POL"),
+        "avalanche" => ("avalanche", 10_000_000_000_000_000, "wei", "AVAX"),
+        "bsc" => ("bsc", 500_000_000_000_000, "wei", "BNB"),
+        "solana" => ("solana", 2_500_000, "lamports", "SOL"),
+        "tron" => ("tron", 40_000_000, "sun", "TRX"),
+        _ => return None,
+    })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Balance {
     pub total: Usd,
     pub frozen: Usd,
@@ -140,7 +180,12 @@ fn rank(network: &str) -> usize {
     COST_RANK.iter().position(|n| *n == network).unwrap_or(COST_RANK.len())
 }
 
-pub fn plan_send(holdings: &[Holding], rails: &[Rail], amount: Usd, gas_networks: &[String]) -> Result<Vec<Leg>> {
+pub fn diagnose_send(
+    holdings: &[Holding],
+    rails: &[Rail],
+    amount: Usd,
+    gas_networks: &[String],
+) -> Result<PlanOutcome> {
     if amount == Usd::ZERO {
         return Err(invalid("amount must be positive"));
     }
@@ -148,19 +193,26 @@ pub fn plan_send(holdings: &[Holding], rails: &[Rail], amount: Usd, gas_networks
         return Err(invalid("the recipient has no payment rails"));
     }
     let mut usable: Vec<(&Holding, &Rail, Usd, bool)> = vec![];
+    let mut gas_blocked: Vec<(&str, Usd)> = vec![];
     for h in holdings.iter().filter(|h| !h.frozen) {
         let Some(rail) = rails.iter().find(|r| r.network == h.coin.network) else { continue };
         if rail.tokens.as_ref().is_some_and(|t| !t.contains(&h.coin.symbol.to_ascii_uppercase())) {
             continue;
         }
-        let gasless = h.coin.eip3009.is_some();
-        if !gasless && !gas_networks.iter().any(|g| g.eq_ignore_ascii_case(&h.coin.network)) {
+        let usd = h.coin.to_usd(h.units)?;
+        if usd == Usd::ZERO {
             continue;
         }
-        let usd = h.coin.to_usd(h.units)?;
-        if usd > Usd::ZERO {
-            usable.push((h, rail, usd, gasless));
+        let gasless = h.coin.eip3009.is_some();
+        if !gasless && !gas_networks.iter().any(|g| g.eq_ignore_ascii_case(&h.coin.network)) {
+            if let Some((_, sum)) = gas_blocked.iter_mut().find(|(n, _)| *n == h.coin.network) {
+                *sum = sum.checked_add(usd)?;
+            } else {
+                gas_blocked.push((&h.coin.network, usd));
+            }
+            continue;
         }
+        usable.push((h, rail, usd, gasless));
     }
     usable.sort_by(|a, b| {
         (!a.3, rank(&a.0.coin.network), std::cmp::Reverse(a.2), a.0.coin.id()).cmp(&(
@@ -174,25 +226,48 @@ pub fn plan_send(holdings: &[Holding], rails: &[Rail], amount: Usd, gas_networks
         Ok(Leg { coin: h.coin, units: h.coin.to_units(usd)?, usd, to: rail.address.clone(), gasless })
     };
     if let Some((h, r, _, g)) = usable.iter().find(|u| u.2 >= amount) {
-        return Ok(vec![leg(h, r, amount, *g)?]);
+        return Ok(PlanOutcome::Ready(vec![leg(h, r, amount, *g)?]));
     }
     let available = usable.iter().try_fold(Usd::ZERO, |t, u| t.checked_add(u.2))?;
-    let holdings: Vec<Holding> = holdings.iter().filter(|h| !h.frozen).cloned().collect();
-    let holdings = holdings.as_slice();
+    let unfrozen: Vec<Holding> = holdings.iter().filter(|h| !h.frozen).cloned().collect();
     if available < amount {
-        let total = balance(holdings)?.total;
+        let total = balance(&unfrozen)?.total;
         let shortfall = amount.checked_sub(available).unwrap_or(Usd::ZERO);
-        return Err(invalid(match total >= amount {
-            true => format!(
-                "{} of your {} cannot reach this recipient directly (no shared network or no gas); short by {}",
-                total.checked_sub(available).unwrap_or(Usd::ZERO).display(),
-                total.display(),
-                shortfall.display()
-            ),
+        gas_blocked.sort_by_key(|(n, _)| rank(n));
+        let mut needs_gas = vec![];
+        let mut blocked_total = Usd::ZERO;
+        for (net, blocked_usd) in gas_blocked {
+            blocked_total = blocked_total.checked_add(blocked_usd)?;
+            if let Some((network, min_native, unit, symbol)) = min_native_gas(net) {
+                needs_gas.push(GasNeed { network, min_native, unit, symbol, blocked_usd });
+            }
+        }
+        let reason = if total < amount {
+            "insufficient_funds"
+        } else if available.checked_add(blocked_total).unwrap_or(available) >= amount && !needs_gas.is_empty() {
+            "needs_gas"
+        } else {
+            "no_shared_rail"
+        };
+        let message = match total >= amount {
+            true => {
+                let mut msg = format!(
+                    "{} of your {} cannot reach this recipient directly (no shared network or no gas); short by {}",
+                    total.checked_sub(available).unwrap_or(Usd::ZERO).display(),
+                    total.display(),
+                    shortfall.display()
+                );
+                if !needs_gas.is_empty() {
+                    let nets: Vec<&str> = needs_gas.iter().map(|g| g.network).collect();
+                    msg.push_str(&format!(" (needs gas on {})", nets.join(", ")));
+                }
+                msg
+            }
             false => {
                 format!("insufficient funds: short by {}", amount.checked_sub(total).unwrap_or(Usd::ZERO).display())
             }
-        }));
+        };
+        return Ok(PlanOutcome::Shortfall(Shortfall { reason, message, available, total, shortfall, needs_gas }));
     }
     let mut left = amount;
     let mut out = vec![];
@@ -204,7 +279,14 @@ pub fn plan_send(holdings: &[Holding], rails: &[Rail], amount: Usd, gas_networks
         out.push(leg(h, r, take, g)?);
         left = left.checked_sub(take).expect("take <= left");
     }
-    Ok(out)
+    Ok(PlanOutcome::Ready(out))
+}
+
+pub fn plan_send(holdings: &[Holding], rails: &[Rail], amount: Usd, gas_networks: &[String]) -> Result<Vec<Leg>> {
+    match diagnose_send(holdings, rails, amount, gas_networks)? {
+        PlanOutcome::Ready(legs) => Ok(legs),
+        PlanOutcome::Shortfall(s) => Err(invalid(s.message)),
+    }
 }
 
 impl Leg {

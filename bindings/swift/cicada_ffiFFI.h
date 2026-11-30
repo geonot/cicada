@@ -400,6 +400,11 @@ RustBuffer uniffi_cicada_ffi_fn_func_core_version(RustCallStatus *_Nonnull out_s
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_DIAGNOSE_SEND
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_DIAGNOSE_SEND
+RustBuffer uniffi_cicada_ffi_fn_func_diagnose_send(RustBuffer holdings_json, RustBuffer rails_json, RustBuffer amount, RustBuffer gas_networks_json, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_DOLLAR_BALANCE
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_DOLLAR_BALANCE
 RustBuffer uniffi_cicada_ffi_fn_func_dollar_balance(RustBuffer holdings_json, RustCallStatus *_Nonnull out_status
@@ -774,6 +779,12 @@ uint16_t uniffi_cicada_ffi_checksum_func_broadcast_result(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_CORE_VERSION
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_CORE_VERSION
 uint16_t uniffi_cicada_ffi_checksum_func_core_version(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_DIAGNOSE_SEND
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_DIAGNOSE_SEND
+uint16_t uniffi_cicada_ffi_checksum_func_diagnose_send(void
     
 );
 #endif

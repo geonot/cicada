@@ -274,6 +274,22 @@ pub fn plan_send(
     Ok(plan.map_err(err)?.to_string())
 }
 
+#[wasm_bindgen(js_name = diagnoseSend)]
+pub fn diagnose_send(
+    holdings_json: &str,
+    rails_json: &str,
+    amount: &str,
+    gas_networks_json: &str,
+) -> Result<String, JsValue> {
+    let out = cicada_core::dollars::api::diagnose_send_json(
+        &json(holdings_json)?,
+        &json(rails_json)?,
+        amount,
+        &json(gas_networks_json)?,
+    );
+    Ok(out.map_err(err)?.to_string())
+}
+
 #[wasm_bindgen(js_name = proveDollarBalance)]
 pub fn prove_dollar_balance(
     token: &str,

@@ -244,6 +244,7 @@ pub fn prepare_queries(plan: &Value, owners: &Value) -> Result<Value> {
                     "eth_estimateGas",
                     json!([{ "from": who, "to": hex20(&contract), "data": format!("0x{}", hex::encode(data)) }]),
                 ));
+                out.push(call(&format!("native:{network}"), network, "eth_getBalance", json!([who, "latest"])));
             }
             Chain::Solana => {
                 out.push(call(
@@ -253,8 +254,16 @@ pub fn prepare_queries(plan: &Value, owners: &Value) -> Result<Value> {
                     json!([{ "commitment": "confirmed" }]),
                 ));
                 out.push(call("fees:solana", network, "getRecentPrioritizationFees", json!([[leg["tx"]["mint"]]])));
+                if let Some(who) = owner(owners, network)? {
+                    out.push(call("native:solana", network, "getBalance", json!([who, { "commitment": "confirmed" }])));
+                }
             }
-            _ => out.push(call("block:tron", network, "eth_getBlockByNumber", json!(["latest", false]))),
+            _ => {
+                out.push(call("block:tron", network, "eth_getBlockByNumber", json!(["latest", false])));
+                if let Some(who) = owner(owners, network)? {
+                    out.push(call("native:tron", network, "eth_getBalance", json!([who, "latest"])));
+                }
+            }
         }
     }
     let mut seen = vec![];
@@ -285,6 +294,7 @@ pub fn prepare(plan: &Value, owners: &Value, responses_json: &Value, now: u64) -
     };
     let overflow = || invalid("fee arithmetic overflows");
     let mut offsets: HashMap<&str, u64> = HashMap::new();
+    let mut fee_totals: HashMap<&str, (u128, &'static str)> = HashMap::new();
     let mut out = vec![];
     for leg in legs(plan)? {
         let (token, network) = leg_ids(leg)?;
@@ -299,7 +309,7 @@ pub fn prepare(plan: &Value, owners: &Value, responses_json: &Value, now: u64) -
         if !tx.is_object() {
             return Err(invalid("leg tx must be an object"));
         }
-        let fee = match kind(network) {
+        let (fee_amount, fee_unit, fee) = match kind(network) {
             Chain::Ethereum => {
                 let who = evm_sender(owners, network)?;
                 let offset = offsets.entry(network).or_insert(0);
@@ -322,7 +332,8 @@ pub fn prepare(plan: &Value, owners: &Value, responses_json: &Value, now: u64) -
                 tx["maxFeePerGas"] = max_fee.to_string().into();
                 tx["maxPriorityFeePerGas"] = tip.to_string().into();
                 let checked = Transaction::from_request(&tx, &parse_ethereum(&who)?)?;
-                json!({ "amount": checked.max_fee().ok_or_else(overflow)?.to_string(), "unit": "wei" })
+                let total_wei = checked.max_fee().ok_or_else(overflow)?;
+                (total_wei, "wei", json!({ "amount": total_wei.to_string(), "unit": "wei" }))
             }
             Chain::Solana => {
                 let hash = get("blockhash:solana".into())?["value"]["blockhash"]
@@ -333,7 +344,11 @@ pub fn prepare(plan: &Value, owners: &Value, responses_json: &Value, now: u64) -
                 tx["computeUnitLimit"] = SOL_COMPUTE_UNITS.into();
                 tx["computeUnitPrice"] = price.into();
                 let lamports = SOL_BASE_FEE + (SOL_COMPUTE_UNITS * price).div_ceil(1_000_000);
-                json!({ "amount": lamports.to_string(), "unit": "lamports", "excludes": "token account rent if the recipient has none" })
+                (
+                    u128::from(lamports),
+                    "lamports",
+                    json!({ "amount": lamports.to_string(), "unit": "lamports", "excludes": "token account rent if the recipient has none" }),
+                )
             }
             _ => {
                 let block = get("block:tron".into())?;
@@ -348,13 +363,31 @@ pub fn prepare(plan: &Value, owners: &Value, responses_json: &Value, now: u64) -
                 tx["timestamp"] = timestamp.into();
                 tx["expiration"] = (timestamp + TRON_VALIDITY_MS).into();
                 tx["feeLimit"] = TRON_FEE_LIMIT.into();
-                json!({ "amount": TRON_FEE_LIMIT.to_string(), "unit": "sun" })
+                (u128::from(TRON_FEE_LIMIT), "sun", json!({ "amount": TRON_FEE_LIMIT.to_string(), "unit": "sun" }))
             }
         };
+        let entry = fee_totals.entry(network).or_insert((0, fee_unit));
+        entry.0 = entry.0.checked_add(fee_amount).ok_or_else(overflow)?;
         p["chain"] = chain.into();
         p["tx"] = tx;
         p["maxFee"] = fee;
         out.push(p);
+    }
+    for (network, (needed, unit)) in fee_totals {
+        let key = format!("native:{network}");
+        if let Some(resp) = rs.get(&key) {
+            let res = result(resp)?;
+            let have = match kind(network) {
+                Chain::Solana => u128::from(res["value"].as_u64().ok_or_else(|| invalid("bad lamport balance"))?),
+                _ => num::u128(res)?,
+            };
+            if have < needed {
+                let sym = super::plan::min_native_gas(network).map(|(_, _, _, s)| s).unwrap_or(unit);
+                return Err(Error::Rejected(format!(
+                    "insufficient {sym} on {network} for network fee: need at most {needed} {unit}, have {have} {unit}"
+                )));
+            }
+        }
     }
     Ok(out.into())
 }
@@ -660,6 +693,7 @@ mod tests {
                 "block:bsc",
                 "tip:bsc",
                 "gas:bsc:usdc",
+                "native:bsc",
                 "gas:bsc:usdt"
             ]
         );
@@ -713,6 +747,33 @@ mod tests {
         greedy[6] = ok("gas:bsc:usdc", json!("0x100000"));
         assert_eq!(prepare(&plan, &owners, &greedy, 1_790_000_000).unwrap_err().code(), "rejected");
         assert!(prepare(&plan, &owners, &json!(rs.as_array().unwrap()[1..]), 1_790_000_000).is_err());
+
+        // T-5: cumulative fees across two BSC legs (78k + 60k = 138k gwei = 138_000_000_000_000 wei) exceed native balance.
+        let mut low_gas = rs.as_array().unwrap().clone();
+        low_gas.push(ok("native:bsc", json!("0x10")));
+        let err = prepare(&plan, &owners, &Value::Array(low_gas), 1_790_000_000).unwrap_err();
+        assert_eq!(err.code(), "rejected");
+        assert!(err.to_string().contains("insufficient BNB on bsc for network fee"), "{err}");
+
+        // Exact cumulative fee passes.
+        let mut enough_gas = rs.as_array().unwrap().clone();
+        enough_gas.push(ok("native:bsc", json!(format!("0x{:x}", 138_000_000_000_000u128))));
+        assert!(prepare(&plan, &owners, &Value::Array(enough_gas), 1_790_000_000).is_ok());
+
+        // Shortfall diagnosis surfaces needsGas when holdings are blocked on gas.
+        let diag = crate::dollars::api::diagnose_send_json(
+            &json!([{ "token": "tron:usdt", "units": "10000000" }]),
+            &json!([{ "network": "tron", "address": TRON_TO }]),
+            "5",
+            &json!([]),
+        )
+        .unwrap();
+        assert_eq!(diag["ok"], false);
+        assert_eq!(diag["reason"], "needs_gas");
+        assert_eq!(diag["needsGas"][0]["network"], "tron");
+        assert_eq!(diag["needsGas"][0]["symbol"], "TRX");
+        assert_eq!(diag["needsGas"][0]["minNative"], "40000000");
+        assert_eq!(diag["needsGas"][0]["blockedUsd"]["display"], "$10.00");
     }
 
     #[test]

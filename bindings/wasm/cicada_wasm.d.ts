@@ -64,6 +64,8 @@ export function broadcastQuery(network: string, raw: Uint8Array | number[]): str
 
 export function broadcastResult(network: string, response_json: string): string;
 
+export function diagnoseSend(holdings_json: string, rails_json: string, amount: string, gas_networks_json: string): string;
+
 export function dollarBalance(holdings_json: string): string;
 
 export function dollarTokens(): string;
@@ -130,6 +132,7 @@ export interface InitOutput {
     readonly apiVersion: () => number;
     readonly broadcastQuery: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly broadcastResult: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly diagnoseSend: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly dollarBalance: (a: number, b: number) => [number, number, number, number];
     readonly dollarTokens: () => [number, number];
     readonly errorCodes: () => [number, number];

@@ -146,6 +146,18 @@ fn dollars_cross_the_boundary() {
     let read = v(read_pay_request(uri, 1_767_225_600).unwrap());
     assert_eq!(read["amountUsd"]["display"], "$5.00");
     assert!(read["links"]["base:usdc"].as_str().unwrap().ends_with("uint256=5000000"));
+
+    let diag = v(diagnose_send(
+        r#"[{"token":"tron:usdt","units":"10000000"}]"#.into(),
+        r#"[{"network":"tron","address":"TDkLewmd4x2WsEvaYJNSP6YvnmRrf68hK8"}]"#.into(),
+        "5".into(),
+        "[]".into(),
+    )
+    .unwrap());
+    assert_eq!(diag["ok"], false);
+    assert_eq!(diag["reason"], "needs_gas");
+    assert_eq!(diag["needsGas"][0]["network"], "tron");
+    assert_eq!(diag["needsGas"][0]["symbol"], "TRX");
 }
 
 #[test]

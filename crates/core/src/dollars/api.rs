@@ -1,7 +1,7 @@
 use serde_json::{json, Value};
 
 use super::gasless::Request;
-use super::plan::{balance, holdings, plan_send, rails};
+use super::plan::{balance, diagnose_send, holdings, plan_send, rails, PlanOutcome};
 use super::request::PayRequest;
 use super::{registry, Usd};
 use crate::error::{invalid, Result};
@@ -42,14 +42,52 @@ pub fn balance_json(held: &Value) -> Result<Value> {
 }
 
 pub fn plan_send_json(held: &Value, to: &Value, amount: &str, gas_networks: &Value) -> Result<Value> {
-    let gas = gas_networks
+    let gas = parse_gas_networks(gas_networks)?;
+    let legs = plan_send(&holdings(held)?, &rails(to)?, Usd::parse(amount)?, &gas)?;
+    Ok(legs.iter().map(|l| l.request()).collect())
+}
+
+pub fn diagnose_send_json(held: &Value, to: &Value, amount: &str, gas_networks: &Value) -> Result<Value> {
+    let gas = parse_gas_networks(gas_networks)?;
+    match diagnose_send(&holdings(held)?, &rails(to)?, Usd::parse(amount)?, &gas)? {
+        PlanOutcome::Ready(legs) => Ok(json!({
+            "ok": true,
+            "legs": legs.iter().map(|l| l.request()).collect::<Vec<_>>(),
+        })),
+        PlanOutcome::Shortfall(s) => {
+            let needs_gas: Vec<Value> = s
+                .needs_gas
+                .iter()
+                .map(|g| {
+                    json!({
+                        "network": g.network,
+                        "minNative": g.min_native.to_string(),
+                        "unit": g.unit,
+                        "symbol": g.symbol,
+                        "blockedUsd": usd_json(g.blocked_usd),
+                    })
+                })
+                .collect();
+            Ok(json!({
+                "ok": false,
+                "reason": s.reason,
+                "message": s.message,
+                "available": usd_json(s.available),
+                "total": usd_json(s.total),
+                "shortfall": usd_json(s.shortfall),
+                "needsGas": needs_gas,
+            }))
+        }
+    }
+}
+
+fn parse_gas_networks(gas_networks: &Value) -> Result<Vec<String>> {
+    gas_networks
         .as_array()
         .ok_or_else(|| invalid("gasNetworks must be a list of network names"))?
         .iter()
         .map(|g| g.as_str().map(str::to_owned).ok_or_else(|| invalid("gas network must be a string")))
-        .collect::<Result<Vec<_>>>()?;
-    let legs = plan_send(&holdings(held)?, &rails(to)?, Usd::parse(amount)?, &gas)?;
-    Ok(legs.iter().map(|l| l.request()).collect())
+        .collect()
 }
 
 pub fn usd_request<'a>(v: &'a Value, now: u64) -> Result<(Request<'a>, Usd)> {

@@ -90,10 +90,12 @@ addresses = { evm: address("eth"), solana: address("sol"), tron: address("trx") 
 2 recipient readPayRequest(uri) -> { rails, amount?, ... }   or rails the user typed
 
 3 plan      plan = planSend(h.holdings, rails, amount, h.gasNetworks) -> Leg[]
+            (or diagnoseSend(...) -> { ok: true, legs } | { ok: false, reason, needsGas, ... })
 
 4 prepare   qs = prepareQueries(plan, addresses)
             rs = POST each query
             legs = prepareSend(plan, addresses, rs, now) -> PreparedLeg[]
+            (rejects with code "rejected" if native balance < cumulative maxFee on a network)
             show each leg's usd and maxFee; get confirmation
 
 5 sign+send gasless leg:  signUsdAuthorization(leg.authorization, now) -> hand to the relayer

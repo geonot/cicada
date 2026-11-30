@@ -217,6 +217,22 @@ pub fn plan_send(
 }
 
 #[uniffi::export]
+pub fn diagnose_send(
+    holdings_json: String,
+    rails_json: String,
+    amount: String,
+    gas_networks_json: String,
+) -> Result<String, FfiError> {
+    let out = cicada_core::dollars::api::diagnose_send_json(
+        &json(&holdings_json)?,
+        &json(&rails_json)?,
+        &amount,
+        &json(&gas_networks_json)?,
+    )?;
+    Ok(out.to_string())
+}
+
+#[uniffi::export]
 pub fn prove_dollar_balance(
     token: String,
     holder: String,

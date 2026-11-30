@@ -25,6 +25,7 @@ export const __wbg_wasmwallet_free: (a: number, b: number) => void;
 export const apiVersion: () => number;
 export const broadcastQuery: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const broadcastResult: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+export const diagnoseSend: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
 export const dollarBalance: (a: number, b: number) => [number, number, number, number];
 export const dollarTokens: () => [number, number];
 export const errorCodes: () => [number, number];

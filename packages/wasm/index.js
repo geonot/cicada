@@ -148,6 +148,8 @@ export const parseUsd = (amount) => p(w.parseUsd(amount));
 export const dollarBalance = (holdings) => p(w.dollarBalance(j(holdings)));
 export const planSend = (holdings, rails, amount, gasNetworks) =>
   p(w.planSend(j(holdings), j(rails), amount, j(gasNetworks)));
+export const diagnoseSend = (holdings, rails, amount, gasNetworks) =>
+  p(w.diagnoseSend(j(holdings), j(rails), amount, j(gasNetworks)));
 export const readPayRequest = (uri, now = nowSeconds()) => p(w.readPayRequest(uri, now));
 export const reviewTypedData = (typed, expectedChainId, now = nowSeconds()) =>
   p(w.reviewTypedData(j(typed), expectedChainId, now));

@@ -1666,6 +1666,10 @@ module UniFFILib
     [RustCallStatus.by_ref],
     RustBuffer.by_value
   
+  attach_function :uniffi_cicada_ffi_fn_func_diagnose_send,
+    [RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
   attach_function :uniffi_cicada_ffi_fn_func_dollar_balance,
     [RustBuffer.by_value, RustCallStatus.by_ref],
     RustBuffer.by_value
@@ -1959,6 +1963,10 @@ module UniFFILib
     :uint16
   
   attach_function :uniffi_cicada_ffi_checksum_func_core_version,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_func_diagnose_send,
     [],
     :uint16
   
@@ -2405,6 +2413,27 @@ end
 
 def self.core_version()
   result = ::CicadaFfi.rust_call(:uniffi_cicada_ffi_fn_func_core_version,)
+  return result.consume_into_string
+end
+
+
+  
+  
+
+def self.diagnose_send(holdings_json, rails_json, amount, gas_networks_json)
+    holdings_json = ::CicadaFfi::uniffi_utf8(holdings_json)
+    
+    
+    rails_json = ::CicadaFfi::uniffi_utf8(rails_json)
+    
+    
+    amount = ::CicadaFfi::uniffi_utf8(amount)
+    
+    
+    gas_networks_json = ::CicadaFfi::uniffi_utf8(gas_networks_json)
+    
+    
+  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_diagnose_send,RustBuffer.alloc_from_string(holdings_json),RustBuffer.alloc_from_string(rails_json),RustBuffer.alloc_from_string(amount),RustBuffer.alloc_from_string(gas_networks_json))
   return result.consume_into_string
 end
 

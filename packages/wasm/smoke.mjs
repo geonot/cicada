@@ -56,7 +56,7 @@ const fakeFetch = async (url, init) => {
   const answer = (b) => {
     const r = { jsonrpc: "2.0", id: b.id };
     if (b.method === "eth_call") r.result = url.includes("base") && b.id === "bal:base:usdc" ? "0x" + (2_500_000).toString(16).padStart(64, "0") : "0x" + "0".repeat(64);
-    else if (b.method === "eth_getBalance") r.result = url.includes("bsc") ? "0x10" : "0x0";
+    else if (b.method === "eth_getBalance") r.result = url.includes("bsc") ? "0x100000000000000" : "0x0";
     else if (b.method === "eth_getTransactionCount") r.result = "0x3";
     else if (b.method === "eth_getBlockByNumber") r.result = { baseFeePerGas: "0x0" };
     else if (b.method === "eth_maxPriorityFeePerGas") r.result = "0x3b9aca00";
@@ -72,10 +72,19 @@ assert.deepEqual(h.gasNetworks, ["bsc"]);
 assert.deepEqual(h.failed, []);
 
 const held = [...h.holdings, { token: "bsc:usdt", units: "2000000000000000000" }];
+const diag = c.diagnoseSend(held, [{ network: "evm", address: "0x1111111111111111111111111111111111111111" }], "4", []);
+assert.equal(diag.ok, false);
+assert.equal(diag.reason, "needs_gas");
+assert.equal(diag.needsGas[0].network, "bsc");
+assert.equal(diag.needsGas[0].symbol, "BNB");
 const plan = c.planSend(held, [{ network: "evm", address: "0x1111111111111111111111111111111111111111" }], "4", h.gasNetworks);
 assert.deepEqual(plan.map((l) => l.token), ["base:usdc", "bsc:usdt"]);
 const responses = await c.runQueries(c.prepareQueries(plan, addresses), endpoints, fakeFetch);
 const legs = c.prepareSend(plan, addresses, responses, 1_790_000_000);
+assert.throws(
+  () => c.prepareSend(plan, addresses, responses.map((r) => (r.id === "native:bsc" ? { ...r, result: "0x10" } : r)), 1_790_000_000),
+  (e) => c.isCicadaError(e) && e.code === "rejected" && e.message.includes("insufficient BNB"),
+);
 assert.equal(legs[0].gasless, true);
 const auth = w.signUsdAuthorization({ ...legs[0].authorization }, 1_790_000_000);
 assert.match(auth.signature, /^0x[0-9a-f]{130}$/);

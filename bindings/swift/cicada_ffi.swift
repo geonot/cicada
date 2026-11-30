@@ -1836,6 +1836,17 @@ public func coreVersion() -> String  {
     )
 })
 }
+public func diagnoseSend(holdingsJson: String, railsJson: String, amount: String, gasNetworksJson: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_diagnose_send(
+        FfiConverterString.lower(holdingsJson),
+        FfiConverterString.lower(railsJson),
+        FfiConverterString.lower(amount),
+        FfiConverterString.lower(gasNetworksJson),uniffiCallStatus
+    )
+})
+}
 public func dollarBalance(holdingsJson: String)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
         uniffiCallStatus in
@@ -2021,6 +2032,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_cicada_ffi_checksum_func_core_version() != 42258) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_func_diagnose_send() != 47610) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_cicada_ffi_checksum_func_dollar_balance() != 63137) {

@@ -683,6 +683,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_cicada_ffi_checksum_func_core_version(
     ): Int
+    external fun uniffi_cicada_ffi_checksum_func_diagnose_send(
+    ): Int
     external fun uniffi_cicada_ffi_checksum_func_dollar_balance(
     ): Int
     external fun uniffi_cicada_ffi_checksum_func_dollar_tokens(
@@ -851,6 +853,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_func_core_version(uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_diagnose_send(`holdingsJson`: RustBuffer.ByValue,`railsJson`: RustBuffer.ByValue,`amount`: RustBuffer.ByValue,`gasNetworksJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_func_dollar_balance(`holdingsJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_func_dollar_tokens(uniffi_out_err: UniffiRustCallStatus, 
@@ -1016,6 +1020,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_func_core_version() and 0xFFFF) != 42258) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_func_diagnose_send() and 0xFFFF) != 47610) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_func_dollar_balance() and 0xFFFF) != 63137) {
@@ -2939,6 +2946,21 @@ public object FfiConverterSequenceTypePsbtOutput: FfiConverterRustBuffer<List<Ps
     UniffiLib.uniffi_cicada_ffi_fn_func_core_version(
     
         _status)
+}
+    )
+    }
+    
+
+    @Throws(FfiException::class) fun `diagnoseSend`(`holdingsJson`: kotlin.String, `railsJson`: kotlin.String, `amount`: kotlin.String, `gasNetworksJson`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_diagnose_send(
+    
+        
+        FfiConverterString.lower(`holdingsJson`),
+        FfiConverterString.lower(`railsJson`),
+        FfiConverterString.lower(`amount`),
+        FfiConverterString.lower(`gasNetworksJson`),_status)
 }
     )
     }

@@ -532,6 +532,8 @@ def _uniffi_check_api_checksums(lib):
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_core_version() != 42258:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_diagnose_send() != 47610:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_dollar_balance() != 63137:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_dollar_tokens() != 1157:
@@ -659,6 +661,9 @@ _UniffiLib.uniffi_cicada_ffi_checksum_func_broadcast_result.restype = ctypes.c_u
 _UniffiLib.uniffi_cicada_ffi_checksum_func_core_version.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_func_core_version.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_diagnose_send.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_diagnose_send.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_func_dollar_balance.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_func_dollar_balance.restype = ctypes.c_uint16
@@ -808,6 +813,14 @@ _UniffiLib.uniffi_cicada_ffi_fn_func_core_version.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_cicada_ffi_fn_func_core_version.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_func_diagnose_send.argtypes = (
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_diagnose_send.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_func_dollar_balance.argtypes = (
     _UniffiRustBuffer,
     ctypes.POINTER(_UniffiRustCallStatus),
@@ -2528,6 +2541,29 @@ def core_version() -> str:
         *_uniffi_lowered_args,
     )
     return _uniffi_lift_return(_uniffi_ffi_result)
+def diagnose_send(holdings_json: str,rails_json: str,amount: str,gas_networks_json: str) -> str:
+    
+    _UniffiFfiConverterString.check_lower(holdings_json)
+
+    _UniffiFfiConverterString.check_lower(rails_json)
+
+    _UniffiFfiConverterString.check_lower(amount)
+
+    _UniffiFfiConverterString.check_lower(gas_networks_json)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterString.lower(holdings_json),
+        _UniffiFfiConverterString.lower(rails_json),
+        _UniffiFfiConverterString.lower(amount),
+        _UniffiFfiConverterString.lower(gas_networks_json),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterString.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_diagnose_send,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
 def dollar_balance(holdings_json: str) -> str:
     
     _UniffiFfiConverterString.check_lower(holdings_json)
@@ -2840,6 +2876,7 @@ __all__ = [
     "broadcast_query",
     "broadcast_result",
     "core_version",
+    "diagnose_send",
     "dollar_balance",
     "dollar_tokens",
     "error_codes",
