@@ -38,8 +38,14 @@ export class Wallet {
   static open(vault, passphrase) {
     return new Wallet(w.WasmWallet.open(vault, passphrase));
   }
+  static openWithKey(vault, key) {
+    return new Wallet(w.WasmWallet.openWithKey(vault, key));
+  }
   seal(passphrase, profile) {
     return this.#w.seal(passphrase, profile);
+  }
+  sealWithKey(key) {
+    return this.#w.sealWithKey(key);
   }
   kdfParams() {
     const raw = this.#w.kdfParams();

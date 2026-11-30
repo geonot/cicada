@@ -225,7 +225,9 @@ export declare class Wallet {
   static generate(words?: 12 | 15 | 18 | 21 | 24): Wallet;
   static restore(phrase: string, passphrase?: string): Wallet;
   static open(vault: Uint8Array, passphrase: string): Wallet;
+  static openWithKey(vault: Uint8Array, key: Uint8Array): Wallet;
   seal(passphrase: string, profile?: KdfProfile): Uint8Array;
+  sealWithKey(key: Uint8Array): Uint8Array;
   kdfParams(): KdfParams | null;
   mnemonic(): string;
   address(chain: ChainId, account?: number, index?: number): string;

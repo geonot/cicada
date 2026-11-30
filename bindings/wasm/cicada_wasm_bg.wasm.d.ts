@@ -55,11 +55,13 @@ export const wasmwallet_importPrivateKey: (a: number, b: number, c: number, d: n
 export const wasmwallet_kdfParams: (a: number) => [number, number];
 export const wasmwallet_mnemonic: (a: number) => [number, number];
 export const wasmwallet_open: (a: number, b: number, c: number, d: number) => [number, number, number];
+export const wasmwallet_openWithKey: (a: number, b: number, c: number, d: number) => [number, number, number];
 export const wasmwallet_personalSign: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
 export const wasmwallet_removeAccount: (a: number, b: number) => [number, number];
 export const wasmwallet_restore: (a: number, b: number, c: number, d: number) => [number, number, number];
 export const wasmwallet_reviewEvmTransaction: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
 export const wasmwallet_seal: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+export const wasmwallet_sealWithKey: (a: number, b: number, c: number) => [number, number, number, number];
 export const wasmwallet_signPsbt: (a: number, b: number, c: number) => [number, number, number];
 export const wasmwallet_signTransaction: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
 export const wasmwallet_signTypedData: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];

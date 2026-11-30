@@ -25,6 +25,14 @@ assert.equal(openedOwasp.kdfParams().profile, "owasp");
 assert.equal(c.needsRekey(openedOwasp.kdfParams(), "owasp"), false);
 openedOwasp.free();
 
+const prf = new Uint8Array(32).fill(0x5a);
+const prfVault = w.sealWithKey(prf);
+const openedPrf = c.Wallet.openWithKey(prfVault, prf);
+assert.equal(openedPrf.address("eth"), evm);
+assert.equal(openedPrf.kdfParams(), null);
+openedPrf.free();
+assert.throws(() => c.Wallet.openWithKey(prfVault, new Uint8Array(32).fill(0x5b)), (e) => c.isCicadaError(e) && e.code === "bad_passphrase");
+
 try {
   c.validateAddress("eth", "0x12");
   assert.fail("expected error");

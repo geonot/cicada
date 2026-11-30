@@ -1558,6 +1558,10 @@ module UniFFILib
     [RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
     :uint64
   
+  attach_function :uniffi_cicada_ffi_fn_constructor_walletsession_open_with_key,
+    [RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
+    :uint64
+  
   attach_function :uniffi_cicada_ffi_fn_constructor_walletsession_restore,
     [RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
     :uint64
@@ -1611,6 +1615,10 @@ module UniFFILib
     RustBuffer.by_value
   
   attach_function :uniffi_cicada_ffi_fn_method_walletsession_seal,
+    [:uint64, RustBuffer.by_value, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
+  attach_function :uniffi_cicada_ffi_fn_method_walletsession_seal_with_key,
     [:uint64, RustBuffer.by_value, RustCallStatus.by_ref],
     RustBuffer.by_value
   
@@ -2078,6 +2086,10 @@ module UniFFILib
     [],
     :uint16
   
+  attach_function :uniffi_cicada_ffi_checksum_method_walletsession_seal_with_key,
+    [],
+    :uint16
+  
   attach_function :uniffi_cicada_ffi_checksum_method_walletsession_seal_with_profile,
     [],
     :uint16
@@ -2111,6 +2123,10 @@ module UniFFILib
     :uint16
   
   attach_function :uniffi_cicada_ffi_checksum_constructor_walletsession_open,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_constructor_walletsession_open_with_key,
     [],
     :uint16
   
@@ -2724,6 +2740,17 @@ end
     return uniffi_allocate(::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_constructor_walletsession_open,RustBuffer.alloc_from_bytes(vault),RustBuffer.alloc_from_string(passphrase)))
   end
   
+  def self.open_with_key(vault, key)
+        vault = ::CicadaFfi::uniffi_bytes(vault)
+        
+        key = ::CicadaFfi::uniffi_bytes(key)
+        
+    # Call the (fallible) function before creating any half-baked object instances.
+    # Lightly yucky way to bypass the usual "initialize" logic
+    # and just create a new instance with the required handle.
+    return uniffi_allocate(::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_constructor_walletsession_open_with_key,RustBuffer.alloc_from_bytes(vault),RustBuffer.alloc_from_bytes(key)))
+  end
+  
   def self.restore(phrase, passphrase)
         phrase = ::CicadaFfi::uniffi_utf8(phrase)
         
@@ -2842,6 +2869,12 @@ end
         passphrase = ::CicadaFfi::uniffi_utf8(passphrase)
         
     result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_seal,uniffi_clone_handle(),RustBuffer.alloc_from_string(passphrase))
+    return result.consume_into_bytes
+  end
+  def seal_with_key(key)
+        key = ::CicadaFfi::uniffi_bytes(key)
+        
+    result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_method_walletsession_seal_with_key,uniffi_clone_handle(),RustBuffer.alloc_from_bytes(key))
     return result.consume_into_bytes
   end
   def seal_with_profile(passphrase, profile)

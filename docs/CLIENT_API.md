@@ -57,8 +57,9 @@ to 6 decimals (`"12.5"`, `"$1,234.56"`). A `Usd` object is
 ## Wallet lifecycle
 
 ```
-generate(words) | restore(phrase, passphrase) | open(vault, passphrase)
-  -> seal(passphrase, profile?) -> bytes   store these; they are the only persistent secret
+generate(words) | restore(phrase, passphrase) | open(vault, passphrase) | openWithKey(vault, key32)
+  -> seal(passphrase, profile?) -> bytes    passphrase-protected vault (v2, Argon2id + XChaCha20-Poly1305)
+  -> sealWithKey(key32)         -> bytes    hardware/passkey-PRF wrapped vault (v3, HKDF-SHA256 + XChaCha20-Poly1305)
 ```
 
 `profile` is `"owasp"` (46 MiB, t=1, p=1; desktop default in FFI) or `"mobile"` (19 MiB, t=2, p=1;
@@ -66,6 +67,10 @@ default in WASM / mobile). In FFI, `seal` uses `"owasp"` and `seal_with_profile(
 selects a profile. After `open`, `kdfParams()` / `kdf_params()` reports the vault's KDF parameters;
 if `needsRekey(params, targetProfile)` returns `true`, re-seal with the stronger profile and replace
 the stored bytes.
+
+For biometric/passkey unlock, pass the 32-byte WebAuthn PRF output (or hardware keystore key) to
+`sealWithKey` / `openWithKey`. A client can store both a v3 key-wrapped blob for daily unlock and a
+v2 passphrase blob for recovery; v2 and v3 blobs reject cross-method opening with `vault_version`.
 
 Call `seal` again after `importPrivateKey`, `addWatchOnly` or `removeAccount`. No private key ever
 crosses the boundary in either direction except into `importPrivateKey`.

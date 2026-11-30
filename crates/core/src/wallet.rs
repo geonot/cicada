@@ -30,15 +30,29 @@ impl Wallet {
 
     pub fn open(blob: &[u8], vault_passphrase: &str) -> Result<(Self, KdfParams)> {
         let (secret, params) = vault::open(blob, vault_passphrase)?;
-        let text = std::str::from_utf8(&secret).map_err(|_| Error::VaultCorrupt)?;
+        let mut wallet = Self::decode_secret(&secret)?;
+        wallet.kdf = Some(params);
+        Ok((wallet, params))
+    }
+
+    pub fn open_with_key(blob: &[u8], key: &[u8]) -> Result<Self> {
+        let secret = vault::open_with_key(blob, key)?;
+        Self::decode_secret(&secret)
+    }
+
+    fn decode_secret(secret: &[u8]) -> Result<Self> {
+        let text = std::str::from_utf8(secret).map_err(|_| Error::VaultCorrupt)?;
         let mut parts = text.splitn(3, '\0');
         let (phrase, passphrase) = (parts.next().unwrap_or_default(), parts.next().ok_or(Error::VaultCorrupt)?);
         let mut wallet = Self::restore(phrase, passphrase)?;
         if let Some(extras) = parts.next() {
             wallet.extras = accounts::deserialize(extras)?;
         }
-        wallet.kdf = Some(params);
-        Ok((wallet, params))
+        Ok(wallet)
+    }
+
+    fn encode_secret(&self) -> Zeroizing<String> {
+        Zeroizing::new(format!("{}\0{}\0{}", *self.phrase, *self.passphrase, *accounts::serialize(&self.extras)))
     }
 
     fn from_mnemonic(m: &Mnemonic, passphrase: &str) -> Self {
@@ -56,9 +70,11 @@ impl Wallet {
     }
 
     pub fn seal(&self, vault_passphrase: &str, params: KdfParams) -> Result<Vec<u8>> {
-        let secret =
-            Zeroizing::new(format!("{}\0{}\0{}", *self.phrase, *self.passphrase, *accounts::serialize(&self.extras)));
-        vault::seal(secret.as_bytes(), vault_passphrase, params)
+        vault::seal(self.encode_secret().as_bytes(), vault_passphrase, params)
+    }
+
+    pub fn seal_with_key(&self, key: &[u8]) -> Result<Vec<u8>> {
+        vault::seal_with_key(self.encode_secret().as_bytes(), key)
     }
 
     fn add(&mut self, chain: Chain, label: &str, extra: Extra) -> Result<AccountInfo> {

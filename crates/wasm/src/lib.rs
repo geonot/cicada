@@ -63,12 +63,22 @@ impl WasmWallet {
         Wallet::open(vault, passphrase).map(|(w, _)| WasmWallet(w)).map_err(err)
     }
 
+    #[wasm_bindgen(js_name = openWithKey)]
+    pub fn open_with_key(vault: &[u8], key: &[u8]) -> Result<WasmWallet, JsValue> {
+        Wallet::open_with_key(vault, key).map(WasmWallet).map_err(err)
+    }
+
     pub fn seal(&self, passphrase: &str, profile: Option<String>) -> Result<Vec<u8>, JsValue> {
         let params = match profile.as_deref() {
             Some(p) => KdfParams::from_profile(p).map_err(err)?,
             None => KdfParams::MOBILE,
         };
         self.0.seal(passphrase, params).map_err(err)
+    }
+
+    #[wasm_bindgen(js_name = sealWithKey)]
+    pub fn seal_with_key(&self, key: &[u8]) -> Result<Vec<u8>, JsValue> {
+        self.0.seal_with_key(key).map_err(err)
     }
 
     #[wasm_bindgen(js_name = kdfParams)]

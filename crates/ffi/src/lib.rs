@@ -305,6 +305,12 @@ impl WalletSession {
         Ok(Self::new(Wallet::open(&vault, &passphrase)?.0))
     }
 
+    #[uniffi::constructor]
+    pub fn open_with_key(vault: Vec<u8>, key: Vec<u8>) -> Result<Arc<Self>, FfiError> {
+        let key = Zeroizing::new(key);
+        Ok(Self::new(Wallet::open_with_key(&vault, &key)?))
+    }
+
     pub fn seal(&self, passphrase: String) -> Result<Vec<u8>, FfiError> {
         Ok(self.read().seal(&Zeroizing::new(passphrase), KdfParams::OWASP)?)
     }
@@ -312,6 +318,11 @@ impl WalletSession {
     pub fn seal_with_profile(&self, passphrase: String, profile: String) -> Result<Vec<u8>, FfiError> {
         let params = KdfParams::from_profile(&profile)?;
         Ok(self.read().seal(&Zeroizing::new(passphrase), params)?)
+    }
+
+    pub fn seal_with_key(&self, key: Vec<u8>) -> Result<Vec<u8>, FfiError> {
+        let key = Zeroizing::new(key);
+        Ok(self.read().seal_with_key(&key)?)
     }
 
     pub fn kdf_params(&self) -> Option<KdfInfo> {

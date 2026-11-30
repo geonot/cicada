@@ -745,6 +745,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_cicada_ffi_checksum_method_walletsession_seal(
     ): Int
+    external fun uniffi_cicada_ffi_checksum_method_walletsession_seal_with_key(
+    ): Int
     external fun uniffi_cicada_ffi_checksum_method_walletsession_seal_with_profile(
     ): Int
     external fun uniffi_cicada_ffi_checksum_method_walletsession_sign_psbt(
@@ -762,6 +764,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_cicada_ffi_checksum_constructor_walletsession_generate(
     ): Int
     external fun uniffi_cicada_ffi_checksum_constructor_walletsession_open(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_constructor_walletsession_open_with_key(
     ): Int
     external fun uniffi_cicada_ffi_checksum_constructor_walletsession_restore(
     ): Int
@@ -793,6 +797,8 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_cicada_ffi_fn_constructor_walletsession_open(`vault`: RustBuffer.ByValue,`passphrase`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
+    external fun uniffi_cicada_ffi_fn_constructor_walletsession_open_with_key(`vault`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Long
     external fun uniffi_cicada_ffi_fn_constructor_walletsession_restore(`phrase`: RustBuffer.ByValue,`passphrase`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
     external fun uniffi_cicada_ffi_fn_method_walletsession_account_address(`ptr`: Long,`id`: Int,`change`: Byte,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -820,6 +826,8 @@ internal object UniffiLib {
     external fun uniffi_cicada_ffi_fn_method_walletsession_review_evm_transaction(`ptr`: Long,`txJson`: RustBuffer.ByValue,`account`: Int,`index`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_seal(`ptr`: Long,`passphrase`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_method_walletsession_seal_with_key(`ptr`: Long,`key`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_method_walletsession_seal_with_profile(`ptr`: Long,`passphrase`: RustBuffer.ByValue,`profile`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1103,6 +1111,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_seal() and 0xFFFF) != 36651) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_seal_with_key() and 0xFFFF) != 32977) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_cicada_ffi_checksum_method_walletsession_seal_with_profile() and 0xFFFF) != 62254) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1128,6 +1139,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_constructor_walletsession_open() and 0xFFFF) != 40287) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_constructor_walletsession_open_with_key() and 0xFFFF) != 39047) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_constructor_walletsession_restore() and 0xFFFF) != 17284) {
@@ -1559,6 +1573,8 @@ public interface WalletSessionInterface {
     
     fun `seal`(`passphrase`: kotlin.String): kotlin.ByteArray
     
+    fun `sealWithKey`(`key`: kotlin.ByteArray): kotlin.ByteArray
+    
     fun `sealWithProfile`(`passphrase`: kotlin.String, `profile`: kotlin.String): kotlin.ByteArray
     
     fun `signPsbt`(`psbt`: kotlin.ByteArray): SignedPsbt
@@ -1885,6 +1901,21 @@ open class WalletSession: Disposable, AutoCloseable, WalletSessionInterface
     
 
     
+    @Throws(FfiException::class)override fun `sealWithKey`(`key`: kotlin.ByteArray): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    callWithHandle {
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_method_walletsession_seal_with_key(
+        it,
+        
+        FfiConverterByteArray.lower(`key`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(FfiException::class)override fun `sealWithProfile`(`passphrase`: kotlin.String, `profile`: kotlin.String): kotlin.ByteArray {
             return FfiConverterByteArray.lift(
     callWithHandle {
@@ -2030,6 +2061,20 @@ open class WalletSession: Disposable, AutoCloseable, WalletSessionInterface
         
         FfiConverterByteArray.lower(`vault`),
         FfiConverterString.lower(`passphrase`),_status)
+}
+    )
+    }
+    
+
+        
+    @Throws(FfiException::class) fun `openWithKey`(`vault`: kotlin.ByteArray, `key`: kotlin.ByteArray): WalletSession {
+            return FfiConverterTypeWalletSession.lift(
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_constructor_walletsession_open_with_key(
+    
+        
+        FfiConverterByteArray.lower(`vault`),
+        FfiConverterByteArray.lower(`key`),_status)
 }
     )
     }

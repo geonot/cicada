@@ -485,6 +485,29 @@ export class WasmWallet {
     }
     /**
      * @param {Uint8Array | number[]} vault
+     * @param {Uint8Array | number[]} key
+     * @returns {WasmWallet}
+     */
+    static openWithKey(vault, key) {
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passArray8ToWasm0(vault, wasm.__wbindgen_malloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passArray8ToWasm0(key, wasm.__wbindgen_malloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.wasmwallet_openWithKey(ptr0, len0, ptr1, len1);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return WasmWallet.__wrap(ret[0]);
+    }
+    /**
+     * @param {Uint8Array | number[]} vault
      * @param {string} passphrase
      * @returns {WasmWallet}
      */
@@ -584,6 +607,21 @@ export class WasmWallet {
         } finally {
             wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
         }
+    }
+    /**
+     * @param {Uint8Array | number[]} key
+     * @returns {Uint8Array}
+     */
+    sealWithKey(key) {
+        const ptr0 = passArray8ToWasm0(key, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.wasmwallet_sealWithKey(this.__wbg_ptr, ptr0, len0);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v2 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v2;
     }
     /**
      * @param {string} passphrase

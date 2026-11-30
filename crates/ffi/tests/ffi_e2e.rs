@@ -56,6 +56,14 @@ fn generate_seal_open_roundtrip() {
         WalletSession::open(upgraded, "correct horse".into()).unwrap().kdf_params().unwrap().profile.as_deref(),
         Some("owasp")
     );
+
+    let prf = vec![0x77u8; 32];
+    let key_blob = created.seal_with_key(prf.clone()).unwrap();
+    let opened_k = WalletSession::open_with_key(key_blob.clone(), prf).unwrap();
+    assert_eq!(opened_k.address("eth".into(), 0, 0).unwrap(), created.address("eth".into(), 0, 0).unwrap());
+    assert!(opened_k.kdf_params().is_none());
+    assert!(matches!(WalletSession::open_with_key(key_blob, vec![0x78u8; 32]), Err(FfiError::BadPassphrase)));
+    assert!(created.seal_with_key(vec![0u8; 32]).is_err());
 }
 
 #[test]

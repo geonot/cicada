@@ -613,6 +613,8 @@ public protocol WalletSessionProtocol: AnyObject, Sendable {
     
     func seal(passphrase: String) throws  -> Data
     
+    func sealWithKey(key: Data) throws  -> Data
+    
     func sealWithProfile(passphrase: String, profile: String) throws  -> Data
     
     func signPsbt(psbt: Data) throws  -> SignedPsbt
@@ -694,6 +696,16 @@ public static func `open`(vault: Data, passphrase: String)throws  -> WalletSessi
     uniffi_cicada_ffi_fn_constructor_walletsession_open(
         FfiConverterData.lower(vault),
         FfiConverterString.lower(passphrase),uniffiCallStatus
+    )
+})
+}
+    
+public static func openWithKey(vault: Data, key: Data)throws  -> WalletSession  {
+    return try  FfiConverterTypeWalletSession_lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_constructor_walletsession_open_with_key(
+        FfiConverterData.lower(vault),
+        FfiConverterData.lower(key),uniffiCallStatus
     )
 })
 }
@@ -850,6 +862,16 @@ open func seal(passphrase: String)throws  -> Data  {
     uniffi_cicada_ffi_fn_method_walletsession_seal(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(passphrase),uniffiCallStatus
+    )
+})
+}
+    
+open func sealWithKey(key: Data)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_method_walletsession_seal_with_key(
+            self.uniffiCloneHandle(),
+        FfiConverterData.lower(key),uniffiCallStatus
     )
 })
 }
@@ -2094,6 +2116,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_cicada_ffi_checksum_method_walletsession_seal() != 36651) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_cicada_ffi_checksum_method_walletsession_seal_with_key() != 32977) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_cicada_ffi_checksum_method_walletsession_seal_with_profile() != 62254) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -2119,6 +2144,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_cicada_ffi_checksum_constructor_walletsession_open() != 40287) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_constructor_walletsession_open_with_key() != 39047) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_cicada_ffi_checksum_constructor_walletsession_restore() != 17284) {

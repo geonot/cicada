@@ -42,11 +42,13 @@ export class WasmWallet {
     importPrivateKey(chain: string, key: string, label: string): string;
     kdfParams(): string | undefined;
     mnemonic(): string;
+    static openWithKey(vault: Uint8Array | number[], key: Uint8Array | number[]): WasmWallet;
     static open(vault: Uint8Array | number[], passphrase: string): WasmWallet;
     personalSign(message: Uint8Array | number[], account: number, index: number): Uint8Array;
     removeAccount(id: number): void;
     static restore(phrase: string, passphrase: string): WasmWallet;
     reviewEvmTransaction(tx_json: string, account: number, index: number): string;
+    sealWithKey(key: Uint8Array | number[]): Uint8Array;
     seal(passphrase: string, profile?: string | null): Uint8Array;
     signPsbt(psbt: Uint8Array | number[]): SignedPsbt;
     signTransaction(chain: string, tx_json: string, account: number, index: number): SignedTransaction;
@@ -158,11 +160,13 @@ export interface InitOutput {
     readonly wasmwallet_kdfParams: (a: number) => [number, number];
     readonly wasmwallet_mnemonic: (a: number) => [number, number];
     readonly wasmwallet_open: (a: number, b: number, c: number, d: number) => [number, number, number];
+    readonly wasmwallet_openWithKey: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly wasmwallet_personalSign: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly wasmwallet_removeAccount: (a: number, b: number) => [number, number];
     readonly wasmwallet_restore: (a: number, b: number, c: number, d: number) => [number, number, number];
     readonly wasmwallet_reviewEvmTransaction: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly wasmwallet_seal: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly wasmwallet_sealWithKey: (a: number, b: number, c: number) => [number, number, number, number];
     readonly wasmwallet_signPsbt: (a: number, b: number, c: number) => [number, number, number];
     readonly wasmwallet_signTransaction: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
     readonly wasmwallet_signTypedData: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
