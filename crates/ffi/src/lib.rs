@@ -277,6 +277,16 @@ pub fn broadcast_result(network: String, response_json: String) -> Result<String
 }
 
 #[uniffi::export]
+pub fn status_query(network: String, txid: String) -> Result<String, FfiError> {
+    Ok(cicada_core::dollars::rpc::status_query(&network, &txid)?.to_string())
+}
+
+#[uniffi::export]
+pub fn status_result(network: String, response_json: String) -> Result<String, FfiError> {
+    Ok(cicada_core::dollars::rpc::status_result(&network, &json(&response_json)?)?.to_string())
+}
+
+#[uniffi::export]
 impl WalletSession {
     #[uniffi::constructor]
     pub fn generate(words: u32) -> Result<Arc<Self>, FfiError> {

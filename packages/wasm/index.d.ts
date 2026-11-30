@@ -268,8 +268,16 @@ export declare function holdingsQueries(addresses: Addresses): Query[];
 export declare function holdingsFromResponses(responses: RpcResponse[]): Holdings;
 export declare function prepareQueries(plan: Plan, addresses: Addresses): Query[];
 export declare function prepareSend(plan: Plan, addresses: Addresses, responses: RpcResponse[], now?: number): PreparedLeg[];
+export interface TxStatus {
+  state: "pending" | "confirmed" | "failed";
+  block?: number;
+  error?: string;
+}
+
 export declare function broadcastQuery(network: Network, raw: Uint8Array): Query;
 export declare function broadcastResult(network: Network, response: RpcResponse | Json): string;
+export declare function statusQuery(network: Network, txid: string): Query;
+export declare function statusResult(network: Network, response: RpcResponse | Json): TxStatus;
 export declare function runQueries(
   queries: Query[],
   endpoints: Partial<Record<Network, string>>,

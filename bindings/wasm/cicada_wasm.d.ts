@@ -90,6 +90,10 @@ export function reviewPersonalMessage(message: Uint8Array | number[]): string;
 
 export function reviewTypedData(typed_json: string, expected_chain_id: number | null | undefined, now: number): string;
 
+export function statusQuery(network: string, txid: string): string;
+
+export function statusResult(network: string, response_json: string): string;
+
 export function supportedChains(): string[];
 
 export function validateAddress(chain: string, address: string): string;
@@ -138,6 +142,8 @@ export interface InitOutput {
     readonly readPayRequest: (a: number, b: number, c: number) => [number, number, number, number];
     readonly reviewPersonalMessage: (a: number, b: number) => [number, number];
     readonly reviewTypedData: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly statusQuery: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly statusResult: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly supportedChains: () => [number, number];
     readonly validateAddress: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly version: () => [number, number];

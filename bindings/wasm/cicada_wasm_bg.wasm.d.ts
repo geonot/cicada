@@ -39,6 +39,8 @@ export const proveDollarBalance: (a: number, b: number, c: number, d: number, e:
 export const readPayRequest: (a: number, b: number, c: number) => [number, number, number, number];
 export const reviewPersonalMessage: (a: number, b: number) => [number, number];
 export const reviewTypedData: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+export const statusQuery: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+export const statusResult: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const supportedChains: () => [number, number];
 export const validateAddress: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const version: () => [number, number];

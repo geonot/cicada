@@ -1,0 +1,129 @@
+[
+  {
+    "name": "evm_pending",
+    "network": "base",
+    "txid": "0x8a2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef01",
+    "response": {
+      "jsonrpc": "2.0",
+      "id": "status:base:0x8a2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef01",
+      "result": null
+    },
+    "expect": { "state": "pending" }
+  },
+  {
+    "name": "evm_confirmed",
+    "network": "base",
+    "txid": "0x8a2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef01",
+    "response": {
+      "jsonrpc": "2.0",
+      "id": "status:base:0x8a2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef01",
+      "result": {
+        "transactionHash": "0x8a2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef01",
+        "blockNumber": "0x15f9000",
+        "status": "0x1",
+        "gasUsed": "0xca80"
+      }
+    },
+    "expect": { "state": "confirmed", "block": 23040000 }
+  },
+  {
+    "name": "evm_reverted",
+    "network": "bsc",
+    "txid": "0x1111111111111111111111111111111111111111111111111111111111111111",
+    "response": {
+      "jsonrpc": "2.0",
+      "id": "status:bsc:0x1111111111111111111111111111111111111111111111111111111111111111",
+      "result": {
+        "transactionHash": "0x1111111111111111111111111111111111111111111111111111111111111111",
+        "blockNumber": "0x2c40100",
+        "status": "0x0",
+        "gasUsed": "0x5208"
+      }
+    },
+    "expect": { "state": "failed", "block": 46399744, "error": "transaction reverted" }
+  },
+  {
+    "name": "solana_pending_null",
+    "network": "solana",
+    "txid": "5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW",
+    "response": {
+      "jsonrpc": "2.0",
+      "id": "status:solana:5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW",
+      "result": { "context": { "slot": 298000000 }, "value": [null] }
+    },
+    "expect": { "state": "pending" }
+  },
+  {
+    "name": "solana_processed",
+    "network": "solana",
+    "txid": "5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW",
+    "response": {
+      "jsonrpc": "2.0",
+      "id": "status:solana:5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW",
+      "result": {
+        "context": { "slot": 298000001 },
+        "value": [{ "slot": 298000001, "confirmations": 0, "err": null, "confirmationStatus": "processed" }]
+      }
+    },
+    "expect": { "state": "pending", "block": 298000001 }
+  },
+  {
+    "name": "solana_confirmed",
+    "network": "solana",
+    "txid": "5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW",
+    "response": {
+      "jsonrpc": "2.0",
+      "id": "status:solana:5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW",
+      "result": {
+        "context": { "slot": 298000005 },
+        "value": [{ "slot": 298000001, "confirmations": 4, "err": null, "confirmationStatus": "confirmed" }]
+      }
+    },
+    "expect": { "state": "confirmed", "block": 298000001 }
+  },
+  {
+    "name": "solana_failed",
+    "network": "solana",
+    "txid": "5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW",
+    "response": {
+      "jsonrpc": "2.0",
+      "id": "status:solana:5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW",
+      "result": {
+        "context": { "slot": 298000010 },
+        "value": [{ "slot": 298000008, "confirmations": null, "err": { "InstructionError": [2, { "Custom": 1 }] }, "confirmationStatus": "finalized" }]
+      }
+    },
+    "expect": { "state": "failed", "block": 298000008, "error": "{\"InstructionError\":[2,{\"Custom\":1}]}" }
+  },
+  {
+    "name": "tron_pending",
+    "network": "tron",
+    "txid": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+    "response": {},
+    "expect": { "state": "pending" }
+  },
+  {
+    "name": "tron_confirmed",
+    "network": "tron",
+    "txid": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+    "response": {
+      "id": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "blockNumber": 66543210,
+      "receipt": { "energy_usage_total": 64285, "result": "SUCCESS" }
+    },
+    "expect": { "state": "confirmed", "block": 66543210 }
+  },
+  {
+    "name": "tron_reverted",
+    "network": "tron",
+    "txid": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+    "response": {
+      "id": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "blockNumber": 66543211,
+      "result": "FAILED",
+      "resMessage": "524556455254206f70636f6465206578656375746564",
+      "receipt": { "result": "REVERT" }
+    },
+    "expect": { "state": "failed", "block": 66543211, "error": "REVERT: REVERT opcode executed" }
+  }
+]

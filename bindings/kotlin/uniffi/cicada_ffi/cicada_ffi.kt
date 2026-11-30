@@ -711,6 +711,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_cicada_ffi_checksum_func_review_typed_data(
     ): Int
+    external fun uniffi_cicada_ffi_checksum_func_status_query(
+    ): Int
+    external fun uniffi_cicada_ffi_checksum_func_status_result(
+    ): Int
     external fun uniffi_cicada_ffi_checksum_func_supported_chains(
     ): Int
     external fun uniffi_cicada_ffi_checksum_func_validate_address(
@@ -866,6 +870,10 @@ internal object UniffiLib {
     external fun uniffi_cicada_ffi_fn_func_review_personal_message(`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_func_review_typed_data(`typedJson`: RustBuffer.ByValue,`expectedChainId`: RustBuffer.ByValue,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_status_query(`network`: RustBuffer.ByValue,`txid`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_cicada_ffi_fn_func_status_result(`network`: RustBuffer.ByValue,`responseJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_cicada_ffi_fn_func_supported_chains(uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1042,6 +1050,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_func_review_typed_data() and 0xFFFF) != 13867) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_func_status_query() and 0xFFFF) != 16731) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_cicada_ffi_checksum_func_status_result() and 0xFFFF) != 16540) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_cicada_ffi_checksum_func_supported_chains() and 0xFFFF) != 34854) {
@@ -3058,6 +3072,32 @@ public object FfiConverterSequenceTypePsbtOutput: FfiConverterRustBuffer<List<Ps
         FfiConverterString.lower(`typedJson`),
         FfiConverterOptionalULong.lower(`expectedChainId`),
         FfiConverterULong.lower(`now`),_status)
+}
+    )
+    }
+    
+
+    @Throws(FfiException::class) fun `statusQuery`(`network`: kotlin.String, `txid`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_status_query(
+    
+        
+        FfiConverterString.lower(`network`),
+        FfiConverterString.lower(`txid`),_status)
+}
+    )
+    }
+    
+
+    @Throws(FfiException::class) fun `statusResult`(`network`: kotlin.String, `responseJson`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(FfiException) { _status ->
+    UniffiLib.uniffi_cicada_ffi_fn_func_status_result(
+    
+        
+        FfiConverterString.lower(`network`),
+        FfiConverterString.lower(`responseJson`),_status)
 }
     )
     }

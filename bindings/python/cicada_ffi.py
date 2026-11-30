@@ -560,6 +560,10 @@ def _uniffi_check_api_checksums(lib):
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_review_typed_data() != 13867:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_status_query() != 16731:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    if lib.uniffi_cicada_ffi_checksum_func_status_result() != 16540:
+        raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_supported_chains() != 34854:
         raise InternalError("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     if lib.uniffi_cicada_ffi_checksum_func_validate_address() != 44915:
@@ -693,6 +697,12 @@ _UniffiLib.uniffi_cicada_ffi_checksum_func_review_personal_message.restype = cty
 _UniffiLib.uniffi_cicada_ffi_checksum_func_review_typed_data.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_func_review_typed_data.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_status_query.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_status_query.restype = ctypes.c_uint16
+_UniffiLib.uniffi_cicada_ffi_checksum_func_status_result.argtypes = (
+)
+_UniffiLib.uniffi_cicada_ffi_checksum_func_status_result.restype = ctypes.c_uint16
 _UniffiLib.uniffi_cicada_ffi_checksum_func_supported_chains.argtypes = (
 )
 _UniffiLib.uniffi_cicada_ffi_checksum_func_supported_chains.restype = ctypes.c_uint16
@@ -871,6 +881,18 @@ _UniffiLib.uniffi_cicada_ffi_fn_func_review_typed_data.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
 _UniffiLib.uniffi_cicada_ffi_fn_func_review_typed_data.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_func_status_query.argtypes = (
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_status_query.restype = _UniffiRustBuffer
+_UniffiLib.uniffi_cicada_ffi_fn_func_status_result.argtypes = (
+    _UniffiRustBuffer,
+    _UniffiRustBuffer,
+    ctypes.POINTER(_UniffiRustCallStatus),
+)
+_UniffiLib.uniffi_cicada_ffi_fn_func_status_result.restype = _UniffiRustBuffer
 _UniffiLib.uniffi_cicada_ffi_fn_func_supported_chains.argtypes = (
     ctypes.POINTER(_UniffiRustCallStatus),
 )
@@ -2684,6 +2706,40 @@ def review_typed_data(typed_json: str,expected_chain_id: typing.Optional[int],no
         *_uniffi_lowered_args,
     )
     return _uniffi_lift_return(_uniffi_ffi_result)
+def status_query(network: str,txid: str) -> str:
+    
+    _UniffiFfiConverterString.check_lower(network)
+
+    _UniffiFfiConverterString.check_lower(txid)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterString.lower(network),
+        _UniffiFfiConverterString.lower(txid),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterString.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_status_query,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
+def status_result(network: str,response_json: str) -> str:
+    
+    _UniffiFfiConverterString.check_lower(network)
+
+    _UniffiFfiConverterString.check_lower(response_json)
+    _uniffi_lowered_args = (
+        _UniffiFfiConverterString.lower(network),
+        _UniffiFfiConverterString.lower(response_json),
+    )
+    _uniffi_lift_return = _UniffiFfiConverterString.lift
+    _uniffi_error_converter = _UniffiFfiConverterTypeFfiError
+    _uniffi_ffi_result = _uniffi_rust_call_with_error(
+        _uniffi_error_converter,
+        _UniffiLib.uniffi_cicada_ffi_fn_func_status_result,
+        *_uniffi_lowered_args,
+    )
+    return _uniffi_lift_return(_uniffi_ffi_result)
 def supported_chains() -> typing.List[ChainInfo]:
     _uniffi_lowered_args = (
     )
@@ -2741,6 +2797,8 @@ __all__ = [
     "read_pay_request",
     "review_personal_message",
     "review_typed_data",
+    "status_query",
+    "status_result",
     "supported_chains",
     "validate_address",
     "WalletSession",

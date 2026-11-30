@@ -1714,6 +1714,14 @@ module UniFFILib
     [RustBuffer.by_value, RustBuffer.by_value, :uint64, RustCallStatus.by_ref],
     RustBuffer.by_value
   
+  attach_function :uniffi_cicada_ffi_fn_func_status_query,
+    [RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
+  attach_function :uniffi_cicada_ffi_fn_func_status_result,
+    [RustBuffer.by_value, RustBuffer.by_value, RustCallStatus.by_ref],
+    RustBuffer.by_value
+  
   attach_function :uniffi_cicada_ffi_fn_func_supported_chains,
     [RustCallStatus.by_ref],
     RustBuffer.by_value
@@ -1999,6 +2007,14 @@ module UniFFILib
     :uint16
   
   attach_function :uniffi_cicada_ffi_checksum_func_review_typed_data,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_func_status_query,
+    [],
+    :uint16
+  
+  attach_function :uniffi_cicada_ffi_checksum_func_status_result,
     [],
     :uint16
   
@@ -2580,6 +2596,36 @@ def self.review_typed_data(typed_json, expected_chain_id, now)
     
     
   result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_review_typed_data,RustBuffer.alloc_from_string(typed_json),RustBuffer.alloc_from_Optionalu64(expected_chain_id),now)
+  return result.consume_into_string
+end
+
+
+  
+  
+
+def self.status_query(network, txid)
+    network = ::CicadaFfi::uniffi_utf8(network)
+    
+    
+    txid = ::CicadaFfi::uniffi_utf8(txid)
+    
+    
+  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_status_query,RustBuffer.alloc_from_string(network),RustBuffer.alloc_from_string(txid))
+  return result.consume_into_string
+end
+
+
+  
+  
+
+def self.status_result(network, response_json)
+    network = ::CicadaFfi::uniffi_utf8(network)
+    
+    
+    response_json = ::CicadaFfi::uniffi_utf8(response_json)
+    
+    
+  result = ::CicadaFfi.rust_call_with_error(FfiError,:uniffi_cicada_ffi_fn_func_status_result,RustBuffer.alloc_from_string(network),RustBuffer.alloc_from_string(response_json))
   return result.consume_into_string
 end
 

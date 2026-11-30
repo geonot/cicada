@@ -335,6 +335,16 @@ pub fn broadcast_result(network: &str, response_json: &str) -> Result<String, Js
     cicada_core::dollars::rpc::broadcast_result(network, &json(response_json)?).map_err(err)
 }
 
+#[wasm_bindgen(js_name = statusQuery)]
+pub fn status_query(network: &str, txid: &str) -> Result<String, JsValue> {
+    Ok(cicada_core::dollars::rpc::status_query(network, txid).map_err(err)?.to_string())
+}
+
+#[wasm_bindgen(js_name = statusResult)]
+pub fn status_result(network: &str, response_json: &str) -> Result<String, JsValue> {
+    Ok(cicada_core::dollars::rpc::status_result(network, &json(response_json)?).map_err(err)?.to_string())
+}
+
 #[wasm_bindgen(js_name = needsRekey)]
 pub fn needs_rekey(params_json: &str, target_profile: &str) -> Result<bool, JsValue> {
     let v = json(params_json)?;

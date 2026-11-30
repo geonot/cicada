@@ -95,6 +95,9 @@ addresses = { evm: address("eth"), solana: address("sol"), tron: address("trx") 
             other legs:   s = signTransaction(leg.chain, leg.tx)
                           q = broadcastQuery(leg.network, s.raw); POST q
                           broadcastResult(leg.network, response) -> txid
+
+6 track     q = statusQuery(network, txid); POST q
+            statusResult(network, response) -> { state: "pending" | "confirmed" | "failed", block?, error? }
 ```
 
 ### Query

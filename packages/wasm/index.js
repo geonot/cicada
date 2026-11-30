@@ -156,6 +156,8 @@ export const prepareSend = (plan, addresses, responses, now = nowSeconds()) =>
   p(w.prepareSend(j(plan), j(addresses), j(responses), now));
 export const broadcastQuery = (network, raw) => p(w.broadcastQuery(network, raw));
 export const broadcastResult = (network, response) => w.broadcastResult(network, j(response));
+export const statusQuery = (network, txid) => p(w.statusQuery(network, txid));
+export const statusResult = (network, response) => p(w.statusResult(network, j(response)));
 
 export function isCicadaError(e) {
   return e instanceof Error && e.name === "CicadaError" && typeof e.code === "string";

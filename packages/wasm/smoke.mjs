@@ -76,5 +76,16 @@ const signed = w.signTransaction(legs[1].chain, legs[1].tx);
 const send = c.broadcastQuery(legs[1].network, signed.raw);
 assert.equal(send.body.method, "eth_sendRawTransaction");
 assert.equal(c.broadcastResult("bsc", { id: send.id, result: signed.id }), signed.id);
+const sq = c.statusQuery("bsc", signed.id);
+assert.equal(sq.body.method, "eth_getTransactionReceipt");
+assert.deepEqual(c.statusResult("bsc", { id: sq.id, result: null }), { state: "pending" });
+assert.deepEqual(
+  c.statusResult("bsc", { id: sq.id, result: { status: "0x1", blockNumber: "0x2a" } }),
+  { state: "confirmed", block: 42 },
+);
+assert.deepEqual(
+  c.statusResult("bsc", { id: sq.id, result: { status: "0x0", blockNumber: "0x2a" } }),
+  { state: "failed", block: 42, error: "transaction reverted" },
+);
 w.free();
 console.log(`@cicada/wallet ${c.version()} api ${c.apiVersion()}: smoke ok`);

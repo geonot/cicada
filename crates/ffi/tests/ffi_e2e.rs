@@ -166,6 +166,22 @@ fn signs_json_rpc_requests() {
     assert!(qs.as_array().unwrap().iter().any(|q| q["id"] == "bal:base:usdc"));
     let rejected = broadcast_result("base".into(), r#"{"id":"x","error":{"message":"nonce too low"}}"#.into());
     assert_eq!(rejected.unwrap_err().code(), "rejected");
+    let sq: serde_json::Value = serde_json::from_str(
+        &status_query("base".into(), "0x472af23b10c8a854e15dda1ef6b0c60e87b75e20cd200c5fae170e62551f1745".into())
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(sq["body"]["method"], "eth_getTransactionReceipt");
+    let st: serde_json::Value = serde_json::from_str(
+        &status_result(
+            "base".into(),
+            r#"{"jsonrpc":"2.0","id":"x","result":{"status":"0x0","blockNumber":"0x10"}}"#.into(),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(st["state"], "failed");
+    assert_eq!(st["block"], 16);
     assert!(matches!(s.sign_transaction("nope".into(), tx.into(), 0, 0), Err(FfiError::UnknownChain { .. })));
     let sol = r#"{"to":"AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9","lamports":"1500000","recentBlockhash":"US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx"}"#;
     assert_eq!(

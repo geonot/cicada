@@ -12,6 +12,7 @@ use crate::Chain;
 
 const TRON_JSONRPC: &str = "/jsonrpc";
 const TRON_BROADCAST: &str = "/wallet/broadcasthex";
+const TRON_TX_INFO: &str = "/wallet/gettransactioninfobyid";
 const TRON_FEE_LIMIT: u64 = 40_000_000;
 const TRON_VALIDITY_MS: u64 = 10 * 60 * 1000;
 const EVM_GAS_CAP: u64 = 250_000;
@@ -410,6 +411,146 @@ pub fn broadcast_result(network: &str, response: &Value) -> Result<String> {
     txid.map(str::to_owned).ok_or_else(|| invalid("broadcast reply carries no transaction id"))
 }
 
+fn normalize_txid(network: &str, txid: &str) -> Result<String> {
+    let t = txid.trim();
+    if t.is_empty() {
+        return Err(invalid("transaction id must not be empty"));
+    }
+    match kind(network) {
+        Chain::Ethereum => {
+            let bytes = num::hex_bytes(t)?;
+            if bytes.len() != 32 {
+                return Err(invalid("EVM transaction hash must be 32 bytes"));
+            }
+            Ok(format!("0x{}", hex::encode(bytes)))
+        }
+        Chain::Solana => {
+            let bytes = bs58::decode(t).into_vec().map_err(|_| invalid("Solana signature must be base58"))?;
+            if bytes.len() != 64 {
+                return Err(invalid("Solana signature must be 64 bytes"));
+            }
+            Ok(t.to_owned())
+        }
+        Chain::Tron => {
+            let raw = t.strip_prefix("0x").or_else(|| t.strip_prefix("0X")).unwrap_or(t);
+            let bytes = hex::decode(raw).map_err(|_| invalid("Tron transaction id must be hex"))?;
+            if bytes.len() != 32 {
+                return Err(invalid("Tron transaction id must be 32 bytes"));
+            }
+            Ok(hex::encode(bytes))
+        }
+        _ => Err(invalid(format!("{network} carries no supported dollar token"))),
+    }
+}
+
+pub fn status_query(network: &str, txid: &str) -> Result<Value> {
+    let network = known(network)?;
+    let txid = normalize_txid(network, txid)?;
+    let id = format!("status:{network}:{txid}");
+    Ok(match kind(network) {
+        Chain::Solana => {
+            call(&id, network, "getSignatureStatuses", json!([[txid], { "searchTransactionHistory": true }]))
+        }
+        Chain::Tron => json!({
+            "id": id,
+            "network": network,
+            "path": TRON_TX_INFO,
+            "body": { "value": txid }
+        }),
+        _ => call(&id, network, "eth_getTransactionReceipt", json!([txid])),
+    })
+}
+
+pub fn status_result(network: &str, response: &Value) -> Result<Value> {
+    let network = known(network)?;
+    match kind(network) {
+        Chain::Ethereum => {
+            let res = result(response)?;
+            if res.is_null() {
+                return Ok(json!({ "state": "pending" }));
+            }
+            let status_v = res.get("status").ok_or_else(|| invalid("EVM receipt missing status"))?;
+            let ok = match num::u64(status_v)? {
+                0 => false,
+                1 => true,
+                other => return Err(invalid(format!("unexpected EVM receipt status {other}"))),
+            };
+            let mut out = json!({ "state": if ok { "confirmed" } else { "failed" } });
+            if let Some(bn) = res.get("blockNumber").filter(|v| !v.is_null()) {
+                out["block"] = num::u64(bn)?.into();
+            }
+            if !ok {
+                out["error"] = "transaction reverted".into();
+            }
+            Ok(out)
+        }
+        Chain::Solana => {
+            let res = result(response)?;
+            let arr = res["value"].as_array().ok_or_else(|| invalid("Solana signature statuses must be a list"))?;
+            let entry = arr.first().ok_or_else(|| invalid("Solana signature statuses list is empty"))?;
+            if entry.is_null() {
+                return Ok(json!({ "state": "pending" }));
+            }
+            let block = entry.get("slot").and_then(Value::as_u64);
+            if let Some(err) = entry.get("err").filter(|e| !e.is_null()) {
+                let mut out = json!({
+                    "state": "failed",
+                    "error": err.as_str().map(str::to_owned).unwrap_or_else(|| err.to_string()),
+                });
+                if let Some(b) = block {
+                    out["block"] = b.into();
+                }
+                return Ok(out);
+            }
+            let state = match entry.get("confirmationStatus").and_then(Value::as_str) {
+                Some("confirmed" | "finalized") => "confirmed",
+                Some("processed") | None => "pending",
+                Some(other) => return Err(invalid(format!("unexpected Solana confirmationStatus {other}"))),
+            };
+            let mut out = json!({ "state": state });
+            if let Some(b) = block {
+                out["block"] = b.into();
+            }
+            Ok(out)
+        }
+        Chain::Tron => {
+            if let Some(e) = response.get("error").filter(|e| !e.is_null()) {
+                let msg = e.get("message").and_then(Value::as_str).map_or_else(|| e.to_string(), str::to_owned);
+                return Err(Error::Rejected(msg));
+            }
+            let obj = response.as_object().ok_or_else(|| invalid("Tron tx info response must be an object"))?;
+            if !obj.contains_key("blockNumber") && !obj.contains_key("receipt") && !obj.contains_key("result") {
+                return Ok(json!({ "state": "pending" }));
+            }
+            let block = obj.get("blockNumber").and_then(Value::as_u64);
+            let receipt_res = obj.get("receipt").and_then(|r| r.get("result")).and_then(Value::as_str);
+            let top_failed = obj.get("result").and_then(Value::as_str) == Some("FAILED");
+            let failed = top_failed || receipt_res.is_some_and(|r| r != "SUCCESS");
+            let mut out = json!({ "state": if failed { "failed" } else { "confirmed" } });
+            if let Some(b) = block {
+                out["block"] = b.into();
+            }
+            if failed {
+                let msg = obj
+                    .get("resMessage")
+                    .and_then(Value::as_str)
+                    .and_then(|h| hex::decode(h).ok())
+                    .and_then(|b| String::from_utf8(b).ok())
+                    .filter(|s| !s.is_empty());
+                let reason = match (receipt_res, msg) {
+                    (Some(r), Some(m)) => format!("{r}: {m}"),
+                    (Some(r), None) => r.to_owned(),
+                    (None, Some(m)) => m,
+                    (None, None) => "transaction failed".into(),
+                };
+                out["error"] = reason.into();
+            }
+            Ok(out)
+        }
+        _ => Err(invalid(format!("{network} carries no supported dollar token"))),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -588,5 +729,34 @@ mod tests {
         let e =
             broadcast_result("tron", &json!({ "code": "SIGERROR", "message": hex::encode("bad sig") })).unwrap_err();
         assert_eq!(e.to_string(), "rejected: SIGERROR: bad sig");
+    }
+
+    #[test]
+    fn status_fixtures_and_validation() {
+        let cases: Vec<Value> = serde_json::from_str(include_str!("../../testdata/status.json")).unwrap();
+        assert!(cases.len() >= 9);
+        for c in &cases {
+            let network = c["network"].as_str().unwrap();
+            let txid = c["txid"].as_str().unwrap();
+            let q = status_query(network, txid).unwrap();
+            assert_eq!(q["network"], network);
+            assert_eq!(q["id"], format!("status:{network}:{txid}"));
+            let got = status_result(network, &c["response"]).unwrap();
+            assert_eq!(got, c["expect"], "case {}", c["name"]);
+        }
+        assert!(status_query("base", "0x1234").is_err());
+        assert!(status_query("solana", "not-64-bytes").is_err());
+        assert!(status_query("tron", "abcd").is_err());
+        assert!(status_query("bitcoin", "00").is_err());
+        assert_eq!(
+            status_result("base", &json!({ "id": "x", "error": { "message": "rate limit" } })).unwrap_err().code(),
+            "rejected"
+        );
+        assert_eq!(
+            status_result("tron", &json!({ "error": { "message": "timeout" } })).unwrap_err().code(),
+            "rejected"
+        );
+        // Transports attach the query id to Tron's empty {} pending reply.
+        assert_eq!(status_result("tron", &json!({ "id": "status:tron:a1b2" })).unwrap(), json!({ "state": "pending" }));
     }
 }

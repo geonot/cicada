@@ -71,6 +71,8 @@ enum Cmd {
         yes: bool,
         #[arg(long, help = "sign but do not broadcast")]
         dry_run: bool,
+        #[arg(long, help = "return after broadcast without waiting for confirmation")]
+        no_wait: bool,
     },
     #[command(about = "Show the RPC endpoints and relayer in use")]
     Config,
@@ -248,7 +250,31 @@ fn fee_text(network: &str, fee: &Value) -> String {
     }
 }
 
-fn send(w: &Wallet, cfg: &Value, to: &str, amount: Option<String>, yes: bool, dry_run: bool) -> Res<()> {
+fn wait_status(t: &Transport, network: &str, txid: &str) -> Res<Value> {
+    let q = rpc::status_query(network, txid).map_err(core)?;
+    let deadline = now() + 90;
+    loop {
+        let reply = t.run(&json!([q]));
+        if let Ok(st) = rpc::status_result(network, &reply[0]) {
+            if st["state"].as_str() != Some("pending") {
+                return Ok(st);
+            }
+        }
+        if now() >= deadline {
+            return Ok(json!({ "state": "pending" }));
+        }
+        std::thread::sleep(std::time::Duration::from_secs(2));
+    }
+}
+
+fn format_status(network: &str, txid: &str, st: &Value) -> String {
+    let state = st["state"].as_str().unwrap_or("pending");
+    let block = st.get("block").and_then(Value::as_u64).map(|b| format!(" (block {b})")).unwrap_or_default();
+    let err = st.get("error").and_then(Value::as_str).map(|e| format!(": {e}")).unwrap_or_default();
+    format!("{network}: {txid} {state}{block}{err}")
+}
+
+fn send(w: &Wallet, cfg: &Value, to: &str, amount: Option<String>, yes: bool, dry_run: bool, no_wait: bool) -> Res<()> {
     let t = Transport::new(cfg["endpoints"].clone());
     let (rails, amount, who) = recipient(to, amount)?;
     let addrs = addresses(w)?;
@@ -274,6 +300,7 @@ fn send(w: &Wallet, cfg: &Value, to: &str, amount: Option<String>, yes: bool, dr
         return Err("cancelled".into());
     }
 
+    let mut submitted: Vec<(String, String)> = vec![];
     for leg in &legs {
         let network = leg["network"].as_str().unwrap_or_default();
         if leg["gasless"] == true {
@@ -282,6 +309,9 @@ fn send(w: &Wallet, cfg: &Value, to: &str, amount: Option<String>, yes: bool, dr
                 Some(url) if !dry_run => {
                     let reply = t.post(url, &auth)?;
                     println!("{network}: relayed {}", reply);
+                    if let Some(txid) = reply["txid"].as_str() {
+                        submitted.push((network.to_owned(), txid.to_owned()));
+                    }
                 }
                 _ => println!("{network}: signed authorization (no relayer configured; valid 10 minutes)\n{auth}"),
             }
@@ -296,8 +326,24 @@ fn send(w: &Wallet, cfg: &Value, to: &str, amount: Option<String>, yes: bool, dr
         let q = rpc::broadcast_query(network, &signed.raw).map_err(core)?;
         let reply = t.run(&json!([q]));
         match rpc::broadcast_result(network, &reply[0]) {
-            Ok(txid) => println!("{network}: sent {txid}"),
+            Ok(txid) => {
+                println!("{network}: sent {txid}");
+                submitted.push((network.to_owned(), txid));
+            }
             Err(e) => return Err(format!("{network}: {} (earlier legs were already sent)", core(e))),
+        }
+    }
+    if !dry_run && !no_wait {
+        let mut any_failed = false;
+        for (network, txid) in submitted {
+            let st = wait_status(&t, &network, &txid)?;
+            println!("{}", format_status(&network, &txid, &st));
+            if st["state"].as_str() == Some("failed") {
+                any_failed = true;
+            }
+        }
+        if any_failed {
+            return Err("one or more transactions failed on-chain".into());
         }
     }
     Ok(())
@@ -380,10 +426,10 @@ fn run(cli: Cli) -> Res<()> {
             }
             println!("{}", w.create_pay_request(&spec, 0, 0).map_err(core)?);
         }
-        Cmd::Send { to, amount, yes, dry_run } => {
+        Cmd::Send { to, amount, yes, dry_run, no_wait } => {
             let cfg = home.config()?;
             let w = home.open()?;
-            send(&w, &cfg, &to, amount, yes, dry_run)?;
+            send(&w, &cfg, &to, amount, yes, dry_run, no_wait)?;
         }
         Cmd::Config => {
             println!("{}", serde_json::to_string_pretty(&home.config()?).expect("config is JSON"));

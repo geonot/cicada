@@ -1939,6 +1939,24 @@ public func reviewTypedData(typedJson: String, expectedChainId: UInt64?, now: UI
     )
 })
 }
+public func statusQuery(network: String, txid: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_status_query(
+        FfiConverterString.lower(network),
+        FfiConverterString.lower(txid),uniffiCallStatus
+    )
+})
+}
+public func statusResult(network: String, responseJson: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_cicada_ffi_fn_func_status_result(
+        FfiConverterString.lower(network),
+        FfiConverterString.lower(responseJson),uniffiCallStatus
+    )
+})
+}
 public func supportedChains() -> [ChainInfo]  {
     return try!  FfiConverterSequenceTypeChainInfo.lift(try! rustCall() {
         uniffiCallStatus in
@@ -2023,6 +2041,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_cicada_ffi_checksum_func_review_typed_data() != 13867) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_func_status_query() != 16731) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_cicada_ffi_checksum_func_status_result() != 16540) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_cicada_ffi_checksum_func_supported_chains() != 34854) {

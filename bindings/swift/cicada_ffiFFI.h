@@ -462,6 +462,16 @@ RustBuffer uniffi_cicada_ffi_fn_func_review_personal_message(RustBuffer message,
 RustBuffer uniffi_cicada_ffi_fn_func_review_typed_data(RustBuffer typed_json, RustBuffer expected_chain_id, uint64_t now, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_STATUS_QUERY
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_STATUS_QUERY
+RustBuffer uniffi_cicada_ffi_fn_func_status_query(RustBuffer network, RustBuffer txid, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_STATUS_RESULT
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_STATUS_RESULT
+RustBuffer uniffi_cicada_ffi_fn_func_status_result(RustBuffer network, RustBuffer response_json, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_SUPPORTED_CHAINS
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_FN_FUNC_SUPPORTED_CHAINS
 RustBuffer uniffi_cicada_ffi_fn_func_supported_chains(RustCallStatus *_Nonnull out_status
@@ -838,6 +848,18 @@ uint16_t uniffi_cicada_ffi_checksum_func_review_personal_message(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_REVIEW_TYPED_DATA
 #define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_REVIEW_TYPED_DATA
 uint16_t uniffi_cicada_ffi_checksum_func_review_typed_data(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_STATUS_QUERY
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_STATUS_QUERY
+uint16_t uniffi_cicada_ffi_checksum_func_status_query(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_STATUS_RESULT
+#define UNIFFI_FFIDEF_UNIFFI_CICADA_FFI_CHECKSUM_FUNC_STATUS_RESULT
+uint16_t uniffi_cicada_ffi_checksum_func_status_result(void
     
 );
 #endif
