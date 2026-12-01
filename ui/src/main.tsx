@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { AdapterProvider, WasmCoreAdapter, WebPlatformAdapter } from "./adapters";
 import { App } from "./App";
 import { DEFAULT_LOCALE, I18nProvider } from "./i18n";
+import { WalletProvider } from "./wallet";
 import "./styles.css";
 
 const core = new WasmCoreAdapter();
@@ -18,7 +19,9 @@ createRoot(root).render(
   <StrictMode>
     <I18nProvider locale={locale}>
       <AdapterProvider core={core} platform={platform}>
-        <App />
+        <WalletProvider>
+          <App />
+        </WalletProvider>
       </AdapterProvider>
     </I18nProvider>
   </StrictMode>,
