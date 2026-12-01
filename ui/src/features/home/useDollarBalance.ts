@@ -4,6 +4,7 @@ import {
   usePlatform,
   type Balance,
   type Decimal,
+  type Holding,
   type Network,
   type Query,
   type RpcResponse,
@@ -12,15 +13,20 @@ import {
 import { readBalanceCache, writeBalanceCache, type CachedBalanceSnapshot } from "./cache";
 import {
   DEFAULT_ENDPOINTS,
+  DEFAULT_RELAYER_URL,
   NETWORKS,
   extractFailedNetworks,
   loadEndpoints,
+  loadRelayerUrl,
   saveEndpoints,
+  saveRelayerUrl,
 } from "./networks";
 
 export interface DollarBalanceState {
   /** Latest displayed balance, or null when no valid/cached balance is available yet. */
   balance: Balance | null;
+  /** Raw token holdings (including frozen flag) used for send planning. */
+  holdings: Holding[];
   /** Native gas coin balances per network (in base units). */
   native: Partial<Record<Network, Decimal>>;
   /** Networks with non-zero native gas balance. */
@@ -43,19 +49,22 @@ export interface DollarBalanceState {
   refreshError: boolean;
   /** Active per-network RPC endpoints (defaults merged with user overrides). */
   endpoints: Record<Network, string>;
+  /** Active gasless relayer endpoint URL. */
+  relayerUrl: string;
   /** Whether any endpoint differs from its default. */
   hasCustomEndpoints: boolean;
   /** Trigger an explicit balance refresh. */
   refresh(): Promise<void>;
-  /** Save custom RPC endpoints via PlatformAdapter.prefs and refresh. */
-  updateEndpoints(next: Partial<Record<Network, string>>): Promise<void>;
-  /** Reset all RPC endpoints back to defaults and refresh. */
+  /** Save custom RPC endpoints (and optional relayer URL) via PlatformAdapter.prefs and refresh. */
+  updateEndpoints(next: Partial<Record<Network, string>>, nextRelayerUrl?: string): Promise<void>;
+  /** Reset all RPC endpoints (and relayer URL) back to defaults and refresh. */
   resetEndpoints(): Promise<void>;
 }
 
 interface WalletBalanceRecord {
   walletId: string | null;
   balance: Balance | null;
+  holdings: Holding[];
   native: Partial<Record<Network, Decimal>>;
   gasNetworks: Network[];
   failedNetworks: Network[];
@@ -71,6 +80,7 @@ function emptyRecord(walletId: string | null, isLoading: boolean): WalletBalance
   return {
     walletId,
     balance: null,
+    holdings: [],
     native: {},
     gasNetworks: [],
     failedNetworks: [],
@@ -142,6 +152,7 @@ export function useDollarBalance(walletId: string | null): DollarBalanceState {
     emptyRecord(walletId, walletId !== null && !readNavigatorOffline()),
   );
   const [endpoints, setEndpoints] = useState<Record<Network, string>>(() => ({ ...DEFAULT_ENDPOINTS }));
+  const [relayerUrl, setRelayerUrl] = useState<string>(DEFAULT_RELAYER_URL);
 
   const runIdRef = useRef<number>(0);
   const lastGoodRef = useRef<CachedBalanceSnapshot | null>(null);
@@ -249,6 +260,7 @@ export function useDollarBalance(walletId: string | null): DollarBalanceState {
                 patchRecord(activeWalletId, (prev) => ({
                   ...prev,
                   balance: partialBalance,
+                  holdings: partialHoldings.holdings,
                   native: partialHoldings.native,
                   gasNetworks: partialHoldings.gasNetworks,
                   failedNetworks: partialFailed,
@@ -310,6 +322,7 @@ export function useDollarBalance(walletId: string | null): DollarBalanceState {
           v: 1,
           updatedAt: now,
           balance: finalBalance,
+          holdings: finalHoldings.holdings,
           prices: buildDollarPrices(finalBalance),
           native: finalHoldings.native,
           gasNetworks: finalHoldings.gasNetworks,
@@ -319,6 +332,7 @@ export function useDollarBalance(walletId: string | null): DollarBalanceState {
         patchRecord(activeWalletId, (prev) => ({
           ...prev,
           balance: finalBalance,
+          holdings: finalHoldings.holdings,
           native: finalHoldings.native,
           gasNetworks: finalHoldings.gasNetworks,
           failedNetworks: failedNets,
@@ -354,14 +368,16 @@ export function useDollarBalance(walletId: string | null): DollarBalanceState {
     const activeWalletId = walletId;
 
     async function hydrateAndFetch() {
-      const [storedEndpoints, cached] = await Promise.all([
+      const [storedEndpoints, storedRelayer, cached] = await Promise.all([
         loadEndpoints(platform.prefs),
+        loadRelayerUrl(platform.prefs),
         readBalanceCache(platform.prefs, activeWalletId),
       ]);
       if (runIdRef.current !== runId) return;
 
       setEndpoints(storedEndpoints);
       endpointsRef.current = storedEndpoints;
+      setRelayerUrl(storedRelayer);
 
       const offline = readNavigatorOffline();
       setIsOffline(offline);
@@ -371,6 +387,7 @@ export function useDollarBalance(walletId: string | null): DollarBalanceState {
         setRecord({
           walletId: activeWalletId,
           balance: cached.balance,
+          holdings: cached.holdings ?? [],
           native: cached.native,
           gasNetworks: cached.gasNetworks,
           failedNetworks: [],
@@ -432,10 +449,14 @@ export function useDollarBalance(walletId: string | null): DollarBalanceState {
   }, [fetchIncremental, walletId]);
 
   const updateEndpoints = useCallback(
-    async (next: Partial<Record<Network, string>>) => {
+    async (next: Partial<Record<Network, string>>, nextRelayerUrl?: string) => {
       const saved = await saveEndpoints(platform.prefs, next);
       setEndpoints(saved);
       endpointsRef.current = saved;
+      if (nextRelayerUrl !== undefined) {
+        const savedRelayer = await saveRelayerUrl(platform.prefs, nextRelayerUrl);
+        setRelayerUrl(savedRelayer);
+      }
       if (walletId && !readNavigatorOffline()) {
         const runId = ++runIdRef.current;
         await fetchIncremental(walletId, saved, runId);
@@ -445,9 +466,13 @@ export function useDollarBalance(walletId: string | null): DollarBalanceState {
   );
 
   const resetEndpoints = useCallback(async () => {
-    const saved = await saveEndpoints(platform.prefs, {});
+    const [saved, savedRelayer] = await Promise.all([
+      saveEndpoints(platform.prefs, {}),
+      saveRelayerUrl(platform.prefs, DEFAULT_RELAYER_URL),
+    ]);
     setEndpoints(saved);
     endpointsRef.current = saved;
+    setRelayerUrl(savedRelayer);
     if (walletId && !readNavigatorOffline()) {
       const runId = ++runIdRef.current;
       await fetchIncremental(walletId, saved, runId);
@@ -460,6 +485,7 @@ export function useDollarBalance(walletId: string | null): DollarBalanceState {
 
   return {
     balance: active.balance,
+    holdings: active.holdings,
     native: active.native,
     gasNetworks: active.gasNetworks,
     failedNetworks: active.failedNetworks,
@@ -471,7 +497,8 @@ export function useDollarBalance(walletId: string | null): DollarBalanceState {
     isStale: active.isStale,
     refreshError: active.refreshError,
     endpoints,
-    hasCustomEndpoints: isCustomEndpointMap(endpoints),
+    relayerUrl,
+    hasCustomEndpoints: isCustomEndpointMap(endpoints) || relayerUrl !== DEFAULT_RELAYER_URL,
     refresh,
     updateEndpoints,
     resetEndpoints,

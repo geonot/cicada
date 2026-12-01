@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useCore, usePlatform, type MnemonicWordCount } from "../adapters";
+import { WalletLockedError, useCore, usePlatform, type MnemonicWordCount } from "../adapters";
 import { walletFingerprint } from "./fingerprint";
 import {
   DEFAULT_AUTO_LOCK_MS,
@@ -13,6 +13,23 @@ const AUTO_LOCK_PREF_KEY = "autoLockMs";
 
 function backupVerifiedPrefKey(walletId: string): string {
   return `backupVerified:${walletId}`;
+}
+
+function biometricCredPrefKey(walletId: string): string {
+  return `biometricCredId:${walletId}`;
+}
+
+function decodeBase64Bytes(raw: string): Uint8Array | null {
+  try {
+    const binary = globalThis.atob(raw);
+    const out = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      out[i] = binary.charCodeAt(i);
+    }
+    return out;
+  } catch {
+    return null;
+  }
 }
 
 export interface WalletProviderProps {
@@ -198,13 +215,51 @@ export function WalletProvider({
 
   const reauthenticate = useCallback(
     async (vaultPassphrase: string) => {
+      if (!core.isUnlocked()) {
+        throw new WalletLockedError();
+      }
       const vault = await platform.storage.getVault();
       if (!vault) {
         throw new Error("Vault not found");
       }
+      if (!core.isUnlocked()) {
+        throw new WalletLockedError();
+      }
       await core.open(vault, vaultPassphrase);
     },
     [core, platform],
+  );
+
+  const canUseBiometricReauth = useCallback(async (): Promise<boolean> => {
+    if (!walletId) return false;
+    const [available, hasBioVault, credIdRaw] = await Promise.all([
+      platform.biometrics.isAvailable(),
+      platform.storage.hasVault("biometric"),
+      platform.prefs.get(biometricCredPrefKey(walletId)),
+    ]);
+    return available && hasBioVault && Boolean(credIdRaw && decodeBase64Bytes(credIdRaw));
+  }, [platform, walletId]);
+
+  const reauthenticateBiometric = useCallback(
+    async (prompt: string) => {
+      if (!core.isUnlocked() || !walletId) {
+        throw new WalletLockedError();
+      }
+      const [bioVault, credIdRaw] = await Promise.all([
+        platform.storage.getVault("biometric"),
+        platform.prefs.get(biometricCredPrefKey(walletId)),
+      ]);
+      const credId = credIdRaw ? decodeBase64Bytes(credIdRaw) : null;
+      if (!bioVault || !credId) {
+        throw new Error("Biometric vault is not enrolled");
+      }
+      const key = await platform.biometrics.authenticate(credId, prompt);
+      if (!core.isUnlocked()) {
+        throw new WalletLockedError();
+      }
+      await core.openWithKey(bioVault, key);
+    },
+    [core, platform, walletId],
   );
 
   const markBackupVerified = useCallback(() => {
@@ -236,6 +291,8 @@ export function WalletProvider({
       restoreWallet,
       unlock,
       reauthenticate,
+      reauthenticateBiometric,
+      canUseBiometricReauth,
       lock,
       markBackupVerified,
       setAutoLockMs,
@@ -251,6 +308,8 @@ export function WalletProvider({
       lock,
       markBackupVerified,
       reauthenticate,
+      reauthenticateBiometric,
+      canUseBiometricReauth,
       resetActivity,
       restoreWallet,
       revealDelayMs,

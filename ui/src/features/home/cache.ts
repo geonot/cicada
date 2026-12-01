@@ -1,4 +1,4 @@
-import type { Balance, Decimal, Network, PrefsStorage, TokenId } from "../../adapters";
+import type { Balance, Decimal, Holding, Network, PrefsStorage, TokenId } from "../../adapters";
 
 export interface CachedBalanceSnapshot {
   v: 1;
@@ -6,6 +6,8 @@ export interface CachedBalanceSnapshot {
   updatedAt: number;
   /** Aggregated USD balance and token breakdown (non-secret). */
   balance: Balance;
+  /** Raw token holdings in base units (non-secret; includes frozen flag). */
+  holdings?: Holding[];
   /** USD unit price per held token symbol/id at snapshot time (non-secret; dollar tokens at par). */
   prices: Partial<Record<TokenId, string>>;
   /** Native gas coin balances per network in base units (non-secret). */
@@ -60,6 +62,7 @@ export async function writeBalanceCache(
     v: 1,
     updatedAt: snapshot.updatedAt,
     balance: snapshot.balance,
+    holdings: snapshot.holdings,
     prices: snapshot.prices,
     native: snapshot.native,
     gasNetworks: snapshot.gasNetworks,

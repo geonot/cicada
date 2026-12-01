@@ -1,4 +1,5 @@
 # Changelog
+- **[64]** (2026-12-01 23:14) task 20-4: Send dollars: recipient, amount, plan, confirm, sign, submit, track — Implemented Send dollars flow (recipient validation & paste/QR via Platf
 - **[63]** (2026-12-01 22:37) task 20-3: Home: one USD balance with incremental load and offline cache — Implemented Home one-USD balance with per-network incremental loading (P
 - **[62]** (2026-12-01 22:27) Route WalletProvider prefs through PlatformAdapter.prefs and scope backupVerified per wallet fingerprint
 - **[61]** (2026-12-01 22:20) task 20-2: Onboarding: create/restore, backup verification, unlock — Implemented wallet onboarding (12/24-word create, restore with optional 

@@ -44,6 +44,8 @@ export const NATIVE_COIN_META: Record<Network, NativeCoinMeta> = {
 };
 
 export const ENDPOINTS_PREF_KEY = "rpcEndpoints";
+export const RELAYER_PREF_KEY = "relayerUrl";
+export const DEFAULT_RELAYER_URL = "https://relayer.cicada.cash/v1/relay";
 
 export function isNetwork(value: string): value is Network {
   return (NETWORKS as readonly string[]).includes(value);
@@ -53,15 +55,13 @@ export function networkLabelKey(network: Network): MessageKey {
   return `network.${network}` as MessageKey;
 }
 
-export function usdMicrosToNumber(micros: Decimal): number {
-  const n = Number(micros);
-  return Number.isFinite(n) ? n / 1_000_000 : 0;
-}
-
+/**
+ * Formats a base-unit native balance using exact BigInt arithmetic (never JS float).
+ */
 export function formatNativeBalance(
   network: Network,
   rawUnits: Decimal,
-  formatNumber?: (value: number, options?: Intl.NumberFormatOptions) => string,
+  formatDecimal?: (value: string, options?: Intl.NumberFormatOptions) => string,
 ): string {
   const meta = NATIVE_COIN_META[network];
   if (!/^\d+$/.test(rawUnits)) {
@@ -75,24 +75,45 @@ export function formatNativeBalance(
   const whole = units / divisor;
   const remainder = units % divisor;
   const fracFull = remainder.toString().padStart(meta.decimals, "0");
-  // Preserve up to 6 significant fractional digits for readability
   const maxFrac = whole > 0n ? 4 : 6;
-  const numeric = Number(`${whole.toString()}.${fracFull}`);
-  if (formatNumber && Number.isFinite(numeric)) {
-    const formatted = formatNumber(numeric, {
+  const truncated = fracFull.slice(0, maxFrac);
+  const trimmed = truncated.replace(/0+$/, "");
+
+  if (whole === 0n && trimmed.length === 0) {
+    const smallest = `0.${"0".repeat(maxFrac - 1)}1`;
+    const renderedSmallest = formatDecimal
+      ? formatDecimal(smallest, { minimumFractionDigits: maxFrac, maximumFractionDigits: maxFrac })
+      : smallest;
+    return `<${renderedSmallest} ${meta.symbol}`;
+  }
+
+  const decimalStr = trimmed.length > 0 ? `${whole.toString()}.${trimmed}` : whole.toString();
+  if (formatDecimal) {
+    const formatted = formatDecimal(decimalStr, {
       minimumFractionDigits: 0,
       maximumFractionDigits: maxFrac,
     });
-    if (numeric > 0 && formatted === formatNumber(0)) {
-      return `<${formatNumber(10 ** -maxFrac, { maximumFractionDigits: maxFrac })} ${meta.symbol}`;
-    }
     return `${formatted} ${meta.symbol}`;
   }
-  const trimmed = fracFull.slice(0, maxFrac).replace(/0+$/, "");
-  if (!trimmed) {
-    return whole === 0n ? `<0.${"0".repeat(maxFrac - 1)}1 ${meta.symbol}` : `${whole.toString()} ${meta.symbol}`;
+  return `${decimalStr} ${meta.symbol}`;
+}
+
+export async function loadRelayerUrl(prefs: PrefsStorage): Promise<string> {
+  const raw = await prefs.get(RELAYER_PREF_KEY);
+  if (raw && validateEndpointUrl(raw)) {
+    return raw.trim();
   }
-  return `${whole.toString()}.${trimmed} ${meta.symbol}`;
+  return DEFAULT_RELAYER_URL;
+}
+
+export async function saveRelayerUrl(prefs: PrefsStorage, url: string): Promise<string> {
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === DEFAULT_RELAYER_URL || !validateEndpointUrl(trimmed)) {
+    await prefs.delete(RELAYER_PREF_KEY);
+    return DEFAULT_RELAYER_URL;
+  }
+  await prefs.set(RELAYER_PREF_KEY, trimmed);
+  return trimmed;
 }
 
 export function validateEndpointUrl(raw: string): boolean {

@@ -1,18 +1,32 @@
 import { useState, type FormEvent } from "react";
 import type { Network } from "../../adapters";
 import { useI18n } from "../../i18n";
-import { DEFAULT_ENDPOINTS, NETWORKS, networkLabelKey, validateEndpointUrl } from "./networks";
+import {
+  DEFAULT_ENDPOINTS,
+  DEFAULT_RELAYER_URL,
+  NETWORKS,
+  networkLabelKey,
+  validateEndpointUrl,
+} from "./networks";
 
 export interface EndpointSettingsProps {
   endpoints: Record<Network, string>;
-  onSave(next: Partial<Record<Network, string>>): Promise<void>;
+  relayerUrl?: string;
+  onSave(next: Partial<Record<Network, string>>, nextRelayerUrl?: string): Promise<void>;
   onResetAll(): Promise<void>;
   onClose(): void;
 }
 
-export function EndpointSettings({ endpoints, onSave, onResetAll, onClose }: EndpointSettingsProps) {
+export function EndpointSettings({
+  endpoints,
+  relayerUrl = DEFAULT_RELAYER_URL,
+  onSave,
+  onResetAll,
+  onClose,
+}: EndpointSettingsProps) {
   const { t } = useI18n();
   const [draft, setDraft] = useState<Record<Network, string>>(() => ({ ...endpoints }));
+  const [relayerDraft, setRelayerDraft] = useState(relayerUrl);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -28,9 +42,15 @@ export function EndpointSettings({ endpoints, onSave, onResetAll, onClose }: End
       }
     }
 
+    const trimmedRelayer = relayerDraft.trim();
+    if (!validateEndpointUrl(trimmedRelayer)) {
+      setError(t("endpoints.invalidUrl", { network: t("endpoints.relayerLabel") }));
+      return;
+    }
+
     setSaving(true);
     try {
-      await onSave(draft);
+      await onSave(draft, trimmedRelayer);
       onClose();
     } finally {
       setSaving(false);
@@ -42,11 +62,14 @@ export function EndpointSettings({ endpoints, onSave, onResetAll, onClose }: End
     setSaving(true);
     try {
       setDraft({ ...DEFAULT_ENDPOINTS });
+      setRelayerDraft(DEFAULT_RELAYER_URL);
       await onResetAll();
     } finally {
       setSaving(false);
     }
   }
+
+  const isCustomRelayer = relayerDraft.trim() !== DEFAULT_RELAYER_URL;
 
   return (
     <section className="card">
@@ -100,6 +123,32 @@ export function EndpointSettings({ endpoints, onSave, onResetAll, onClose }: End
             </div>
           );
         })}
+
+        <div className="endpoint-row">
+          <div className="endpoint-label-row">
+            <label className="field-label" htmlFor="endpoint-relayer">
+              {t("endpoints.relayerLabel")}
+            </label>
+            {isCustomRelayer && <span className="badge">{t("endpoints.customBadge")}</span>}
+          </div>
+          <div className="endpoint-input-row">
+            <input
+              id="endpoint-relayer"
+              className="input endpoint-input"
+              type="url"
+              value={relayerDraft}
+              onChange={(e) => setRelayerDraft(e.target.value)}
+            />
+            <button
+              type="button"
+              className="btn btn-secondary btn-compact"
+              disabled={!isCustomRelayer || saving}
+              onClick={() => setRelayerDraft(DEFAULT_RELAYER_URL)}
+            >
+              {t("endpoints.resetOne")}
+            </button>
+          </div>
+        </div>
 
         {error && (
           <p className="alert-error" role="alert">

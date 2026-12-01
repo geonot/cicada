@@ -3,8 +3,9 @@ import { useCore, usePlatform } from "../../adapters";
 import { useI18n } from "../../i18n";
 import { formatCoreError, useWallet } from "../../wallet";
 import { BackupFlow } from "../onboarding";
+import { SendFlow, useTransferTracker } from "../send";
 import { EndpointSettings } from "./EndpointSettings";
-import { formatNativeBalance, networkLabelKey, usdMicrosToNumber } from "./networks";
+import { formatNativeBalance, networkLabelKey } from "./networks";
 import { useDollarBalance } from "./useDollarBalance";
 
 const AUTO_LOCK_OPTIONS = [
@@ -17,11 +18,12 @@ export function HomeShell() {
   const core = useCore();
   const platform = usePlatform();
   const { walletId, backupVerified, autoLockMs, setAutoLockMs, lock, coreVersion, coreApiVersion } = useWallet();
-  const { t, formatUsd, formatNumber, formatDateTime } = useI18n();
+  const { t, formatDecimal, formatUsdMicros, formatDateTime } = useI18n();
 
   const dollar = useDollarBalance(walletId);
+  const tracker = useTransferTracker(walletId, dollar.endpoints);
 
-  const [view, setView] = useState<"home" | "backup" | "endpoints">("home");
+  const [view, setView] = useState<"home" | "send" | "backup" | "endpoints">("home");
   const [showDetails, setShowDetails] = useState(false);
   const [receiveAddress, setReceiveAddress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +39,22 @@ export function HomeShell() {
     }
   }
 
+  if (view === "send") {
+    return (
+      <SendFlow
+        holdings={dollar.holdings}
+        gasNetworks={dollar.gasNetworks}
+        endpoints={dollar.endpoints}
+        relayerUrl={dollar.relayerUrl}
+        tracker={tracker}
+        onSubmitted={() => {
+          void dollar.refresh();
+        }}
+        onClose={() => setView("home")}
+      />
+    );
+  }
+
   if (view === "backup") {
     return <BackupFlow requireVerification={!backupVerified} onClose={() => setView("home")} />;
   }
@@ -45,6 +63,7 @@ export function HomeShell() {
     return (
       <EndpointSettings
         endpoints={dollar.endpoints}
+        relayerUrl={dollar.relayerUrl}
         onSave={dollar.updateEndpoints}
         onResetAll={dollar.resetEndpoints}
         onClose={() => setView("home")}
@@ -111,7 +130,7 @@ export function HomeShell() {
 
             {dollar.balance !== null ? (
               <p className="balance-amount" data-testid="usd-total">
-                {formatUsd(usdMicrosToNumber(dollar.balance.total.micros))}
+                {formatUsdMicros(dollar.balance.total.micros)}
               </p>
             ) : dollar.isLoading ? (
               <p className="balance-loading" data-testid="balance-loading" aria-live="polite">
@@ -140,7 +159,7 @@ export function HomeShell() {
             {hasFrozen && dollar.balance && (
               <p className="balance-frozen" data-testid="frozen-balance">
                 {t("home.balance.frozenNotice", {
-                  amount: formatUsd(usdMicrosToNumber(dollar.balance.frozen.micros)),
+                  amount: formatUsdMicros(dollar.balance.frozen.micros),
                 })}
               </p>
             )}
@@ -153,7 +172,7 @@ export function HomeShell() {
                 {gasEntries.map(({ network, raw }) => (
                   <li key={network} className="gas-item">
                     <span className="gas-network">{t(networkLabelKey(network))}</span>
-                    <span className="gas-amount">{formatNativeBalance(network, raw, formatNumber)}</span>
+                    <span className="gas-amount">{formatNativeBalance(network, raw, formatDecimal)}</span>
                   </li>
                 ))}
               </ul>
@@ -192,6 +211,15 @@ export function HomeShell() {
         )}
 
         <div className="button-row balance-actions">
+          <button
+            type="button"
+            className="btn btn-primary"
+            data-testid="home-send"
+            onClick={() => setView("send")}
+          >
+            {t("home.send")}
+          </button>
+
           <button
             type="button"
             className="btn btn-primary"
@@ -240,7 +268,7 @@ export function HomeShell() {
                       <strong>{row.symbol}</strong> · {t(networkLabelKey(row.network))}
                       {row.frozen && <span className="badge badge-frozen">{t("home.details.frozenTag")}</span>}
                     </span>
-                    <span className="details-usd">{formatUsd(usdMicrosToNumber(row.usd.micros))}</span>
+                    <span className="details-usd">{formatUsdMicros(row.usd.micros)}</span>
                   </li>
                 ))}
               </ul>
@@ -256,6 +284,47 @@ export function HomeShell() {
                 </p>
               </div>
             )}
+          </div>
+        )}
+
+        {tracker.transfers.length > 0 && (
+          <div className="details-panel" data-testid="recent-transfers">
+            <div className="section-header">
+              <h3 className="details-heading">{t("home.activity.title")}</h3>
+              {tracker.transfers.some((tx) => tx.status === "pending") && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  disabled={tracker.isPolling}
+                  onClick={() => void tracker.pollPending()}
+                >
+                  {t("home.activity.refreshStatus")}
+                </button>
+              )}
+            </div>
+            <ul className="details-list">
+              {tracker.transfers.map((tx) => (
+                <li key={tx.id} className="track-item" data-tx-status={tx.status} data-tx-hash={tx.txHash}>
+                  <div className="leg-top">
+                    <span>
+                      <strong>{formatUsdMicros(tx.amountUsdMicros)}</strong> · {t(networkLabelKey(tx.network))}
+                    </span>
+                    <span className={`badge badge-status-${tx.status}`} data-testid="home-tx-status">
+                      {tx.status === "pending"
+                        ? t("home.activity.pending")
+                        : tx.status === "confirmed"
+                          ? t("home.activity.confirmed")
+                          : t("home.activity.failed")}
+                    </span>
+                  </div>
+                  <p className="field-hint mono-wrap">
+                    <code>{tx.txHash}</code>
+                    {tx.block !== undefined ? ` · ${t("home.activity.block", { block: tx.block })}` : ""}
+                  </p>
+                  {tx.error && <p className="alert-error">{tx.error}</p>}
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 

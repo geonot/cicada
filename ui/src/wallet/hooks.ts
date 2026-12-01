@@ -20,6 +20,8 @@ export interface WalletContextValue {
   restoreWallet(phrase: string, bip39Passphrase: string, vaultPassphrase: string): Promise<void>;
   unlock(vaultPassphrase: string): Promise<void>;
   reauthenticate(vaultPassphrase: string): Promise<void>;
+  reauthenticateBiometric(prompt: string): Promise<void>;
+  canUseBiometricReauth(): Promise<boolean>;
   lock(): Promise<void>;
   markBackupVerified(): void;
   setAutoLockMs(ms: number): void;
