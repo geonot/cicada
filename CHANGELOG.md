@@ -1,4 +1,5 @@
 # Changelog
+- **[62]** (2026-12-01 22:27) Route WalletProvider prefs through PlatformAdapter.prefs and scope backupVerified per wallet fingerprint
 - **[61]** (2026-12-01 22:20) task 20-2: Onboarding: create/restore, backup verification, unlock — Implemented wallet onboarding (12/24-word create, restore with optional 
 - **[60]** (2026-12-01 22:13) task 20-1: Scaffold ui/ (Vite+React+TS) and the CoreAdapter interface — Scaffolded ui/ (Vite 8, React 19, TypeScript strict, Vitest 5, ESLint 10
 - **[55]** (2026-11-30 04:43) Readiness pass: MSRV 1.85 -> 1.87 (k256 0.14 deps need it; 1.85 no longer built), resolver falls back to MSRV-compatible versions, deny ignores RUSTSEC-2026-0620 (dalek AVX-512, nightly-only), clippy is_multiple_of fixes, build scripts executable, regenerated wasm binding

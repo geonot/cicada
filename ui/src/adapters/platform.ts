@@ -72,11 +72,21 @@ export interface QrAdapter {
 }
 
 /**
+ * Non-secret preference and cache storage (never store mnemonics, private keys, or passphrases).
+ */
+export interface PrefsStorage {
+  get(key: string): Promise<string | null>;
+  set(key: string, value: string): Promise<void>;
+  delete(key: string): Promise<void>;
+}
+
+/**
  * Host platform capabilities injected into the shared UI.
  */
 export interface PlatformAdapter {
   readonly kind: PlatformKind;
   readonly storage: SecureStorage;
+  readonly prefs: PrefsStorage;
   readonly biometrics: BiometricsGate;
   readonly clipboard: ClipboardAdapter;
   readonly deepLinks: DeepLinkAdapter;

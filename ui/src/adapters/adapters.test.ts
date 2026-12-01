@@ -232,5 +232,12 @@ describe("WasmCoreAdapter + WebPlatformAdapter", () => {
     await platform.deepLinks.openExternal("https://basescan.org/tx/0x123");
     expect(openSpy).toHaveBeenCalledWith("https://basescan.org/tx/0x123", "_blank", "noopener,noreferrer");
     openSpy.mockRestore();
+
+    // Non-secret prefs storage roundtrip
+    expect(await platform.prefs.get("sample")).toBeNull();
+    await platform.prefs.set("sample", "42");
+    expect(await platform.prefs.get("sample")).toBe("42");
+    await platform.prefs.delete("sample");
+    expect(await platform.prefs.get("sample")).toBeNull();
   });
 });

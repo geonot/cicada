@@ -6,6 +6,7 @@ import {
   type ClipboardAdapter,
   type DeepLinkAdapter,
   type PlatformAdapter,
+  type PrefsStorage,
   type QrAdapter,
   type SecureStorage,
   type VaultSlot,
@@ -14,6 +15,7 @@ import {
 const VAULT_DB_NAME = "cicada-vault";
 const VAULT_DB_VERSION = 1;
 const VAULT_STORE_NAME = "vaults";
+const PREFS_KEY_PREFIX = "cicada:pref:";
 
 // Fixed domain-separation salt for WebAuthn PRF key derivation.
 const WEBAUTHN_PRF_SALT = new TextEncoder().encode("cicada-vault-prf-v1");
@@ -32,10 +34,65 @@ export interface WebPlatformOptions {
   indexedDb?: IDBFactory;
   /** Override IndexedDB database name (useful for test isolation). */
   dbName?: string;
+  /** Override non-secret preferences storage (e.g. in tests). */
+  prefs?: PrefsStorage;
+  /** Override localStorage prefix for non-secret preferences. */
+  prefsPrefix?: string;
   /** Override fetch implementation. */
   fetch?: FetchFn;
   /** Override relying-party ID for WebAuthn PRF. */
   rpId?: string;
+}
+
+class WebPrefsStorage implements PrefsStorage {
+  private readonly prefix: string;
+  private readonly fallback = new Map<string, string>();
+
+  constructor(prefix: string) {
+    this.prefix = prefix;
+  }
+
+  private fullKey(key: string): string {
+    return `${this.prefix}${key}`;
+  }
+
+  async get(key: string): Promise<string | null> {
+    const k = this.fullKey(key);
+    try {
+      if (typeof globalThis.localStorage !== "undefined") {
+        return globalThis.localStorage.getItem(k);
+      }
+    } catch {
+      // Fall back to in-memory map if localStorage is blocked (e.g. private browsing).
+    }
+    return this.fallback.get(k) ?? null;
+  }
+
+  async set(key: string, value: string): Promise<void> {
+    const k = this.fullKey(key);
+    try {
+      if (typeof globalThis.localStorage !== "undefined") {
+        globalThis.localStorage.setItem(k, value);
+        return;
+      }
+    } catch {
+      // Fall back to in-memory map if localStorage is blocked or quota exceeded.
+    }
+    this.fallback.set(k, value);
+  }
+
+  async delete(key: string): Promise<void> {
+    const k = this.fullKey(key);
+    try {
+      if (typeof globalThis.localStorage !== "undefined") {
+        globalThis.localStorage.removeItem(k);
+        return;
+      }
+    } catch {
+      // Fall back to in-memory map.
+    }
+    this.fallback.delete(k);
+  }
 }
 
 class IndexedDbVaultStorage implements SecureStorage {
@@ -343,6 +400,7 @@ class WebQrAdapter implements QrAdapter {
 export class WebPlatformAdapter implements PlatformAdapter {
   readonly kind = "web" as const;
   readonly storage: SecureStorage;
+  readonly prefs: PrefsStorage;
   readonly biometrics: BiometricsGate;
   readonly clipboard: ClipboardAdapter;
   readonly deepLinks: DeepLinkAdapter;
@@ -351,6 +409,7 @@ export class WebPlatformAdapter implements PlatformAdapter {
 
   constructor(options: WebPlatformOptions = {}) {
     this.storage = new IndexedDbVaultStorage(options.indexedDb, options.dbName ?? VAULT_DB_NAME);
+    this.prefs = options.prefs ?? new WebPrefsStorage(options.prefsPrefix ?? PREFS_KEY_PREFIX);
     this.biometrics = new WebAuthnPrfBiometricsGate(options.rpId);
     this.clipboard = new WebClipboardAdapter();
     this.deepLinks = new WebDeepLinkAdapter();

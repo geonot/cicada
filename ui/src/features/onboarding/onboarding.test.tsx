@@ -288,4 +288,85 @@ describe("Onboarding, backup verification, and unlock flows", () => {
     );
     expect(core.isUnlocked()).toBe(false);
   });
+
+  it("scopes backupVerified per wallet so wallet B does not inherit wallet A's verified state", async () => {
+    const idb = new IDBFactory();
+    const dbName = "cicada-per-wallet-backup";
+
+    // Create wallet A and complete backup verification
+    const first = mountApp({ indexedDb: idb, dbName, revealDelayMs: 10 });
+    expect(await screen.findByRole("heading", { name: "Set up your wallet" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Create new wallet" }));
+    fireEvent.change(screen.getByLabelText("Vault passphrase"), { target: { value: VAULT_PASSPHRASE } });
+    fireEvent.change(screen.getByLabelText("Confirm vault passphrase"), { target: { value: VAULT_PASSPHRASE } });
+    fireEvent.click(screen.getByRole("button", { name: "Create wallet" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Back up your recovery phrase")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Back up now" }));
+    fireEvent.change(screen.getByLabelText("Vault passphrase"), { target: { value: VAULT_PASSPHRASE } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to reveal" }));
+
+    const list = await screen.findByTestId("mnemonic-words");
+    const wordsA = Array.from(list.querySelectorAll("li")).map(
+      (li) => li.querySelector(".mnemonic-text")?.textContent ?? "",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Verify backup" }));
+    const inputs = Array.from(document.querySelectorAll<HTMLInputElement>("input[data-word-position]"));
+    for (const input of inputs) {
+      const pos = Number(input.getAttribute("data-word-position"));
+      fireEvent.change(input, { target: { value: wordsA[pos - 1] ?? "" } });
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Verify and enable receive" }));
+
+    await waitFor(() => {
+      expect((screen.getByRole("button", { name: "Receive" }) as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    const vaultA = await first.platform.storage.getVault();
+    expect(vaultA).not.toBeNull();
+    await first.core.lock();
+    first.unmount();
+
+    // Now create a different wallet B (unverified) and unlock it on the same device
+    const coreB = new WasmCoreAdapter({ wasmSource: WASM_BYTES });
+    await coreB.initialize();
+    await coreB.generate(12);
+    const vaultB = await coreB.seal(VAULT_PASSPHRASE, "mobile");
+    await coreB.lock();
+
+    const platformB = new WebPlatformAdapter({ indexedDb: idb, dbName });
+    await platformB.storage.setVault(vaultB);
+
+    const second = mountApp({ indexedDb: idb, dbName, revealDelayMs: 10 });
+    expect(await screen.findByRole("heading", { name: "Unlock wallet" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Vault passphrase"), { target: { value: VAULT_PASSPHRASE } });
+    fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Receive" })).toBeTruthy();
+    });
+
+    // Wallet B must NOT inherit wallet A's backupVerified flag
+    expect((screen.getByRole("button", { name: "Receive" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("Back up your recovery phrase")).toBeTruthy();
+
+    await second.core.lock();
+    second.unmount();
+
+    // Switching back to wallet A preserves wallet A's verified status
+    await platformB.storage.setVault(vaultA as Uint8Array);
+    const third = mountApp({ indexedDb: idb, dbName, revealDelayMs: 10 });
+    expect(await screen.findByRole("heading", { name: "Unlock wallet" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Vault passphrase"), { target: { value: VAULT_PASSPHRASE } });
+    fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
+
+    await waitFor(() => {
+      expect((screen.getByRole("button", { name: "Receive" }) as HTMLButtonElement).disabled).toBe(false);
+    });
+    await third.core.lock();
+  });
 });

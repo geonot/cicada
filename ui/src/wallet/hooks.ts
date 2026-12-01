@@ -12,6 +12,7 @@ export interface WalletContextValue {
   initError: string | null;
   coreVersion: string | null;
   coreApiVersion: number | null;
+  walletId: string | null;
   backupVerified: boolean;
   autoLockMs: number;
   revealDelayMs: number;

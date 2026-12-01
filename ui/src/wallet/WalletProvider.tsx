@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useCore, usePlatform, type MnemonicWordCount } from "../adapters";
+import { walletFingerprint } from "./fingerprint";
 import {
   DEFAULT_AUTO_LOCK_MS,
   DEFAULT_REVEAL_DELAY_MS,
@@ -8,41 +9,10 @@ import {
   type WalletSessionStatus,
 } from "./hooks";
 
-const BACKUP_VERIFIED_STORAGE_KEY = "cicada.backupVerified";
-const AUTO_LOCK_STORAGE_KEY = "cicada.autoLockMs";
+const AUTO_LOCK_PREF_KEY = "autoLockMs";
 
-function readStoredBoolean(key: string, fallback: boolean): boolean {
-  try {
-    if (typeof globalThis.localStorage === "undefined") return fallback;
-    const raw = globalThis.localStorage.getItem(key);
-    if (raw === "true") return true;
-    if (raw === "false") return false;
-    return fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeStoredValue(key: string, value: string): void {
-  try {
-    if (typeof globalThis.localStorage !== "undefined") {
-      globalThis.localStorage.setItem(key, value);
-    }
-  } catch {
-    // Non-critical UI preference; ignore storage quota or privacy-mode failures.
-  }
-}
-
-function readStoredAutoLock(fallback: number): number {
-  try {
-    if (typeof globalThis.localStorage === "undefined") return fallback;
-    const raw = globalThis.localStorage.getItem(AUTO_LOCK_STORAGE_KEY);
-    if (!raw) return fallback;
-    const parsed = Number(raw);
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-  } catch {
-    return fallback;
-  }
+function backupVerifiedPrefKey(walletId: string): string {
+  return `backupVerified:${walletId}`;
 }
 
 export interface WalletProviderProps {
@@ -68,14 +38,16 @@ export function WalletProvider({
   const [initError, setInitError] = useState<string | null>(null);
   const [coreVersion, setCoreVersion] = useState<string | null>(null);
   const [coreApiVersion, setCoreApiVersion] = useState<number | null>(null);
-  const [backupVerified, setBackupVerified] = useState<boolean>(() =>
-    initialBackupVerified !== undefined ? initialBackupVerified : readStoredBoolean(BACKUP_VERIFIED_STORAGE_KEY, false),
-  );
-  const [autoLockMs, setAutoLockMsState] = useState<number>(() =>
-    initialAutoLockMs !== undefined ? initialAutoLockMs : readStoredAutoLock(DEFAULT_AUTO_LOCK_MS),
-  );
+  const [walletId, setWalletId] = useState<string | null>(null);
+  const [backupVerified, setBackupVerified] = useState<boolean>(initialBackupVerified ?? false);
+  const [autoLockMs, setAutoLockMsState] = useState<number>(initialAutoLockMs ?? DEFAULT_AUTO_LOCK_MS);
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const resolveWalletId = useCallback(async (): Promise<string> => {
+    const evmAddress = await core.address("eth");
+    return walletFingerprint(evmAddress);
+  }, [core]);
 
   useEffect(() => {
     let active = true;
@@ -83,19 +55,39 @@ export function WalletProvider({
     async function boot() {
       try {
         await core.initialize();
-        const [version, apiVersion, hasVault] = await Promise.all([
+        const [version, apiVersion, hasVault, storedAutoLock] = await Promise.all([
           core.version(),
           core.apiVersion(),
           platform.storage.hasVault(),
+          initialAutoLockMs === undefined ? platform.prefs.get(AUTO_LOCK_PREF_KEY) : Promise.resolve(null),
         ]);
         if (!active) return;
+
         setCoreVersion(version);
         setCoreApiVersion(apiVersion);
+
+        if (initialAutoLockMs === undefined && storedAutoLock) {
+          const parsed = Number(storedAutoLock);
+          if (Number.isFinite(parsed) && parsed > 0) {
+            setAutoLockMsState(parsed);
+          }
+        }
+
         if (!hasVault) {
+          setWalletId(null);
           setStatus("onboarding");
         } else if (core.isUnlocked()) {
+          const id = await resolveWalletId();
+          const storedVerified =
+            initialBackupVerified === undefined ? await platform.prefs.get(backupVerifiedPrefKey(id)) : null;
+          if (!active) return;
+          setWalletId(id);
+          if (initialBackupVerified === undefined) {
+            setBackupVerified(storedVerified === "true");
+          }
           setStatus("unlocked");
         } else {
+          setWalletId(null);
           setStatus("locked");
         }
       } catch (err) {
@@ -109,7 +101,7 @@ export function WalletProvider({
     return () => {
       active = false;
     };
-  }, [core, platform]);
+  }, [core, initialAutoLockMs, initialBackupVerified, platform, resolveWalletId]);
 
   const clearAutoLockTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -121,6 +113,8 @@ export function WalletProvider({
   const lock = useCallback(async () => {
     clearAutoLockTimer();
     await core.lock();
+    setWalletId(null);
+    setBackupVerified(false);
     setStatus("locked");
   }, [clearAutoLockTimer, core]);
 
@@ -159,11 +153,13 @@ export function WalletProvider({
       await core.generate(words);
       const sealed = await core.seal(vaultPassphrase);
       await platform.storage.setVault(sealed);
+      const id = await resolveWalletId();
+      setWalletId(id);
       setBackupVerified(false);
-      writeStoredValue(BACKUP_VERIFIED_STORAGE_KEY, "false");
+      await platform.prefs.set(backupVerifiedPrefKey(id), "false");
       setStatus("unlocked");
     },
-    [core, platform],
+    [core, platform, resolveWalletId],
   );
 
   const restoreWallet = useCallback(
@@ -171,24 +167,33 @@ export function WalletProvider({
       await core.restore(phrase.trim(), bip39Passphrase);
       const sealed = await core.seal(vaultPassphrase);
       await platform.storage.setVault(sealed);
+      const id = await resolveWalletId();
+      setWalletId(id);
       setBackupVerified(true);
-      writeStoredValue(BACKUP_VERIFIED_STORAGE_KEY, "true");
+      await platform.prefs.set(backupVerifiedPrefKey(id), "true");
       setStatus("unlocked");
     },
-    [core, platform],
+    [core, platform, resolveWalletId],
   );
 
   const unlock = useCallback(
     async (vaultPassphrase: string) => {
       const vault = await platform.storage.getVault();
       if (!vault) {
+        setWalletId(null);
         setStatus("onboarding");
         return;
       }
       await core.open(vault, vaultPassphrase);
+      const id = await resolveWalletId();
+      setWalletId(id);
+      if (initialBackupVerified === undefined) {
+        const storedVerified = await platform.prefs.get(backupVerifiedPrefKey(id));
+        setBackupVerified(storedVerified === "true");
+      }
       setStatus("unlocked");
     },
-    [core, platform],
+    [core, initialBackupVerified, platform, resolveWalletId],
   );
 
   const reauthenticate = useCallback(
@@ -204,13 +209,18 @@ export function WalletProvider({
 
   const markBackupVerified = useCallback(() => {
     setBackupVerified(true);
-    writeStoredValue(BACKUP_VERIFIED_STORAGE_KEY, "true");
-  }, []);
+    if (walletId) {
+      void platform.prefs.set(backupVerifiedPrefKey(walletId), "true");
+    }
+  }, [platform, walletId]);
 
-  const setAutoLockMs = useCallback((ms: number) => {
-    setAutoLockMsState(ms);
-    writeStoredValue(AUTO_LOCK_STORAGE_KEY, String(ms));
-  }, []);
+  const setAutoLockMs = useCallback(
+    (ms: number) => {
+      setAutoLockMsState(ms);
+      void platform.prefs.set(AUTO_LOCK_PREF_KEY, String(ms));
+    },
+    [platform],
+  );
 
   const value = useMemo<WalletContextValue>(
     () => ({
@@ -218,6 +228,7 @@ export function WalletProvider({
       initError,
       coreVersion,
       coreApiVersion,
+      walletId,
       backupVerified,
       autoLockMs,
       revealDelayMs,
@@ -246,6 +257,7 @@ export function WalletProvider({
       setAutoLockMs,
       status,
       unlock,
+      walletId,
     ],
   );
 
