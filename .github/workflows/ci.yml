@@ -48,6 +48,33 @@ jobs:
         working-directory: packages/wasm
       - run: npx -y -p typescript@5 tsc --noEmit --strict --target es2022 --lib es2022,dom,esnext.disposable --module nodenext index.d.ts
         working-directory: packages/wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cicada-wasm-pkg
+          path: packages/wasm/pkg
+
+  ui:
+    needs: wasm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: cicada-wasm-pkg
+          path: packages/wasm/pkg
+      - run: npm ci
+        working-directory: ui
+      - run: npm run typecheck
+        working-directory: ui
+      - run: npm run lint
+        working-directory: ui
+      - run: npm test
+        working-directory: ui
 
   bindings-drift:
     runs-on: ubuntu-latest
