@@ -22,11 +22,16 @@ interface HarnessOptions {
   initialBackupVerified?: boolean;
 }
 
+function stubOfflineFetch(): typeof globalThis.fetch {
+  return async () => new Response(JSON.stringify({ error: { message: "stubbed in onboarding test" } }), { status: 503 });
+}
+
 function mountApp(options: HarnessOptions = {}) {
   const core = new WasmCoreAdapter({ wasmSource: WASM_BYTES });
   const platform = new WebPlatformAdapter({
     indexedDb: options.indexedDb ?? new IDBFactory(),
     dbName: options.dbName ?? `cicada-onboarding-${Math.random().toString(36).slice(2)}`,
+    fetch: stubOfflineFetch(),
   });
 
   const rendered = render(

@@ -3,6 +3,9 @@ import { useCore, usePlatform } from "../../adapters";
 import { useI18n } from "../../i18n";
 import { formatCoreError, useWallet } from "../../wallet";
 import { BackupFlow } from "../onboarding";
+import { EndpointSettings } from "./EndpointSettings";
+import { formatNativeBalance, networkLabelKey, usdMicrosToNumber } from "./networks";
+import { useDollarBalance } from "./useDollarBalance";
 
 const AUTO_LOCK_OPTIONS = [
   { ms: 60_000, labelKey: "home.autoLock.1m" as const },
@@ -13,10 +16,13 @@ const AUTO_LOCK_OPTIONS = [
 export function HomeShell() {
   const core = useCore();
   const platform = usePlatform();
-  const { backupVerified, autoLockMs, setAutoLockMs, lock, coreVersion, coreApiVersion } = useWallet();
-  const { t, formatUsd } = useI18n();
+  const { walletId, backupVerified, autoLockMs, setAutoLockMs, lock, coreVersion, coreApiVersion } = useWallet();
+  const { t, formatUsd, formatNumber, formatDateTime } = useI18n();
 
-  const [showBackup, setShowBackup] = useState(false);
+  const dollar = useDollarBalance(walletId);
+
+  const [view, setView] = useState<"home" | "backup" | "endpoints">("home");
+  const [showDetails, setShowDetails] = useState(false);
   const [receiveAddress, setReceiveAddress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,9 +37,33 @@ export function HomeShell() {
     }
   }
 
-  if (showBackup) {
-    return <BackupFlow requireVerification={!backupVerified} onClose={() => setShowBackup(false)} />;
+  if (view === "backup") {
+    return <BackupFlow requireVerification={!backupVerified} onClose={() => setView("home")} />;
   }
+
+  if (view === "endpoints") {
+    return (
+      <EndpointSettings
+        endpoints={dollar.endpoints}
+        onSave={dollar.updateEndpoints}
+        onResetAll={dollar.resetEndpoints}
+        onClose={() => setView("home")}
+      />
+    );
+  }
+
+  const hasFrozen = dollar.balance !== null && BigInt(dollar.balance.frozen.micros) > 0n;
+  const formattedCachedTime =
+    dollar.updatedAt !== null
+      ? formatDateTime(dollar.updatedAt, { dateStyle: "short", timeStyle: "short" })
+      : null;
+
+  const gasEntries = dollar.gasNetworks
+    .map((net) => {
+      const raw = dollar.native[net];
+      return raw ? { network: net, raw } : null;
+    })
+    .filter((entry): entry is { network: (typeof dollar.gasNetworks)[number]; raw: string } => entry !== null);
 
   return (
     <section className="home-stack">
@@ -54,26 +84,114 @@ export function HomeShell() {
           </select>
         </label>
 
-        <button type="button" className="btn btn-secondary" onClick={() => void lock()}>
-          {t("home.lock")}
-        </button>
+        <div className="toolbar-actions">
+          <button type="button" className="btn btn-secondary" onClick={() => setView("endpoints")}>
+            {t("home.endpoints.button")}
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => void lock()}>
+            {t("home.lock")}
+          </button>
+        </div>
       </div>
 
       {!backupVerified && (
         <div className="banner-warning" role="region" aria-label={t("home.backupBanner.title")}>
           <p className="banner-title">{t("home.backupBanner.title")}</p>
           <p className="banner-body">{t("home.backupBanner.body")}</p>
-          <button type="button" className="btn btn-primary" onClick={() => setShowBackup(true)}>
+          <button type="button" className="btn btn-primary" onClick={() => setView("backup")}>
             {t("home.backupBanner.cta")}
           </button>
         </div>
       )}
 
       <div className="card">
-        <p className="balance-label">{t("home.balanceLabel")}</p>
-        <p className="balance-amount">{formatUsd(0)}</p>
+        <div className="balance-hero">
+          <div className="balance-main">
+            <p className="balance-label">{t("home.balanceLabel")}</p>
 
-        <div className="button-row">
+            {dollar.balance !== null ? (
+              <p className="balance-amount" data-testid="usd-total">
+                {formatUsd(usdMicrosToNumber(dollar.balance.total.micros))}
+              </p>
+            ) : dollar.isLoading ? (
+              <p className="balance-loading" data-testid="balance-loading" aria-live="polite">
+                {dollar.totalNetworks > 0
+                  ? t("home.balance.loadingProgress", {
+                      loaded: dollar.loadedNetworks,
+                      total: dollar.totalNetworks,
+                    })
+                  : t("home.balance.loading")}
+              </p>
+            ) : (
+              <p className="balance-unavailable" data-testid="balance-unavailable">
+                {t("home.balance.unavailable")}
+              </p>
+            )}
+
+            {dollar.balance !== null && dollar.isLoading && (
+              <p className="balance-progress" data-testid="balance-updating" aria-live="polite">
+                {t("home.balance.updating", {
+                  loaded: dollar.loadedNetworks,
+                  total: dollar.totalNetworks,
+                })}
+              </p>
+            )}
+
+            {hasFrozen && dollar.balance && (
+              <p className="balance-frozen" data-testid="frozen-balance">
+                {t("home.balance.frozenNotice", {
+                  amount: formatUsd(usdMicrosToNumber(dollar.balance.frozen.micros)),
+                })}
+              </p>
+            )}
+          </div>
+
+          <aside className="gas-panel" aria-label={t("home.gas.title")} data-testid="gas-coins">
+            <p className="gas-title">{t("home.gas.title")}</p>
+            {gasEntries.length > 0 ? (
+              <ul className="gas-list">
+                {gasEntries.map(({ network, raw }) => (
+                  <li key={network} className="gas-item">
+                    <span className="gas-network">{t(networkLabelKey(network))}</span>
+                    <span className="gas-amount">{formatNativeBalance(network, raw, formatNumber)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="field-hint">{t("home.gas.empty")}</p>
+            )}
+          </aside>
+        </div>
+
+        {formattedCachedTime && (dollar.isOffline || dollar.isStale) && (
+          <p className="cache-indicator" data-testid="cache-status" role="status">
+            {dollar.isOffline
+              ? t("home.balance.offlineCachedAsOf", { time: formattedCachedTime })
+              : t("home.balance.cachedAsOf", { time: formattedCachedTime })}
+          </p>
+        )}
+
+        {dollar.isOffline && dollar.balance === null && !dollar.isLoading && (
+          <p className="warning-box" data-testid="offline-empty" role="status">
+            {t("home.balance.offlineNoCache")}
+          </p>
+        )}
+
+        {dollar.refreshError && (
+          <p className="alert-error" data-testid="refresh-error" role="alert">
+            {dollar.balance !== null ? t("home.balance.refreshError") : t("home.balance.fetchFailedNoCache")}
+          </p>
+        )}
+
+        {!dollar.refreshError && dollar.failedNetworks.length > 0 && (
+          <p className="warning-box" data-testid="partial-failure" role="status">
+            {t("home.balance.partialFailure", {
+              networks: dollar.failedNetworks.map((net) => t(networkLabelKey(net))).join(", "),
+            })}
+          </p>
+        )}
+
+        <div className="button-row balance-actions">
           <button
             type="button"
             className="btn btn-primary"
@@ -84,12 +202,62 @@ export function HomeShell() {
             {t("home.receive")}
           </button>
 
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={dollar.isLoading}
+            onClick={() => void dollar.refresh()}
+          >
+            {dollar.isLoading ? t("home.balance.refreshing") : t("home.balance.refresh")}
+          </button>
+
+          {dollar.balance !== null && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              aria-expanded={showDetails}
+              onClick={() => setShowDetails((prev) => !prev)}
+            >
+              {showDetails ? t("home.balance.detailsHide") : t("home.balance.detailsShow")}
+            </button>
+          )}
+
           {backupVerified && (
-            <button type="button" className="btn btn-secondary" onClick={() => setShowBackup(true)}>
+            <button type="button" className="btn btn-secondary" onClick={() => setView("backup")}>
               {t("home.viewBackup")}
             </button>
           )}
         </div>
+
+        {showDetails && dollar.balance !== null && (
+          <div className="details-panel" data-testid="balance-details">
+            <h3 className="details-heading">{t("home.details.title")}</h3>
+            {dollar.balance.rows.length > 0 ? (
+              <ul className="details-list">
+                {dollar.balance.rows.map((row) => (
+                  <li key={`${row.token}-${row.frozen ? "frozen" : "free"}`} className="details-row">
+                    <span className="details-token">
+                      <strong>{row.symbol}</strong> · {t(networkLabelKey(row.network))}
+                      {row.frozen && <span className="badge badge-frozen">{t("home.details.frozenTag")}</span>}
+                    </span>
+                    <span className="details-usd">{formatUsd(usdMicrosToNumber(row.usd.micros))}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="field-hint">{t("home.details.empty")}</p>
+            )}
+
+            {dollar.failedNetworks.length > 0 && (
+              <div className="details-failed">
+                <p className="field-label">{t("home.details.failedTitle")}</p>
+                <p className="field-hint">
+                  {dollar.failedNetworks.map((net) => t(networkLabelKey(net))).join(", ")}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
 
         {!backupVerified && (
           <p id="receive-locked-hint" className="field-hint">
